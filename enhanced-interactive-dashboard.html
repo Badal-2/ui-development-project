@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="en" x-data="enhancedDashboardApp()" x-init="init()">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Enhanced Interactive Data Dashboard</title>
+
+  <!-- Inter font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- TailwindCSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui'] },
+          colors: {
+            brand: {
+              50: '#eef2ff', 100: '#e0e7ff', 200: '#c7d2fe', 300: '#a5b4fc',
+              400: '#818cf8', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca',
+              800: '#3730a3', 900: '#312e81'
+            }
+          },
+          animation: {
+            'fade-in': 'fadeIn 0.3s ease-in-out',
+            'fade-out': 'fadeOut 0.3s ease-in-out',
+            'slide-in': 'slideIn 0.3s ease-out',
+            'bounce-in': 'bounceIn 0.5s ease-out'
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Alpine.js -->
+  <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+  <!-- Lucide icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    // Suppress Tailwind CDN production warning
+    const _warn = console.warn;
+    console.warn = function(msg){
+      if(String(msg||'').includes('cdn.tailwindcss.com should not be used in production')) return;
+      _warn.apply(console, arguments);
+    };
+  </script>
+
+  <style>
+    html, body { height: 100%; overflow-x: hidden; }
+    [x-cloak] { display: none !important; }
+
+    /* Enhanced Button Styles */
+    .btn-primary {
+      @apply bg-brand-600 text-white hover:bg-brand-700 focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 transition-all duration-200 px-6 py-3 rounded-lg font-medium shadow-md hover:shadow-lg transform hover:scale-105 active:scale-95;
+    }
+
+    .btn-secondary {
+      @apply border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 focus:ring-2 focus:ring-slate-500 focus:ring-offset-2 transition-all duration-200 px-4 py-2 rounded-lg;
+    }
+
+    .btn-success {
+      @apply bg-emerald-600 text-white hover:bg-emerald-700 focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 transition-all duration-200 px-4 py-2 rounded-lg;
+    }
+
+    .btn-danger {
+      @apply bg-red-600 text-white hover:bg-red-700 focus:ring-2 focus:ring-red-500 focus:ring-offset-2 transition-all duration-200 px-4 py-2 rounded-lg;
+    }
+
+    /* Animations */
+    .fade-in {
+      animation: fadeIn 0.3s ease-in-out;
+    }
+
+    .slide-in {
+      animation: slideIn 0.3s ease-out;
+    }
+
+    .bounce-in {
+      animation: bounceIn 0.5s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(-20px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    @keyframes bounceIn {
+      0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+      40% { transform: translateY(-10px); }
+      60% { transform: translateY(-5px); }
+    }
+
+    /* Tooltip */
+    .tooltip {
+      position: relative;
+      display: inline-block;
+    }
+
+    .tooltip .tooltiptext {
+      visibility: hidden;
+      width: 200px;
+      background-color: #333;
+      color: #fff;
+      text-align: center;
+      border-radius: 6px;
+      padding: 5px 10px;
+      position: absolute;
+      z-index: 1000;
+      bottom: 125%;
+      left: 50%;
+      margin-left: -100px;
+      opacity: 0;
+      transition: opacity 0.3s;
+      font-size: 12px;
+    }
+
+    .tooltip:hover .tooltiptext {
+      visibility: visible;
+      opacity: 1;
+    }
+
+    /* Modal Styles */
+    .modal-backdrop {
+      @apply fixed inset-0 bg-black/60 backdrop-blur-sm z-40;
+    }
+
+    .modal-content {
+      @apply bg-white dark:bg-slate-800 rounded-lg shadow-xl max-w-md w-full mx-4;
+    }
+
+    /* Sortable Table */
+    .sortable {
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .sortable:hover {
+      background-color: rgba(0,0,0,0.1);
+    }
+
+    .sortable.asc::after {
+      content: ' ↑';
+    }
+
+    .sortable.desc::after {
+      content: ' ↓';
+    }
+
+    /* Data Display */
+    .data-card {
+      @apply bg-white dark:bg-slate-800 rounded-lg p-4 border border-slate-200 dark:border-slate-700 hover:shadow-md transition-shadow duration-200;
+    }
+
+    .data-list-item {
+      @apply p-3 border border-slate-200 dark:border-slate-700 rounded cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors duration-200;
+    }
+
+    /* Form Validation */
+    .error-message {
+      @apply text-red-600 text-sm mt-1;
+    }
+
+    .form-input {
+      @apply w-full px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all duration-200;
+    }
+
+    .form-input.error {
+      @apply border-red-500 focus:ring-red-500;
+    }
+  </style>
+</head>
+
+<body class="bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased">
+  <div class="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900">
+    <!-- Header -->
+    <header class="bg-white dark:bg-slate-900 shadow-sm border-b border-slate-200 dark:border-slate-800">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex justify-between items-center h-16">
+          <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded bg-brand-600 text-white grid place-content-center font-bold">E</div>
+            <h1 class="text-xl font-semibold">Enhanced Data Dashboard</h1>
+          </div>
+          <div class="flex items-center gap-4">
+            <button @click="toggleTheme()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+              <i data-lucide="sun" x-show="!theme" class="w-5 h-5"></i>
+              <i data-lucide="moon" x-show="theme" class="w-5 h-5"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <!-- Interactive Buttons Section -->
+      <div class="mb-8">
+        <h2 class="text-2xl font-bold mb-6 text-center">Interactive Data Buttons</h2>
+        <p class="text-slate-600 dark:text-slate-400 text-center mb-8 max-w-2xl mx-auto">
+          Click on any button below to view dynamic dummy data with interactive features, sorting, and detailed views.
+        </p>
+
+        <!-- Buttons Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-8">
+          <!-- Tables Tracked Button -->
+          <div class="tooltip">
+            <button @click="showTablesTracked()" class="btn-primary flex items-center gap-2 justify-center w-full">
+              <i data-lucide="database" class="w-5 h-5"></i>
+              <span>Tables Tracked</span>
+            </button>
+            <span class="tooltiptext">Click to view tracked tables with sortable columns</span>
+          </div>
+
+          <!-- Fields Classified Button -->
+          <div class="tooltip">
+            <button @click="showFieldsClassified()" class="btn-primary flex items-center gap-2 justify-center w-full">
+              <i data-lucide="file-text" class="w-5 h-5"></i>
+              <span>Fields Classified</span>
+            </button>
+            <span class="tooltiptext">Click to view classified fields with detailed popups</span>
+          </div>
+
+          <!-- PII Fields Button -->
+          <div class="tooltip">
+            <button @click="showPIIFields()" class="btn-primary flex items-center gap-2 justify-center w-full">
+              <i data-lucide="shield" class="w-5 h-5"></i>
+              <span>PII Fields</span>
+            </button>
+            <span class="tooltiptext">Click to view PII fields with classification details</span>
+          </div>
+
+          <!-- Subjects Button -->
+          <div class="tooltip">
+            <button @click="showSubjects()" class="btn-primary flex items-center gap-2 justify-center w-full">
+              <i data-lucide="users" class="w-5 h-5"></i>
+              <span>Subjects</span>
+            </button>
+            <span class="tooltiptext">Click to view data subjects with expandable details</span>
+          </div>
+
+          <!-- Expiring Data Button -->
+          <div class="tooltip">
+            <button @click="showExpiringData()" class="btn-primary flex items-center gap-2 justify-center w-full">
+              <i data-lucide="clock" class="w-5 h-5"></i>
+              <span>Expiring Data</span>
+            </button>
+            <span class="tooltiptext">Click to view expiring records with renewal options</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Data Display Section -->
+      <div x-show="currentView" class="fade-in">
+        <!-- Tables Tracked Display -->
+        <div x-show="currentView === 'tables'" class="data-card">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-semibold flex items-center gap-2">
+              <i data-lucide="database" class="w-5 h-5 text-brand-600"></i>
+              Tables Tracked
+            </h3>
+            <button @click="clearView()" class="text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition-colors">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead class="text-left bg-slate-100 dark:bg-slate-700">
+                <tr>
+                  <th @click="sortTable('tables', 'id')" class="px-4 py-3 sortable" :class="sortColumn === 'id' ? (sortDirection === 'asc' ? 'asc' : 'desc') : ''">Table ID</th>
+                  <th @click="sortTable('tables', 'name')" class="px-4 py-3 sortable" :class="sortColumn === 'name' ? (sortDirection === 'asc' ? 'asc' : 'desc') : ''">Table Name</th>
+                  <th @click="sortTable('tables', 'records')" class="px-4 py-3 sortable" :class="sortColumn === 'records' ? (sortDirection === 'asc' ? 'asc' : 'desc') : ''">Records</th>
+                  <th class="px-4 py-3">Status</th>
+                  <th class="px-4 py-3">Last Updated</th>
+                  <th class="px-4 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <template x-for="table in sortedTables" :key="table.id">
+                  <tr class="border-t border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                    <td class="px-4 py-3 font-mono" x-text="table.id"></td>
+                    <td class="px-4 py-3 font-medium" x-text="table.name"></td>
+                    <td class="px-4 py-3" x-text="table.records.toLocaleString()"></td>
+                    <td class="px-4 py-3">
+                      <span class="px-2 py-1 text-xs rounded" :class="table.status === 'Active' ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-blue-700'" x-text="table.status"></span>
+                    </td>
+                    <td class="px-4 py-3 text-slate-500" x-text="table.lastUpdated"></td>
+                    <td class="px-4 py-3">
+                      <div class="flex items-center gap-2 justify-end">
+                        <button @click="viewTableDetails(table)" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">View</button>
+                        <button @click="alert('Table refreshed: ' + table.name)" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">Refresh</button>
+                      </div>
+                    </td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Fields Classified Display -->
+        <div x-show="currentView === 'fields'" class="data-card">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-semibold flex items-center gap-2">
+              <i data-lucide="file-text" class="w-5 h-5 text-brand-600"></i>
+              Fields Classified
+            </h3>
+            <button @click="clearView()" class="text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition-colors">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div class="data-list-item" x-data="{ expanded: false }" @click="expanded = !expanded">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 bg-blue-500 rounded-full"></span>
+                  <span class="font-medium">Email Field</span>
+                </div>
+                <i data-lucide="chevron-down" class="w-4 h-4 transition-transform" :class="expanded ? 'rotate-180' : ''"></i>
+              </div>
+              <div x-show="expanded" class="mt-2 text-sm text-slate-600 dark:text-slate-400 slide-in">
+                <p>Contains user contact information and communication data.</p>
+                <div class="mt-2 flex gap-2">
+                  <button @click.stop="openFieldModal('Email')" class="text-xs px-2 py-1 rounded bg-brand-600 text-white hover:bg-brand-700 transition-colors">View Details</button>
+                  <button @click.stop="alert('Field classification updated')" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">Edit</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="data-list-item" x-data="{ expanded: false }" @click="expanded = !expanded">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 bg-green-500 rounded-full"></span>
+                  <span class="font-medium">Phone Field</span>
+                </div>
+                <i data-lucide="chevron-down" class="w-4 h-4 transition-transform" :class="expanded ? 'rotate-180' : ''"></i>
+              </div>
+              <div x-show="expanded" class="mt-2 text-sm text-slate-600 dark:text-slate-400 slide-in">
+                <p>Mobile and landline contact numbers for users.</p>
+                <div class="mt-2 flex gap-2">
+                  <button @click.stop="openFieldModal('Phone')" class="text-xs px-2 py-1 rounded bg-brand-600 text-white hover:bg-brand-700 transition-colors">View Details</button>
+                  <button @click.stop="alert('Field classification updated')" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">Edit</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="data-list-item" x-data="{ expanded: false }" @click="expanded = !expanded">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 bg-purple-500 rounded-full"></span>
+                  <span class="font-medium">Address Field</span>
+                </div>
+                <i data-lucide="chevron-down" class="w-4 h-4 transition-transform" :class="expanded ? 'rotate-180' : ''"></i>
+              </div>
+              <div x-show="expanded" class="mt-2 text-sm text-slate-600 dark:text-slate-400 slide-in">
+                <p>Physical location and address information.</p>
+                <div class="mt-2 flex gap-2">
+                  <button @click.stop="openFieldModal('Address')" class="text-xs px-2 py-1 rounded bg-brand-600 text-white hover:bg-brand-700 transition-colors">View Details</button>
+                  <button @click.stop="alert('Field classification updated')" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">Edit</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PII Fields Display -->
+        <div x-show="currentView === 'pii'" class="data-card">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-semibold flex items-center gap-2">
+              <i data-lucide="shield" class="w-5 h-5 text-brand-600"></i>
+              PII Fields
+            </h3>
+            <button @click="clearView()" class="text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition-colors">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+          </div>
+          <div class="space-y-3">
+            <div class="data-list-item" @click="showPIIAlert('Name')">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <div class="w-3 h-3 rounded-full bg-red-500"></div>
+                  <div>
+                    <div class="font-medium">Name</div>
+                    <div class="text-sm text-slate-500">Personal identification field</div>
+                  </div>
+                </div>
+                <span class="px-2 py-1 text-xs rounded bg-red-100 text-red-700">PII</span>
+              </div>
+            </div>
+
+            <div class="data-list-item" @click="showPIIAlert('Email')">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <div class="w-3 h-3 rounded-full bg-red-500"></div>
+                  <div>
+                    <div class="font-medium">Email</div>
+                    <div class="text-sm text-slate-500">Contact and communication data</div>
+                  </div>
+                </div>
+                <span class="px-2 py-1 text-xs rounded bg-red-100 text-red-700">PII</span>
+              </div>
+            </div>
+
+            <div class="data-list-item" @click="showPIIAlert('Phone')">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <div class="w-3 h-3 rounded-full bg-red-500"></div>
+                  <div>
+                    <div class="font-medium">Phone</div>
+                    <div class="text-sm text-slate-500">Contact number information</div>
+                  </div>
+                </div>
+                <span class="px-2 py-1 text-xs rounded bg-red-100 text-red-700">PII</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Subjects Display -->
+        <div x-show="currentView === 'subjects'" class="data-card">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-semibold flex items-center gap-2">
+              <i data-lucide="users" class="w-5 h-5 text-brand-600"></i>
+              Data Subjects
+            </h3>
+            <button @click="clearView()" class="text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition-colors">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <h4 class="font-medium mb-3">Subject Categories</h4>
+              <div class="space-y-3">
+                <div class="data-list-item" x-data="{ expanded: false }" @click="expanded = !expanded">
+                  <div class="flex items-center justify-between mb-2">
+                    <span class="font-medium">User Data</span>
+                    <span class="text-sm px-2 py-1 rounded bg-blue-100 text-blue-700">1,245,678</span>
+                  </div>
+                  <div x-show="expanded" class="mt-2 text-sm text-slate-600 dark:text-slate-400 slide-in">
+                    <p>Personal user information and profiles</p>
+                    <div class="mt-2 space-y-1">
+                      <div class="text-xs">• Name, Email, Phone</div>
+                      <div class="text-xs">• Address, Preferences</div>
+                      <div class="text-xs">• Account settings</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="data-list-item" x-data="{ expanded: false }" @click="expanded = !expanded">
+                  <div class="flex items-center justify-between mb-2">
+                    <span class="font-medium">Payment Info</span>
+                    <span class="text-sm px-2 py-1 rounded bg-green-100 text-green-700">892,341</span>
+                  </div>
+                  <div x-show="expanded" class="mt-2 text-sm text-slate-600 dark:text-slate-400 slide-in">
+                    <p>Financial transaction and payment data</p>
+                    <div class="mt-2 space-y-1">
+                      <div class="text-xs">• Credit card details</div>
+                      <div class="text-xs">• Transaction history</div>
+                      <div class="text-xs">• Billing addresses</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="data-list-item" x-data="{ expanded: false }" @click="expanded = !expanded">
+                  <div class="flex items-center justify-between mb-2">
+                    <span class="font-medium">Transaction Records</span>
+                    <span class="text-sm px-2 py-1 rounded bg-purple-100 text-purple-700">2,156,789</span>
+                  </div>
+                  <div x-show="expanded" class="mt-2 text-sm text-slate-600 dark:text-slate-400 slide-in">
+                    <p>Complete transaction and activity logs</p>
+                    <div class="mt-2 space-y-1">
+                      <div class="text-xs">• Order details</div>
+                      <div class="text-xs">• Activity timestamps</div>
+                      <div class="text-xs">• System interactions</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <h4 class="font-medium mb-3">Recent Subject Activities</h4>
+              <div class="space-y-2">
+                <div class="flex items-center gap-3 p-2 border border-slate-200 dark:border-slate-700 rounded">
+                  <div class="w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center text-white text-xs font-bold">JD</div>
+                  <div class="flex-1">
+                    <div class="text-sm font-medium">John Doe</div>
+                    <div class="text-xs text-slate-500">Updated profile • 2 hours ago</div>
+                  </div>
+                  <button @click="viewSubjectDetails('John Doe')" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">View</button>
+                </div>
+
+                <div class="flex items-center gap-3 p-2 border border-slate-200 dark:border-slate-700 rounded">
+                  <div class="w-8 h-8 rounded-full bg-green-500 flex items-center justify-center text-white text-xs font-bold">SM</div>
+                  <div class="flex-1">
+                    <div class="text-sm font-medium">Sarah Miller</div>
+                    <div class="text-xs text-slate-500">Requested data export • 4 hours ago</div>
+                  </div>
+                  <button @click="viewSubjectDetails('Sarah Miller')" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">View</button>
+                </div>
+
+                <div class="flex items-center gap-3 p-2 border border-slate-200 dark:border-slate-700 rounded">
+                  <div class="w-8 h-8 rounded-full bg-purple-500 flex items-center justify-center text-white text-xs font-bold">RB</div>
+                  <div class="flex-1">
+                    <div class="text-sm font-medium">Robert Brown</div>
+                    <div class="text-xs text-slate-500">Deleted account • 1 day ago</div>
+                  </div>
+                  <button @click="viewSubjectDetails('Robert Brown')" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">View</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Expiring Data Display -->
+        <div x-show="currentView === 'expiring'" class="data-card">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-semibold flex items-center gap-2">
+              <i data-lucide="clock" class="w-5 h-5 text-brand-600"></i>
+              Expiring Data
+            </h3>
+            <button @click="clearView()" class="text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition-colors">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+          </div>
+          <div class="space-y-3">
+            <div class="data-list-item">
+              <div class="flex items-center justify-between">
+                <div>
+                  <div class="font-medium">Record 1: User Data</div>
+                  <div class="text-sm text-slate-500">Profile information and preferences</div>
+                  <div class="text-xs text-red-600 mt-1">Expires in: 30 days</div>
+                </div>
+                <div class="flex gap-2">
+                  <button @click="renewRecord('Record 1')" class="btn-success text-xs">Renew</button>
+                  <button @click="deleteRecord('Record 1')" class="btn-danger text-xs">Delete</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="data-list-item">
+              <div class="flex items-center justify-between">
+                <div>
+                  <div class="font-medium">Record 2: Transaction History</div>
+                  <div class="text-sm text-slate-500">Payment and order records</div>
+                  <div class="text-xs text-amber-600 mt-1">Expires in: 15 days</div>
+                </div>
+                <div class="flex gap-2">
+                  <button @click="renewRecord('Record 2')" class="btn-success text-xs">Renew</button>
+                  <button @click="deleteRecord('Record 2')" class="btn-danger text-xs">Delete</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="data-list-item">
+              <div class="flex items-center justify-between">
+                <div>
+                  <div class="font-medium">Record 3: Analytics Data</div>
+                  <div class="text-sm text-slate-500">Usage statistics and metrics</div>
+                  <div class="text-xs text-green-600 mt-1">Expires in: 45 days</div>
+                </div>
+                <div class="flex gap-2">
+                  <button @click="renewRecord('Record 3')" class="btn-success text-xs">Renew</button>
+                  <button @click="deleteRecord('Record 3')" class="btn-danger text-xs">Delete</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="data-list-item">
+              <div class="flex items-center justify-between">
+                <div>
+                  <div class="font-medium">Record 4: Support Tickets</div>
+                  <div class="text-sm text-slate-500">Customer service interactions</div>
+                  <div class="text-xs text-blue-600 mt-1">Expires in: 90 days</div>
+                </div>
+                <div class="flex gap-2">
+                  <button @click="renewRecord('Record 4')" class="btn-success text-xs">Renew</button>
+                  <button @click="deleteRecord('Record 4')" class="btn-danger text-xs">Delete</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal System -->
+      <!-- Table Details Modal -->
+      <div x-show="showModal && modalType === 'table-details'" class="modal-backdrop" @click="closeModal()">
+        <div class="modal-content max-w-lg" @click.stop>
+          <div class="p-6">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-lg font-semibold">Table Details</h3>
+              <button @click="closeModal()" class="text-slate-500 hover:text-slate-700 dark:hover:text-slate-300">
+                <i data-lucide="x" class="w-5 h-5"></i>
+              </button>
+            </div>
+            <div class="space-y-4">
+              <div class="grid grid-cols-2 gap-4">
+                <div>
+                  <div class="font-medium mb-1">Table Name</div>
+                  <div class="text-sm text-slate-600 dark:text-slate-400" x-text="selectedTable?.name"></div>
+                </div>
+                <div>
+                  <div class="font-medium mb-1">Records</div>
+                  <div class="text-sm text-slate-600 dark:text-slate-400" x-text="selectedTable?.records?.toLocaleString()"></div>
+                </div>
+                <div>
+                  <div class="font-medium mb-1">Status</div>
+                  <div class="text-sm text-slate-600 dark:text-slate-400" x-text="selectedTable?.status"></div>
+                </div>
+                <div>
+                  <div class="font-medium mb-1">Last Updated</div>
+                  <div class="text-sm text-slate-600 dark:text-slate-400" x-text="selectedTable?.lastUpdated"></div>
+                </div>
+              </div>
+              <div>
+                <div class="font-medium mb-1">Description</div>
+                <div class="text-sm text-slate-600 dark:text-slate-400">
+                  This table contains user-related data and is actively monitored for compliance and data quality.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Field Details Modal -->
+      <div x-show="showModal && modalType === 'field-details'" class="modal-backdrop" @click="closeModal()">
+        <div class="modal-content max-w-lg" @click.stop>
+          <div class="p-6">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-lg font-semibold">Field Details</h3>
+              <button @click="closeModal()" class="text-slate-500 hover:text-slate-700 dark:hover:text-slate-300">
+                <i data-lucide="x" class="w-5 h-5"></i>
+              </button>
+            </div>
+            <div class="space-y-4">
+              <div>
+                <div class="font-medium mb-1">Field Name</div>
+                <div class="text-sm text-slate-600 dark:text-slate-400" x-text="selectedField"></div>
+              </div>
+              <div>
+                <div class="font-medium mb-1">Description</div>
+                <div class="text-sm text-slate-600 dark:text-slate-400">
+                  <span x-show="selectedField === 'Email'">Contains user contact information and communication data.</span>
+                  <span x-show="selectedField === 'Phone'">Mobile and landline contact numbers for users.</span>
+                  <span x-show="selectedField === 'Address'">Physical location and address information.</span>
+                </div>
+              </div>
+              <div>
+                <div class="font-medium mb-1">Data Type</div>
+                <div class="text-sm text-slate-600 dark:text-slate-400">
+                  <span x-show="selectedField === 'Email'">String (Email format)</span>
+                  <span x-show="selectedField === 'Phone'">String (Phone format)</span>
+                  <span x-show="selectedField === 'Address'">String (Address format)</span>
+                </div>
+              </div>
+              <div>
+                <div class="font-medium mb-1">Usage</div>
+                <div class="text-sm text-slate-600 dark:text-slate-400">
+                  Used in user profiles, communication, and system interactions.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Subject Details Modal -->
+      <div x-show="showModal && modalType === 'subject-details'" class="modal-backdrop" @click="closeModal()">
+        <div class="modal-content max-w-lg" @click.stop>
+          <div class="p-6">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-lg font-semibold">Subject Details</h3>
+              <button @click="closeModal()" class="text-slate-500 hover:text-slate-700 dark:hover:text-slate-300">
+                <i data-lucide="x" class="w-5 h-5"></i>
+              </button>
+            </div>
+            <div class="space-y-4">
+              <div>
+                <div class="font-medium mb-1">Subject Name</div>
+                <div class="text-sm text-slate-600 dark:text-slate-400" x-text="selectedSubject"></div>
+              </div>
+              <div>
+                <div class="font-medium mb-1">Subject ID</div>
+                <div class="text-sm text-slate-600 dark:text-slate-400 font-mono">subj_001</div>
+              </div>
+              <div>
+                <div class="font-medium mb-1">Data Fields</div>
+                <div class="text-sm text-slate-600 dark:text-slate-400 space-y-1">
+                  <div>• Name: John Doe</div>
+                  <div>• Email: john@example.com</div>
+                  <div>• Phone: +1 (555) 123-4567</div>
+                  <div>• Address: 123 Main St, City, State</div>
+                </div>
+              </div>
+              <div>
+                <div class="font-medium mb-1">Last Activity</div>
+                <div class="text-sm text-slate-600 dark:text-slate-400">Profile updated 2 hours ago</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Instructions Section -->
+      <div class="mt-12 p-6 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+        <h3 class="text-lg font-semibold mb-3 flex items-center gap-2">
+          <i data-lucide="info" class="w-5 h-5 text-blue-600"></i>
+          How to Use This Enhanced Dashboard
+        </h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+          <div>
+            <h4 class="font-medium mb-2">Interactive Features:</h4>
+            <ul class="space-y-1 text-slate-600 dark:text-slate-400">
+              <li>• Hover over buttons to see tooltips</li>
+              <li>• Click table headers to sort data</li>
+              <li>• Expand/collapse field details</li>
+              <li>• Click on items for detailed modals</li>
+              <li>• Use Renew/Delete buttons on expiring data</li>
+            </ul>
+          </div>
+          <div>
+            <h4 class="font-medium mb-2">Advanced Features:</h4>
+            <ul class="space-y-1 text-slate-600 dark:text-slate-400">
+              <li>• Sortable tables with visual indicators</li>
+              <li>• Responsive design for all devices</li>
+              <li>• Dark/light theme toggle</li>
+              <li>• Smooth animations and transitions</li>
+              <li>• Comprehensive dummy data sets</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Alpine.js Application -->
+  <script>
+    function enhancedDashboardApp() {
+      return {
+        theme: 'light',
+        currentView: '',
+        showModal: false,
+        modalType: '',
+        selectedTable: null,
+        selectedField: '',
+        selectedSubject: '',
+        sortColumn: '',
+        sortDirection: 'asc',
+
+        // Tables data
+        tables: [
+          { id: 'tbl_001', name: 'Users', records: 1245678, status: 'Active', lastUpdated: '2 hours ago' },
+          { id: 'tbl_002', name: 'Orders', records: 892341, status: 'Active', lastUpdated: '1 hour ago' },
+          { id: 'tbl_003', name: 'Transactions', records: 2156789, status: 'Active', lastUpdated: '30 min ago' },
+          { id: 'tbl_004', name: 'Messages', records: 5678234, status: 'Active', lastUpdated: '15 min ago' },
+          { id: 'tbl_005', name: 'Analytics', records: 3456789, status: 'Processing', lastUpdated: '5 min ago' }
+        ],
+
+        init() {
+          // Load theme preference
+          const savedTheme = localStorage.getItem('theme');
+          if (savedTheme) {
+            this.theme = savedTheme;
+            if (savedTheme === 'dark') {
+              document.documentElement.classList.add('dark');
+            }
+          }
+        },
+
+        toggleTheme() {
+          this.theme = this.theme === 'light' ? 'dark' : 'light';
+          localStorage.setItem('theme', this.theme);
+
+          if (this.theme === 'dark') {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+        },
+
+        showTablesTracked() {
+          this.currentView = 'tables';
+          this.sortColumn = '';
+          this.sortDirection = 'asc';
+          alert('Showing Tables Tracked with sortable columns\n\nClick on column headers to sort the data.');
+        },
+
+        showFieldsClassified() {
+          this.currentView = 'fields';
+          alert('Showing Fields Classified with expandable details\n\nClick on fields to expand and view more information.');
+        },
+
+        showPIIFields() {
+          this.currentView = 'pii';
+          alert('Showing PII Fields with classification details\n\nClick on any PII field to view why it\'s classified as such.');
+        },
+
+        showSubjects() {
+          this.currentView = 'subjects';
+          alert('Showing Data Subjects with expandable categories\n\nClick on subject categories to view detailed field information.');
+        },
+
+        showExpiringData() {
+          this.currentView = 'expiring';
+          alert('Showing Expiring Data with renewal options\n\nUse Renew or Delete buttons to manage expiring records.');
+        },
+
+        sortTable(type, column) {
+          if (this.sortColumn === column) {
+            this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+          } else {
+            this.sortColumn = column;
+            this.sortDirection = 'asc';
+          }
+        },
+
+        viewTableDetails(table) {
+          this.selectedTable = table;
+          this.modalType = 'table-details';
+          this.showModal = true;
+        },
+
+        openFieldModal(fieldName) {
+          this.selectedField = fieldName;
+          this.modalType = 'field-details';
+          this.showModal = true;
+        },
+
+        showPIIAlert(fieldName) {
+          const messages = {
+            'Name': 'Name is classified as PII because it contains personal identification information that can be used to identify individuals.',
+            'Email': 'Email is classified as PII because it contains contact information that can be used to communicate with individuals.',
+            'Phone': 'Phone is classified as PII because it contains contact numbers that can be used to reach individuals directly.'
+          };
+
+          alert(`PII Classification Details for ${fieldName}:\n\n${messages[fieldName]}`);
+        },
+
+        viewSubjectDetails(subjectName) {
+          this.selectedSubject = subjectName;
+          this.modalType = 'subject-details';
+          this.showModal = true;
+        },
+
+        renewRecord(recordName) {
+          alert(`${recordName} has been renewed successfully!\n\nThe expiration date has been extended by 90 days.`);
+        },
+
+        deleteRecord(recordName) {
+          if (confirm(`Are you sure you want to delete ${recordName}?\n\nThis action cannot be undone.`)) {
+            alert(`${recordName} has been deleted successfully!\n\nThe record has been permanently removed from the system.`);
+          }
+        },
+
+        closeModal() {
+          this.showModal = false;
+          this.modalType = '';
+          this.selectedTable = null;
+          this.selectedField = '';
+          this.selectedSubject = '';
+        },
+
+        clearView() {
+          this.currentView = '';
+          this.sortColumn = '';
+          this.sortDirection = 'asc';
+        },
+
+        get sortedTables() {
+          if (!this.sortColumn) return this.tables;
+
+          return [...this.tables].sort((a, b) => {
+            let aVal = a[this.sortColumn];
+            let bVal = b[this.sortColumn];
+
+            if (this.sortColumn === 'records') {
+              aVal = parseInt(aVal);
+              bVal = parseInt(bVal);
+            }
+
+            if (this.sortDirection === 'asc') {
+              return aVal > bVal ? 1 : -1;
+            } else {
+              return aVal < bVal ? 1 : -1;
+            }
+          });
+        }
+      }
+    }
+  </script>
+</body>
+</html>

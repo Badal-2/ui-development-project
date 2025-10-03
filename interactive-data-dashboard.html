@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en" x-data="dashboardApp()" x-init="init()">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Data Dashboard - Interactive Buttons</title>
+
+  <!-- Inter font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- TailwindCSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui'] },
+          colors: {
+            brand: {
+              50: '#eef2ff', 100: '#e0e7ff', 200: '#c7d2fe', 300: '#a5b4fc',
+              400: '#818cf8', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca',
+              800: '#3730a3', 900: '#312e81'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Alpine.js -->
+  <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+  <!-- Lucide icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    // Suppress Tailwind CDN production warning banner
+    const _warn = console.warn;
+    console.warn = function(msg){
+      if(String(msg||'').includes('cdn.tailwindcss.com should not be used in production')) return;
+      _warn.apply(console, arguments);
+    };
+  </script>
+
+  <style>
+    html, body { height: 100%; overflow-x: hidden; }
+    [x-cloak] { display: none !important; }
+
+    .btn-interactive {
+      @apply bg-brand-600 text-white hover:bg-brand-700 focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 transition-all duration-200 px-6 py-3 rounded-lg font-medium shadow-md hover:shadow-lg transform hover:scale-105;
+    }
+
+    .btn-interactive:active {
+      @apply scale-95;
+    }
+
+    .data-display {
+      @apply bg-slate-50 dark:bg-slate-800 rounded-lg p-4 border border-slate-200 dark:border-slate-700;
+    }
+
+    .fade-in {
+      animation: fadeIn 0.3s ease-in-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .pulse {
+      animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: .5; }
+    }
+  </style>
+</head>
+
+<body class="bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased">
+  <div class="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900">
+    <!-- Header -->
+    <header class="bg-white dark:bg-slate-900 shadow-sm border-b border-slate-200 dark:border-slate-800">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex justify-between items-center h-16">
+          <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded bg-brand-600 text-white grid place-content-center font-bold">D</div>
+            <h1 class="text-xl font-semibold">Data Dashboard</h1>
+          </div>
+          <div class="flex items-center gap-4">
+            <button @click="toggleTheme()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
+              <i data-lucide="sun" x-show="!theme" class="w-5 h-5"></i>
+              <i data-lucide="moon" x-show="theme" class="w-5 h-5"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <!-- Interactive Buttons Section -->
+      <div class="mb-8">
+        <h2 class="text-2xl font-bold mb-6 text-center">Interactive Data Buttons</h2>
+        <p class="text-slate-600 dark:text-slate-400 text-center mb-8 max-w-2xl mx-auto">
+          Click on any button below to view dummy data related to that category. Each button will display structured information in tables and lists.
+        </p>
+
+        <!-- Buttons Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-8">
+          <!-- Tables Tracked Button -->
+          <button @click="showTablesTracked()" class="btn-interactive flex items-center gap-2 justify-center">
+            <i data-lucide="database" class="w-5 h-5"></i>
+            <span>Tables Tracked</span>
+          </button>
+
+          <!-- Fields Classified Button -->
+          <button @click="showFieldsClassified()" class="btn-interactive flex items-center gap-2 justify-center">
+            <i data-lucide="file-text" class="w-5 h-5"></i>
+            <span>Fields Classified</span>
+          </button>
+
+          <!-- PII Fields Button -->
+          <button @click="showPIIFields()" class="btn-interactive flex items-center gap-2 justify-center">
+            <i data-lucide="shield" class="w-5 h-5"></i>
+            <span>PII Fields</span>
+          </button>
+
+          <!-- Subjects Button -->
+          <button @click="showSubjects()" class="btn-interactive flex items-center gap-2 justify-center">
+            <i data-lucide="users" class="w-5 h-5"></i>
+            <span>Subjects</span>
+          </button>
+
+          <!-- Expiring Data Button -->
+          <button @click="showExpiringData()" class="btn-interactive flex items-center gap-2 justify-center">
+            <i data-lucide="clock" class="w-5 h-5"></i>
+            <span>Expiring Data</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Data Display Section -->
+      <div x-show="currentView" class="fade-in">
+        <!-- Tables Tracked Display -->
+        <div x-show="currentView === 'tables'" class="data-display">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-semibold flex items-center gap-2">
+              <i data-lucide="database" class="w-5 h-5 text-brand-600"></i>
+              Tables Tracked
+            </h3>
+            <button @click="clearView()" class="text-slate-500 hover:text-slate-700 dark:hover:text-slate-300">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead class="text-left bg-slate-100 dark:bg-slate-700">
+                <tr>
+                  <th class="px-4 py-3">Table ID</th>
+                  <th class="px-4 py-3">Table Name</th>
+                  <th class="px-4 py-3">Records</th>
+                  <th class="px-4 py-3">Status</th>
+                  <th class="px-4 py-3">Last Updated</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="border-t border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
+                  <td class="px-4 py-3 font-mono">tbl_001</td>
+                  <td class="px-4 py-3 font-medium">Users</td>
+                  <td class="px-4 py-3">1,245,678</td>
+                  <td class="px-4 py-3">
+                    <span class="px-2 py-1 text-xs rounded bg-emerald-100 text-emerald-700">Active</span>
+                  </td>
+                  <td class="px-4 py-3 text-slate-500">2 hours ago</td>
+                </tr>
+                <tr class="border-t border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
+                  <td class="px-4 py-3 font-mono">tbl_002</td>
+                  <td class="px-4 py-3 font-medium">Orders</td>
+                  <td class="px-4 py-3">892,341</td>
+                  <td class="px-4 py-3">
+                    <span class="px-2 py-1 text-xs rounded bg-emerald-100 text-emerald-700">Active</span>
+                  </td>
+                  <td class="px-4 py-3 text-slate-500">1 hour ago</td>
+                </tr>
+                <tr class="border-t border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
+                  <td class="px-4 py-3 font-mono">tbl_003</td>
+                  <td class="px-4 py-3 font-medium">Transactions</td>
+                  <td class="px-4 py-3">2,156,789</td>
+                  <td class="px-4 py-3">
+                    <span class="px-2 py-1 text-xs rounded bg-emerald-100 text-emerald-700">Active</span>
+                  </td>
+                  <td class="px-4 py-3 text-slate-500">30 min ago</td>
+                </tr>
+                <tr class="border-t border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
+                  <td class="px-4 py-3 font-mono">tbl_004</td>
+                  <td class="px-4 py-3 font-medium">Messages</td>
+                  <td class="px-4 py-3">5,678,234</td>
+                  <td class="px-4 py-3">
+                    <span class="px-2 py-1 text-xs rounded bg-emerald-100 text-emerald-700">Active</span>
+                  </td>
+                  <td class="px-4 py-3 text-slate-500">15 min ago</td>
+                </tr>
+                <tr class="border-t border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
+                  <td class="px-4 py-3 font-mono">tbl_005</td>
+                  <td class="px-4 py-3 font-medium">Analytics</td>
+                  <td class="px-4 py-3">3,456,789</td>
+                  <td class="px-4 py-3">
+                    <span class="px-2 py-1 text-xs rounded bg-blue-100 text-blue-700">Processing</span>
+                  </td>
+                  <td class="px-4 py-3 text-slate-500">5 min ago</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Fields Classified Display -->
+        <div x-show="currentView === 'fields'" class="data-display">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-semibold flex items-center gap-2">
+              <i data-lucide="file-text" class="w-5 h-5 text-brand-600"></i>
+              Fields Classified
+            </h3>
+            <button @click="clearView()" class="text-slate-500 hover:text-slate-700 dark:hover:text-slate-300">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div class="p-4 border border-slate-200 dark:border-slate-700 rounded">
+              <div class="font-medium mb-2">Personal Information</div>
+              <ul class="space-y-1 text-sm">
+                <li class="flex items-center gap-2">
+                  <span class="w-2 h-2 bg-blue-500 rounded-full"></span>
+                  First Name
+                </li>
+                <li class="flex items-center gap-2">
+                  <span class="w-2 h-2 bg-blue-500 rounded-full"></span>
+                  Last Name
+                </li>
+                <li class="flex items-center gap-2">
+                  <span class="w-2 h-2 bg-blue-500 rounded-full"></span>
+                  Date of Birth
+                </li>
+              </ul>
+            </div>
+            <div class="p-4 border border-slate-200 dark:border-slate-700 rounded">
+              <div class="font-medium mb-2">Contact Information</div>
+              <ul class="space-y-1 text-sm">
+                <li class="flex items-center gap-2">
+                  <span class="w-2 h-2 bg-green-500 rounded-full"></span>
+                  Email Address
+                </li>
+                <li class="flex items-center gap-2">
+                  <span class="w-2 h-2 bg-green-500 rounded-full"></span>
+                  Phone Number
+                </li>
+                <li class="flex items-center gap-2">
+                  <span class="w-2 h-2 bg-green-500 rounded-full"></span>
+                  Street Address
+                </li>
+              </ul>
+            </div>
+            <div class="p-4 border border-slate-200 dark:border-slate-700 rounded">
+              <div class="font-medium mb-2">Financial Information</div>
+              <ul class="space-y-1 text-sm">
+                <li class="flex items-center gap-2">
+                  <span class="w-2 h-2 bg-purple-500 rounded-full"></span>
+                  Credit Card Number
+                </li>
+                <li class="flex items-center gap-2">
+                  <span class="w-2 h-2 bg-purple-500 rounded-full"></span>
+                  Bank Account
+                </li>
+                <li class="flex items-center gap-2">
+                  <span class="w-2 h-2 bg-purple-500 rounded-full"></span>
+                  SSN/Tax ID
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- PII Fields Display -->
+        <div x-show="currentView === 'pii'" class="data-display">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-semibold flex items-center gap-2">
+              <i data-lucide="shield" class="w-5 h-5 text-brand-600"></i>
+              PII Fields
+            </h3>
+            <button @click="clearView()" class="text-slate-500 hover:text-slate-700 dark:hover:text-slate-300">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead class="text-left bg-red-50 dark:bg-red-900/20">
+                <tr>
+                  <th class="px-4 py-3">Field Name</th>
+                  <th class="px-4 py-3">PII Category</th>
+                  <th class="px-4 py-3">Sensitivity</th>
+                  <th class="px-4 py-3">Tables Using</th>
+                  <th class="px-4 py-3">Masking Rule</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="border-t border-slate-200 dark:border-slate-700 hover:bg-red-50/50 dark:hover:bg-red-900/10">
+                  <td class="px-4 py-3 font-medium">email</td>
+                  <td class="px-4 py-3">
+                    <span class="px-2 py-1 text-xs rounded bg-red-100 text-red-700">Contact</span>
+                  </td>
+                  <td class="px-4 py-3">
+                    <span class="px-2 py-1 text-xs rounded bg-amber-100 text-amber-700">High</span>
+                  </td>
+                  <td class="px-4 py-3">Users, Contacts</td>
+                  <td class="px-4 py-3">Partial masking</td>
+                </tr>
+                <tr class="border-t border-slate-200 dark:border-slate-700 hover:bg-red-50/50 dark:hover:bg-red-900/10">
+                  <td class="px-4 py-3 font-medium">phone</td>
+                  <td class="px-4 py-3">
+                    <span class="px-2 py-1 text-xs rounded bg-red-100 text-red-700">Contact</span>
+                  </td>
+                  <td class="px-4 py-3">
+                    <span class="px-2 py-1 text-xs rounded bg-amber-100 text-amber-700">High</span>
+                  </td>
+                  <td class="px-4 py-3">Users, Orders</td>
+                  <td class="px-4 py-3">Last 4 digits only</td>
+                </tr>
+                <tr class="border-t border-slate-200 dark:border-slate-700 hover:bg-red-50/50 dark:hover:bg-red-900/10">
+                  <td class="px-4 py-3 font-medium">full_name</td>
+                  <td class="px-4 py-3">
+                    <span class="px-2 py-1 text-xs rounded bg-red-100 text-red-700">Personal</span>
+                  </td>
+                  <td class="px-4 py-3">
+                    <span class="px-2 py-1 text-xs rounded bg-amber-100 text-amber-700">High</span>
+                  </td>
+                  <td class="px-4 py-3">Users, Profiles</td>
+                  <td class="px-4 py-3">First letter only</td>
+                </tr>
+                <tr class="border-t border-slate-200 dark:border-slate-700 hover:bg-red-50/50 dark:hover:bg-red-900/10">
+                  <td class="px-4 py-3 font-medium">ssn</td>
+                  <td class="px-4 py-3">
+                    <span class="px-2 py-1 text-xs rounded bg-red-100 text-red-700">Financial</span>
+                  </td>
+                  <td class="px-4 py-3">
+                    <span class="px-2 py-1 text-xs rounded bg-red-100 text-red-700">Critical</span>
+                  </td>
+                  <td class="px-4 py-3">Users, KYC</td>
+                  <td class="px-4 py-3">Fully encrypted</td>
+                </tr>
+                <tr class="border-t border-slate-200 dark:border-slate-700 hover:bg-red-50/50 dark:hover:bg-red-900/10">
+                  <td class="px-4 py-3 font-medium">address</td>
+                  <td class="px-4 py-3">
+                    <span class="px-2 py-1 text-xs rounded bg-red-100 text-red-700">Personal</span>
+                  </td>
+                  <td class="px-4 py-3">
+                    <span class="px-2 py-1 text-xs rounded bg-amber-100 text-amber-700">Medium</span>
+                  </td>
+                  <td class="px-4 py-3">Users, Shipping</td>
+                  <td class="px-4 py-3">Geographic masking</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Subjects Display -->
+        <div x-show="currentView === 'subjects'" class="data-display">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-semibold flex items-center gap-2">
+              <i data-lucide="users" class="w-5 h-5 text-brand-600"></i>
+              Subjects
+            </h3>
+            <button @click="clearView()" class="text-slate-500 hover:text-slate-700 dark:hover:text-slate-300">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <h4 class="font-medium mb-3">Subject Categories</h4>
+              <div class="space-y-3">
+                <div class="p-3 border border-slate-200 dark:border-slate-700 rounded">
+                  <div class="flex items-center justify-between mb-2">
+                    <span class="font-medium">Individual Users</span>
+                    <span class="text-sm px-2 py-1 rounded bg-blue-100 text-blue-700">1,245,678</span>
+                  </div>
+                  <div class="text-sm text-slate-500">Personal data subjects</div>
+                </div>
+                <div class="p-3 border border-slate-200 dark:border-slate-700 rounded">
+                  <div class="flex items-center justify-between mb-2">
+                    <span class="font-medium">Business Entities</span>
+                    <span class="text-sm px-2 py-1 rounded bg-green-100 text-green-700">89,234</span>
+                  </div>
+                  <div class="text-sm text-slate-500">Corporate data subjects</div>
+                </div>
+                <div class="p-3 border border-slate-200 dark:border-slate-700 rounded">
+                  <div class="flex items-center justify-between mb-2">
+                    <span class="font-medium">Anonymous Users</span>
+                    <span class="text-sm px-2 py-1 rounded bg-slate-100 text-slate-700">456,789</span>
+                  </div>
+                  <div class="text-sm text-slate-500">Pseudonymized subjects</div>
+                </div>
+              </div>
+            </div>
+            <div>
+              <h4 class="font-medium mb-3">Recent Subject Activities</h4>
+              <div class="space-y-2">
+                <div class="flex items-center gap-3 p-2 border border-slate-200 dark:border-slate-700 rounded">
+                  <div class="w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center text-white text-xs font-bold">JD</div>
+                  <div class="flex-1">
+                    <div class="text-sm font-medium">John Doe</div>
+                    <div class="text-xs text-slate-500">Updated profile • 2 hours ago</div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-3 p-2 border border-slate-200 dark:border-slate-700 rounded">
+                  <div class="w-8 h-8 rounded-full bg-green-500 flex items-center justify-center text-white text-xs font-bold">SM</div>
+                  <div class="flex-1">
+                    <div class="text-sm font-medium">Sarah Miller</div>
+                    <div class="text-xs text-slate-500">Requested data export • 4 hours ago</div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-3 p-2 border border-slate-200 dark:border-slate-700 rounded">
+                  <div class="w-8 h-8 rounded-full bg-purple-500 flex items-center justify-center text-white text-xs font-bold">RB</div>
+                  <div class="flex-1">
+                    <div class="text-sm font-medium">Robert Brown</div>
+                    <div class="text-xs text-slate-500">Deleted account • 1 day ago</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Expiring Data Display -->
+        <div x-show="currentView === 'expiring'" class="data-display">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-semibold flex items-center gap-2">
+              <i data-lucide="clock" class="w-5 h-5 text-brand-600"></i>
+              Expiring Data
+            </h3>
+            <button @click="clearView()" class="text-slate-500 hover:text-slate-700 dark:hover:text-slate-300">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead class="text-left bg-amber-50 dark:bg-amber-900/20">
+                <tr>
+                  <th class="px-4 py-3">Record ID</th>
+                  <th class="px-4 py-3">Data Type</th>
+                  <th class="px-4 py-3">Subject</th>
+                  <th class="px-4 py-3">Expiration Date</th>
+                  <th class="px-4 py-3">Days Remaining</th>
+                  <th class="px-4 py-3">Action Required</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="border-t border-slate-200 dark:border-slate-700 hover:bg-amber-50/50 dark:hover:bg-amber-900/10">
+                  <td class="px-4 py-3 font-mono">rec_001</td>
+                  <td class="px-4 py-3">User Profile</td>
+                  <td class="px-4 py-3">John Doe</td>
+                  <td class="px-4 py-3">Jan 25, 2024</td>
+                  <td class="px-4 py-3">
+                    <span class="px-2 py-1 text-xs rounded bg-red-100 text-red-700">7 days</span>
+                  </td>
+                  <td class="px-4 py-3">
+                    <span class="px-2 py-1 text-xs rounded bg-amber-100 text-amber-700">Review Required</span>
+                  </td>
+                </tr>
+                <tr class="border-t border-slate-200 dark:border-slate-700 hover:bg-amber-50/50 dark:hover:bg-amber-900/10">
+                  <td class="px-4 py-3 font-mono">rec_002</td>
+                  <td class="px-4 py-3">Transaction History</td>
+                  <td class="px-4 py-3">Jane Smith</td>
+                  <td class="px-4 py-3">Jan 30, 2024</td>
+                  <td class="px-4 py-3">
+                    <span class="px-2 py-1 text-xs rounded bg-amber-100 text-amber-700">12 days</span>
+                  </td>
+                  <td class="px-4 py-3">
+                    <span class="px-2 py-1 text-xs rounded bg-blue-100 text-blue-700">Auto-extend</span>
+                  </td>
+                </tr>
+                <tr class="border-t border-slate-200 dark:border-slate-700 hover:bg-amber-50/50 dark:hover:bg-amber-900/10">
+                  <td class="px-4 py-3 font-mono">rec_003</td>
+                  <td class="px-4 py-3">Message Logs</td>
+                  <td class="px-4 py-3">Mike Johnson</td>
+                  <td class="px-4 py-3">Feb 05, 2024</td>
+                  <td class="px-4 py-3">
+                    <span class="px-2 py-1 text-xs rounded bg-green-100 text-green-700">18 days</span>
+                  </td>
+                  <td class="px-4 py-3">
+                    <span class="px-2 py-1 text-xs rounded bg-slate-100 text-slate-700">No Action</span>
+                  </td>
+                </tr>
+                <tr class="border-t border-slate-200 dark:border-slate-700 hover:bg-amber-50/50 dark:hover:bg-amber-900/10">
+                  <td class="px-4 py-3 font-mono">rec_004</td>
+                  <td class="px-4 py-3">Analytics Data</td>
+                  <td class="px-4 py-3">Sarah Wilson</td>
+                  <td class="px-4 py-3">Feb 10, 2024</td>
+                  <td class="px-4 py-3">
+                    <span class="px-2 py-1 text-xs rounded bg-green-100 text-green-700">23 days</span>
+                  </td>
+                  <td class="px-4 py-3">
+                    <span class="px-2 py-1 text-xs rounded bg-slate-100 text-slate-700">No Action</span>
+                  </td>
+                </tr>
+                <tr class="border-t border-slate-200 dark:border-slate-700 hover:bg-amber-50/50 dark:hover:bg-amber-900/10">
+                  <td class="px-4 py-3 font-mono">rec_005</td>
+                  <td class="px-4 py-3">Support Tickets</td>
+                  <td class="px-4 py-3">Tom Brown</td>
+                  <td class="px-4 py-3">Jan 28, 2024</td>
+                  <td class="px-4 py-3">
+                    <span class="px-2 py-1 text-xs rounded bg-amber-100 text-amber-700">10 days</span>
+                  </td>
+                  <td class="px-4 py-3">
+                    <span class="px-2 py-1 text-xs rounded bg-amber-100 text-amber-700">Review Required</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Instructions Section -->
+      <div class="mt-12 p-6 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+        <h3 class="text-lg font-semibold mb-3 flex items-center gap-2">
+          <i data-lucide="info" class="w-5 h-5 text-blue-600"></i>
+          How to Use This Dashboard
+        </h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+          <div>
+            <h4 class="font-medium mb-2">Interactive Buttons:</h4>
+            <ul class="space-y-1 text-slate-600 dark:text-slate-400">
+              <li>• Click any button to view dummy data</li>
+              <li>• Each button shows relevant information</li>
+              <li>• Data is displayed in tables and lists</li>
+              <li>• Use the X button to close data views</li>
+            </ul>
+          </div>
+          <div>
+            <h4 class="font-medium mb-2">Data Categories:</h4>
+            <ul class="space-y-1 text-slate-600 dark:text-slate-400">
+              <li>• Tables Tracked: Database tables being monitored</li>
+              <li>• Fields Classified: Data fields with classifications</li>
+              <li>• PII Fields: Personally identifiable information</li>
+              <li>• Subjects: Data subjects and their activities</li>
+              <li>• Expiring Data: Records nearing expiration</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Alpine.js Application -->
+  <script>
+    function dashboardApp() {
+      return {
+        theme: 'light',
+        currentView: '',
+
+        init() {
+          // Load theme preference
+          const savedTheme = localStorage.getItem('theme');
+          if (savedTheme) {
+            this.theme = savedTheme;
+            if (savedTheme === 'dark') {
+              document.documentElement.classList.add('dark');
+            }
+          }
+        },
+
+        toggleTheme() {
+          this.theme = this.theme === 'light' ? 'dark' : 'light';
+          localStorage.setItem('theme', this.theme);
+
+          if (this.theme === 'dark') {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+        },
+
+        showTablesTracked() {
+          this.currentView = 'tables';
+          alert('Showing dummy data for Tables Tracked\n\nDisplaying tracked database tables with their status and record counts.');
+        },
+
+        showFieldsClassified() {
+          this.currentView = 'fields';
+          alert('Showing dummy data for Fields Classified\n\nDisplaying classified data fields grouped by category.');
+        },
+
+        showPIIFields() {
+          this.currentView = 'pii';
+          alert('Showing dummy data for PII Fields\n\nDisplaying personally identifiable information fields with their sensitivity levels.');
+        },
+
+        showSubjects() {
+          this.currentView = 'subjects';
+          alert('Showing dummy data for Subjects\n\nDisplaying data subjects and their recent activities.');
+        },
+
+        showExpiringData() {
+          this.currentView = 'expiring';
+          alert('Showing dummy data for Expiring Data\n\nDisplaying records that are nearing their expiration dates.');
+        },
+
+        clearView() {
+          this.currentView = '';
+        }
+      }
+    }
+  </script>
+</body>
+</html>

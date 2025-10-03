@@ -1,0 +1,1400 @@
+<!DOCTYPE html>
+<!-- {% load static %} -->
+<html lang="en" x-data="channelProvidersRegistry()" x-init="init()" :class="theme === 'dark' ? 'dark' : ''">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Channel Providers Registry - Admin Dashboard for managing communication channels, providers, and routing configurations">
+    <meta name="keywords" content="channel providers, registry, admin, dashboard, SMS, email, WhatsApp, communication">
+    <meta name="author" content="Admin Panel">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Channel Providers (Registry) - Admin</title>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'sans': ['Inter', 'system-ui', 'sans-serif'],
+                        'heading': ['Manrope', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        background: {
+                            DEFAULT: '#0B0F14',
+                            light: '#FFFFFF'
+                        },
+                        surface: {
+                            DEFAULT: '#0F1621',
+                            light: '#F7F8FA'
+                        },
+                        text: {
+                            primary: {
+                                DEFAULT: '#E5E7EB',
+                                light: '#0F172A'
+                            },
+                            secondary: {
+                                DEFAULT: '#9CA3AF',
+                                light: '#475569'
+                            }
+                        },
+                        accent: {
+                            primary: '#2563EB',
+                            success: '#16A34A',
+                            warning: '#D97706',
+                            danger: '#DC2626'
+                        },
+                        border: {
+                            DEFAULT: '#1F2937',
+                            light: '#E5E7EB'
+                        }
+                    },
+                    spacing: {
+                        '18': '4.5rem',
+                        '88': '22rem',
+                        '128': '32rem'
+                    },
+                    borderRadius: {
+                        '2xl': '1rem'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Alpine.js -->
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+    <!-- Chart.js for visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Custom Styles -->
+    <style>
+        /* Theme-specific scrollbar styles */
+        [data-theme="dark"] ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        [data-theme="dark"] ::-webkit-scrollbar-track {
+            background: #1f2937;
+            border-radius: 4px;
+        }
+
+        [data-theme="dark"] ::-webkit-scrollbar-thumb {
+            background: #4b5563;
+            border-radius: 4px;
+        }
+
+        [data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+            background: #6b7280;
+        }
+
+        [data-theme="light"] ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        [data-theme="light"] ::-webkit-scrollbar-track {
+            background: #f3f4f6;
+            border-radius: 4px;
+        }
+
+        [data-theme="light"] ::-webkit-scrollbar-thumb {
+            background: #d1d5db;
+            border-radius: 4px;
+        }
+
+        [data-theme="light"] ::-webkit-scrollbar-thumb:hover {
+            background: #9ca3af;
+        }
+
+        /* Button System */
+        @layer utilities {
+            .btn {
+                @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium focus:outline-none focus-visible:ring-2 ring-offset-2 ring-accent-primary disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 min-h-[2.5rem];
+            }
+
+            .btn-primary {
+                @apply bg-accent-primary text-white hover:bg-accent-primary/90 shadow-sm hover:shadow-md;
+            }
+
+            .btn-secondary {
+                @apply border border-border bg-surface hover:bg-surface/80 text-text-primary;
+            }
+
+            .btn-ghost {
+                @apply hover:bg-surface/70 text-text-secondary hover:text-text-primary;
+            }
+
+            .btn-danger {
+                @apply bg-accent-danger text-white hover:bg-accent-danger/90 shadow-sm hover:shadow-md;
+            }
+
+            .btn-icon {
+                @apply p-2.5 rounded-lg min-h-[2.5rem] min-w-[2.5rem];
+            }
+
+            .btn-sm {
+                @apply px-3 py-2 text-xs gap-1.5 min-h-[2rem];
+            }
+
+            .btn-lg {
+                @apply px-6 py-3 text-base gap-3 min-h-[3rem];
+            }
+        }
+
+        /* Tab content visibility */
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Accessibility improvements */
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        .sr-only:focus {
+            position: static;
+            width: auto;
+            height: auto;
+            padding: 0.5rem;
+            margin: 0;
+            overflow: visible;
+            clip: auto;
+            white-space: normal;
+            background: white;
+            border: 2px solid #2563eb;
+            border-radius: 0.25rem;
+            z-index: 50;
+        }
+
+        /* Loading states */
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .animate-pulse {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+
+        /* Focus states for better accessibility */
+        .focus-ring {
+            @apply focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background;
+        }
+
+        /* Drawer/modal animations */
+        .drawer-enter {
+            transform: translateX(100%);
+        }
+
+        .drawer-enter-active {
+            transform: translateX(0%);
+            transition: transform 300ms ease-out;
+        }
+
+        .drawer-exit {
+            transform: translateX(0%);
+        }
+
+        .drawer-exit-active {
+            transform: translateX(100%);
+            transition: transform 300ms ease-in;
+        }
+    </style>
+</head>
+
+<body class="bg-background text-text-primary font-sans antialiased">
+    <!-- Skip to main content link for accessibility -->
+    <a href="#main-content" class="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 bg-accent-primary text-white px-4 py-2 rounded-lg z-50">
+        Skip to main content
+    </a>
+
+    <!-- App State -->
+    <script>
+        function channelProvidersRegistry() {
+            return {
+                // Theme and environment
+                theme: 'light',
+                env: 'Prod',
+                envBadge: 'Production',
+
+                // User context
+                user: {
+                    name: 'Admin User',
+                    email: 'admin@example.com',
+                    avatar: '',
+                    firstName: 'Admin',
+                    lastName: 'User',
+                    phone: '',
+                    timezone: 'UTC',
+                    role: 'Super Admin',
+                    lastLogin: '2024-01-15 10:30 AM',
+                    twoFactorEnabled: false
+                },
+
+                // Navigation state
+                activeTab: 'overview',
+                mobileSidebar: false,
+                providerDrawer: {
+                    open: false,
+                    provider: null,
+                    activeSubTab: 'overview'
+                },
+
+                // Filter state
+                filters: {
+                    search: '',
+                    channel: '*',
+                    status: 'all',
+                    region: '*',
+                    range: '24h',
+                    tz: 'UTC',
+                    density: 'comfortable',
+                    sort: 'name:asc',
+                    page: 1
+                },
+
+                // Loading states
+                loading: false,
+                refreshing: false,
+
+                // Modal states
+                modals: {
+                    createProvider: false,
+                    importPack: false,
+                    routingEditor: false,
+                    schemaEditor: false,
+                    rateLimitSimulator: false,
+                    webhookTest: false,
+                    incident: false,
+                    changelog: false,
+                    savedViews: false,
+                    shortcuts: false
+                },
+
+                // KPI data
+                kpiChips: [
+                    { label: 'Providers', value: 42 },
+                    { label: 'Allowed', value: 31 },
+                    { label: 'Deprecated', value: 2 },
+                    { label: 'Regions covered', value: 7 },
+                    { label: 'Webhooks healthy', value: '98%', status: 'success' },
+                    { label: 'Open incidents', value: 3, status: 'warning' }
+                ],
+
+                // Provider data
+                providers: [
+                    {
+                        id: 'whatsapp_cloud',
+                        name: 'WhatsApp Cloud',
+                        slug: 'whatsapp_cloud',
+                        channel: 'whatsapp',
+                        status: 'allowed',
+                        regions: ['global', 'us', 'eu'],
+                        authMode: 'oauth',
+                        webhookSignature: 'hmac',
+                        baseUrl: 'https://graph.facebook.com',
+                        apiVersion: 'v19.0',
+                        tenantsConnected: 15,
+                        resellersAllowlisted: 8,
+                        lastHealthCheck: '2024-01-15T10:30:00Z',
+                        healthStatus: 'healthy'
+                    },
+                    {
+                        id: 'twilio_sms',
+                        name: 'Twilio SMS',
+                        slug: 'twilio_sms',
+                        channel: 'sms',
+                        status: 'allowed',
+                        regions: ['global'],
+                        authMode: 'api_key',
+                        webhookSignature: 'basic',
+                        baseUrl: 'https://api.twilio.com',
+                        apiVersion: '2010-04-01',
+                        tenantsConnected: 23,
+                        resellersAllowlisted: 12,
+                        lastHealthCheck: '2024-01-15T10:25:00Z',
+                        healthStatus: 'healthy'
+                    }
+                ],
+
+                // Tabs configuration
+                tabs: [
+                    { id: 'overview', label: 'Overview', icon: 'eye' },
+                    { id: 'catalog', label: 'Provider Catalog', icon: 'database' },
+                    { id: 'capabilities', label: 'Capabilities Matrix', icon: 'grid-3x3' },
+                    { id: 'regions', label: 'Regions & Routes', icon: 'globe' },
+                    { id: 'policies', label: 'Default Policies & Guardrails', icon: 'shield' },
+                    { id: 'schemas', label: 'Connection Schemas (Secrets Templates)', icon: 'file-code' },
+                    { id: 'ratelimits', label: 'Rate Limits & Backoff', icon: 'gauge' },
+                    { id: 'routing', label: 'Failover & Routing', icon: 'git-branch' },
+                    { id: 'webhooks', label: 'Webhooks & Callbacks', icon: 'webhook' },
+                    { id: 'health', label: 'Health & Monitoring', icon: 'activity' },
+                    { id: 'incidents', label: 'Incidents & Notices', icon: 'alert-triangle' },
+                    { id: 'changelog', label: 'Changelog (API/Policy)', icon: 'calendar' },
+                    { id: 'import-export', label: 'Import/Export', icon: 'package' },
+                    { id: 'logs', label: 'Logs', icon: 'file-text' },
+                    { id: 'audit', label: 'Audit', icon: 'lock' },
+                    { id: 'settings', label: 'Settings', icon: 'settings' }
+                ],
+
+                // Sidebar navigation
+                sidebar: [
+                    {label:'Dashboard', href: './dashboard-details.html'},
+                    {label:'Resellers', href: './reseller-details.html'},
+                    {label:'Tenants', href: './tenants-all-clients.html'},
+                    {label:'Global Catalog', href: './global-catalog.html'},
+                    {label:'Plans & Packages', href: './plans-packages.html'},
+                    {label:'Billing & Finance', href: './Billing-Finance.html'},
+                    {label:'Usage & Quotas', href: './usage-and-quotas1.html'},
+                    {label:'Channel Providers (Registry)', href: './channel-providers-registry.html', active: true},
+                    {label:'Templates & Catalog'},
+                    {label:'Compliance & Policies'},
+                    {label:'Security & Platform Keys'},
+                    {label:'Domains & Routing'},
+                    {label:'Deliverability'},
+                    {label:'Message Trace & DLQ'},
+                    {label:'Webhooks'},
+                    {label:'System Health & Queues'},
+                    {label:'Reports & Analytics'},
+                    {label:'Audit Log'},
+                    {label:'Admin Users & Roles'},
+                    {label:'Access Control & SSO'},
+                    {label:'Settings'}
+                ],
+
+                // Initialize app
+                init() {
+                    this.loadSavedState();
+                    this.initTheme();
+                    this.initKeyboardShortcuts();
+                },
+
+                // Theme management
+                initTheme() {
+                    const savedTheme = localStorage.getItem('theme') || 'light';
+                    this.theme = savedTheme;
+                    document.documentElement.setAttribute('data-theme', savedTheme);
+                },
+
+                toggleTheme() {
+                    this.theme = this.theme === 'light' ? 'dark' : 'light';
+                    localStorage.setItem('theme', this.theme);
+                    document.documentElement.setAttribute('data-theme', this.theme);
+                },
+
+                // State persistence
+                loadSavedState() {
+                    const saved = localStorage.getItem('channelProvidersRegistry');
+                    if (saved) {
+                        const state = JSON.parse(saved);
+                        this.activeTab = state.activeTab || 'overview';
+                        this.filters = { ...this.filters, ...state.filters };
+                    }
+                },
+
+                saveState() {
+                    const state = {
+                        activeTab: this.activeTab,
+                        filters: this.filters
+                    };
+                    localStorage.setItem('channelProvidersRegistry', JSON.stringify(state));
+                },
+
+                // Tab switching
+                switchTab(tabId) {
+                    this.activeTab = tabId;
+                    this.saveState();
+                    // Update URL hash for bookmarking
+                    window.location.hash = tabId;
+                },
+
+                // Provider drawer management
+                openProviderDrawer(provider) {
+                    this.providerDrawer.provider = provider;
+                    this.providerDrawer.open = true;
+                    this.providerDrawer.activeSubTab = 'overview';
+                },
+
+                closeProviderDrawer() {
+                    this.providerDrawer.open = false;
+                    this.providerDrawer.provider = null;
+                },
+
+                // Modal management
+                openModal(modalName) {
+                    this.modals[modalName] = true;
+                },
+
+                closeModal(modalName) {
+                    this.modals[modalName] = false;
+                },
+
+                // Search and filter
+                searchProviders() {
+                    // Implement search logic
+                    this.saveState();
+                },
+
+                // Keyboard shortcuts
+                initKeyboardShortcuts() {
+                    document.addEventListener('keydown', (e) => {
+                        // Cmd/Ctrl + K for search
+                        if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+                            e.preventDefault();
+                            document.querySelector('[data-search-input]').focus();
+                        }
+                        // Escape to close modals/drawers
+                        if (e.key === 'Escape') {
+                            this.closeAllModals();
+                        }
+                    });
+                },
+
+                closeAllModals() {
+                    Object.keys(this.modals).forEach(key => {
+                        this.modals[key] = false;
+                    });
+                    this.providerDrawer.open = false;
+                },
+
+                // Utility methods
+                formatDate(dateString) {
+                    return new Date(dateString).toLocaleDateString();
+                },
+
+                formatTime(dateString) {
+                    return new Date(dateString).toLocaleTimeString();
+                },
+
+                getStatusColor(status) {
+                    const colors = {
+                        allowed: 'success',
+                        blocked: 'danger',
+                        deprecated: 'warning',
+                        preview: 'primary',
+                        experimental: 'secondary',
+                        retired: 'secondary',
+                        healthy: 'success',
+                        warning: 'warning',
+                        down: 'danger'
+                    };
+                    return colors[status] || 'secondary';
+                }
+            }
+        }
+    </script>
+
+    <!-- Layout -->
+    <div class="min-h-screen flex">
+        <!-- Mobile sidebar overlay -->
+        <div
+            x-show="mobileSidebar"
+            @click="mobileSidebar = false"
+            class="fixed inset-0 z-40 bg-black bg-opacity-50 lg:hidden"
+            x-transition:enter="transition-opacity ease-linear duration-300"
+            x-transition:enter-start="opacity-0"
+            x-transition:enter-end="opacity-100"
+            x-transition:leave="transition-opacity ease-linear duration-300"
+            x-transition:leave-start="opacity-100"
+            x-transition:leave-end="opacity-0"
+        ></div>
+
+        <!-- Sidebar -->
+        <aside
+            :class="mobileSidebar ? 'translate-x-0' : '-translate-x-full'"
+            class="fixed inset-y-0 left-0 z-50 w-64 bg-surface border-r border-border transform transition-transform duration-300 ease-in-out lg:translate-x-0 lg:static lg:inset-0"
+            x-show="mobileSidebar || window.innerWidth >= 1024"
+        >
+            <!-- Sidebar header -->
+            <div class="flex items-center justify-between p-4 border-b border-border">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 bg-accent-primary rounded-lg flex items-center justify-center">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="font-semibold text-text-primary">Admin Panel</div>
+                        <div class="text-xs text-text-secondary" x-text="env"></div>
+                    </div>
+                </div>
+                <button @click="mobileSidebar = false" class="lg:hidden btn-icon btn-ghost">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Navigation -->
+            <nav class="flex-1 p-4 space-y-1">
+                <template x-for="item in sidebar" :key="item.label">
+                    <a
+                        :href="item.href || '#'"
+                        :class="item.active ? 'bg-accent-primary/10 text-accent-primary border-r-2 border-accent-primary' : 'text-text-secondary hover:bg-surface/70 hover:text-text-primary'"
+                        class="flex items-center gap-3 px-3 py-2 rounded-lg transition-colors"
+                    >
+                        <span class="text-sm font-medium" x-text="item.label"></span>
+                    </a>
+                </template>
+            </nav>
+
+            <!-- User menu -->
+            <div class="p-4 border-t border-border">
+                <div class="flex items-center gap-3 p-2 rounded-lg hover:bg-surface/70 transition-colors cursor-pointer">
+                    <div class="w-8 h-8 bg-accent-primary/10 rounded-full flex items-center justify-center">
+                        <span class="text-sm font-semibold text-accent-primary" x-text="user.firstName[0] + user.lastName[0]"></span>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="text-sm font-medium text-text-primary truncate" x-text="user.name"></div>
+                        <div class="text-xs text-text-secondary truncate" x-text="user.role"></div>
+                    </div>
+                    <svg class="w-4 h-4 text-text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main content -->
+        <div class="flex-1 flex flex-col min-w-0">
+            <!-- Header -->
+            <header class="sticky top-0 z-30 bg-surface/95 backdrop-blur-sm border-b border-border">
+                <!-- Top bar -->
+                <div class="flex items-center justify-between px-4 py-3">
+                    <!-- Left side -->
+                    <div class="flex items-center gap-4">
+                        <button @click="mobileSidebar = true" class="lg:hidden btn-icon btn-ghost">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                            </svg>
+                        </button>
+
+                        <!-- Breadcrumb -->
+                        <nav class="hidden sm:flex items-center gap-2 text-sm">
+                            <a href="./dashboard-details.html" class="text-text-secondary hover:text-text-primary">Home</a>
+                            <svg class="w-4 h-4 text-text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                            </svg>
+                            <a href="#" class="text-text-secondary hover:text-text-primary">Admin</a>
+                            <svg class="w-4 h-4 text-text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                            </svg>
+                            <span class="text-text-primary font-medium">Channel Providers (Registry)</span>
+                        </nav>
+
+                        <!-- Title -->
+                        <h1 class="text-lg font-semibold text-text-primary lg:hidden">Channel Providers</h1>
+                    </div>
+
+                    <!-- Right side -->
+                    <div class="flex items-center gap-3">
+                        <!-- Environment badge -->
+                        <span class="hidden sm:inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-accent-success/10 text-accent-success border border-accent-success/20">
+                            <span x-text="env"></span>
+                        </span>
+
+                        <!-- Theme toggle -->
+                        <button @click="toggleTheme()" class="btn-icon btn-ghost" title="Toggle theme">
+                            <svg x-show="theme === 'light'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+                            </svg>
+                            <svg x-show="theme === 'dark'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                            </svg>
+                        </button>
+
+                        <!-- User menu -->
+                        <div class="relative">
+                            <button class="flex items-center gap-2 p-2 rounded-lg hover:bg-surface/70 transition-colors">
+                                <div class="w-6 h-6 bg-accent-primary/10 rounded-full flex items-center justify-center">
+                                    <span class="text-xs font-semibold text-accent-primary" x-text="user.firstName[0] + user.lastName[0]"></span>
+                                </div>
+                                <svg class="w-4 h-4 text-text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- KPI Chips -->
+                <div class="px-4 pb-3">
+                    <div class="flex items-center gap-2 overflow-x-auto">
+                        <template x-for="kpi in kpiChips" :key="kpi.label">
+                            <div class="flex items-center gap-2 px-3 py-1.5 bg-surface border border-border rounded-lg text-sm whitespace-nowrap">
+                                <span class="text-text-secondary" x-text="kpi.label"></span>
+                                <span
+                                    :class="kpi.status ? `text-accent-${kpi.status}` : 'text-text-primary'"
+                                    class="font-semibold"
+                                    x-text="kpi.value"
+                                ></span>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+
+                <!-- Filter Bar -->
+                <div class="px-4 pb-4">
+                    <div class="flex items-center gap-4">
+                        <!-- Search -->
+                        <div class="relative flex-1 max-w-md">
+                            <svg class="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                            </svg>
+                            <input
+                                x-model="filters.search"
+                                @input.debounce.300ms="searchProviders()"
+                                data-search-input
+                                type="text"
+                                placeholder="Search providers, channels, regions..."
+                                class="w-full pl-9 pr-4 py-2 bg-background border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-accent-primary focus:border-transparent"
+                            />
+                        </div>
+
+                        <!-- Filters -->
+                        <div class="flex items-center gap-2">
+                            <select x-model="filters.channel" @change="searchProviders()" class="px-3 py-2 bg-background border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-accent-primary">
+                                <option value="*">All Channels</option>
+                                <option value="whatsapp">WhatsApp</option>
+                                <option value="sms">SMS</option>
+                                <option value="email">Email</option>
+                                <option value="rcs">RCS</option>
+                                <option value="voice">Voice</option>
+                                <option value="telegram">Telegram</option>
+                                <option value="discord">Discord</option>
+                                <option value="messenger">Messenger</option>
+                                <option value="instagram">Instagram</option>
+                                <option value="linkedin">LinkedIn</option>
+                                <option value="webchat">Web Chat</option>
+                            </select>
+
+                            <select x-model="filters.status" @change="searchProviders()" class="px-3 py-2 bg-background border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-accent-primary">
+                                <option value="all">All Status</option>
+                                <option value="allowed">Allowed</option>
+                                <option value="blocked">Blocked</option>
+                                <option value="deprecated">Deprecated</option>
+                                <option value="preview">Preview</option>
+                                <option value="experimental">Experimental</option>
+                                <option value="retired">Retired</option>
+                            </select>
+
+                            <select x-model="filters.region" @change="searchProviders()" class="px-3 py-2 bg-background border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-accent-primary">
+                                <option value="*">All Regions</option>
+                                <option value="global">Global</option>
+                                <option value="us">US</option>
+                                <option value="eu">EU</option>
+                                <option value="apac">APAC</option>
+                                <option value="latam">LATAM</option>
+                                <option value="me">ME</option>
+                            </select>
+                        </div>
+
+                        <!-- Actions -->
+                        <div class="flex items-center gap-2">
+                            <button @click="refreshing = true; setTimeout(() => refreshing = false, 1000)" class="btn-icon btn-ghost" :class="refreshing ? 'animate-spin' : ''" title="Refresh">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                                </svg>
+                            </button>
+
+                            <button @click="openModal('savedViews')" class="btn btn-ghost btn-sm">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h.01M12 12h.01M19 12h.01"></path>
+                                </svg>
+                                Views
+                            </button>
+
+                            <button @click="openModal('createProvider')" class="btn btn-primary btn-sm">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                                </svg>
+                                New Provider
+                            </button>
+
+                            <button @click="openModal('importPack')" class="btn btn-secondary btn-sm">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                </svg>
+                                Import
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Tab Navigation -->
+            <div class="border-b border-border bg-surface/50">
+                <div class="px-4">
+                    <nav class="flex items-center gap-1 overflow-x-auto" role="tablist">
+                        <template x-for="tab in tabs" :key="tab.id">
+                            <button
+                                @click="switchTab(tab.id)"
+                                :class="activeTab === tab.id ? 'bg-accent-primary text-white border-accent-primary' : 'text-text-secondary hover:text-text-primary hover:bg-surface/70'"
+                                class="flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 border-transparent transition-colors whitespace-nowrap"
+                                :aria-selected="activeTab === tab.id"
+                                role="tab"
+                            >
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :d="getIconPath(tab.icon)"></path>
+                                </svg>
+                                <span x-text="tab.label"></span>
+                            </button>
+                        </template>
+                    </nav>
+                </div>
+            </div>
+
+            <!-- Main Content Area -->
+            <main id="main-content" class="flex-1 overflow-auto">
+                <!-- Overview Tab -->
+                <div x-show="activeTab === 'overview'" class="tab-content active p-6">
+                    <div class="max-w-7xl mx-auto space-y-6">
+                        <!-- Coverage Cards -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                            <div class="bg-surface border border-border rounded-2xl p-6">
+                                <div class="flex items-center justify-between mb-4">
+                                    <h3 class="text-lg font-semibold text-text-primary">Coverage by Channel</h3>
+                                    <button class="btn btn-ghost btn-sm">Open Catalog</button>
+                                </div>
+                                <div class="space-y-3">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-text-secondary">WhatsApp</span>
+                                        <span class="font-semibold text-accent-success">8 providers</span>
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-text-secondary">SMS</span>
+                                        <span class="font-semibold text-accent-success">12 providers</span>
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-text-secondary">Email</span>
+                                        <span class="font-semibold text-accent-success">6 providers</span>
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-text-secondary">Voice</span>
+                                        <span class="font-semibold text-accent-warning">3 providers</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="bg-surface border border-border rounded-2xl p-6">
+                                <div class="flex items-center justify-between mb-4">
+                                    <h3 class="text-lg font-semibold text-text-primary">Regions & Routes</h3>
+                                    <button class="btn btn-ghost btn-sm">Open Regions</button>
+                                </div>
+                                <div class="space-y-3">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-text-secondary">Global</span>
+                                        <span class="font-semibold text-accent-success">15 providers</span>
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-text-secondary">US</span>
+                                        <span class="font-semibold text-accent-success">18 providers</span>
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-text-secondary">EU</span>
+                                        <span class="font-semibold text-accent-success">12 providers</span>
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-text-secondary">APAC</span>
+                                        <span class="font-semibold text-accent-warning">8 providers</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="bg-surface border border-border rounded-2xl p-6">
+                                <div class="flex items-center justify-between mb-4">
+                                    <h3 class="text-lg font-semibold text-text-primary">Policy Flags</h3>
+                                    <button class="btn btn-ghost btn-sm">Open Policies</button>
+                                </div>
+                                <div class="space-y-3">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-text-secondary">OTP allowed</span>
+                                        <span class="font-semibold text-accent-success">32 providers</span>
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-text-secondary">Marketing allowed</span>
+                                        <span class="font-semibold text-accent-warning">18 providers</span>
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-text-secondary">Attachments enabled</span>
+                                        <span class="font-semibold text-accent-success">28 providers</span>
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-text-secondary">Templates required</span>
+                                        <span class="font-semibold text-accent-primary">15 providers</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="bg-surface border border-border rounded-2xl p-6">
+                                <div class="flex items-center justify-between mb-4">
+                                    <h3 class="text-lg font-semibold text-text-primary">Health Overview</h3>
+                                    <button class="btn btn-ghost btn-sm">Open Health</button>
+                                </div>
+                                <div class="space-y-3">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-text-secondary">Webhook health</span>
+                                        <span class="font-semibold text-accent-success">98%</span>
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-text-secondary">Avg latency</span>
+                                        <span class="font-semibold text-accent-success">245ms</span>
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-text-secondary">Error rate</span>
+                                        <span class="font-semibold text-accent-warning">2.1%</span>
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-text-secondary">Failing providers</span>
+                                        <span class="font-semibold text-accent-danger">2</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Recent Activity -->
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            <div class="bg-surface border border-border rounded-2xl p-6">
+                                <div class="flex items-center justify-between mb-4">
+                                    <h3 class="text-lg font-semibold text-text-primary">Recent Incidents</h3>
+                                    <button class="btn btn-ghost btn-sm">Open Incidents</button>
+                                </div>
+                                <div class="space-y-3">
+                                    <div class="flex items-center gap-3 p-3 bg-accent-warning/5 border border-accent-warning/20 rounded-lg">
+                                        <div class="w-2 h-2 bg-accent-warning rounded-full"></div>
+                                        <div class="flex-1">
+                                            <div class="font-medium text-text-primary">Twilio API outage</div>
+                                            <div class="text-sm text-text-secondary">SMS delivery delayed in US region</div>
+                                        </div>
+                                        <span class="text-xs text-text-secondary">2h ago</span>
+                                    </div>
+                                    <div class="flex items-center gap-3 p-3 bg-accent-danger/5 border border-accent-danger/20 rounded-lg">
+                                        <div class="w-2 h-2 bg-accent-danger rounded-full"></div>
+                                        <div class="flex-1">
+                                            <div class="font-medium text-text-primary">Facebook API rate limit</div>
+                                            <div class="text-sm text-text-secondary">WhatsApp messages failing globally</div>
+                                        </div>
+                                        <span class="text-xs text-text-secondary">4h ago</span>
+                                    </div>
+                                    <div class="flex items-center gap-3 p-3 bg-accent-success/5 border border-accent-success/20 rounded-lg">
+                                        <div class="w-2 h-2 bg-accent-success rounded-full"></div>
+                                        <div class="flex-1">
+                                            <div class="font-medium text-text-primary">SendGrid maintenance complete</div>
+                                            <div class="text-sm text-text-secondary">Email delivery restored</div>
+                                        </div>
+                                        <span class="text-xs text-text-secondary">6h ago</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="bg-surface border border-border rounded-2xl p-6">
+                                <div class="flex items-center justify-between mb-4">
+                                    <h3 class="text-lg font-semibold text-text-primary">Recent Changes</h3>
+                                    <button class="btn btn-ghost btn-sm">Open Changelog</button>
+                                </div>
+                                <div class="space-y-3">
+                                    <div class="flex items-start gap-3">
+                                        <div class="w-2 h-2 bg-accent-primary rounded-full mt-2"></div>
+                                        <div class="flex-1">
+                                            <div class="font-medium text-text-primary">WhatsApp Cloud API v20.0</div>
+                                            <div class="text-sm text-text-secondary">New message templates and interactive features</div>
+                                            <span class="text-xs text-text-secondary">2 days ago</span>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-start gap-3">
+                                        <div class="w-2 h-2 bg-accent-warning rounded-full mt-2"></div>
+                                        <div class="flex-1">
+                                            <div class="font-medium text-text-primary">Twilio SMS rate limits updated</div>
+                                            <div class="text-sm text-text-secondary">New burst limits for high-volume senders</div>
+                                            <span class="text-xs text-text-secondary">3 days ago</span>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-start gap-3">
+                                        <div class="w-2 h-2 bg-accent-success rounded-full mt-2"></div>
+                                        <div class="flex-1">
+                                            <div class="font-medium text-text-primary">SendGrid IP warmup guidelines</div>
+                                            <div class="text-sm text-text-secondary">Updated best practices for new domains</div>
+                                            <span class="text-xs text-text-secondary">1 week ago</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Quick Actions -->
+                        <div class="bg-surface border border-border rounded-2xl p-6">
+                            <h3 class="text-lg font-semibold text-text-primary mb-4">Quick Actions</h3>
+                            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                                <button @click="openModal('createProvider')" class="flex flex-col items-center gap-3 p-4 bg-background border border-border rounded-lg hover:bg-surface/70 transition-colors">
+                                    <svg class="w-8 h-8 text-accent-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                                    </svg>
+                                    <span class="text-sm font-medium text-text-primary">New Provider</span>
+                                </button>
+                                <button @click="openModal('importPack')" class="flex flex-col items-center gap-3 p-4 bg-background border border-border rounded-lg hover:bg-surface/70 transition-colors">
+                                    <svg class="w-8 h-8 text-accent-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                    </svg>
+                                    <span class="text-sm font-medium text-text-primary">Import Pack</span>
+                                </button>
+                                <button class="flex flex-col items-center gap-3 p-4 bg-background border border-border rounded-lg hover:bg-surface/70 transition-colors">
+                                    <svg class="w-8 h-8 text-accent-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                    </svg>
+                                    <span class="text-sm font-medium text-text-primary">Run Health Checks</span>
+                                </button>
+                                <button @click="switchTab('catalog')" class="flex flex-col items-center gap-3 p-4 bg-background border border-border rounded-lg hover:bg-surface/70 transition-colors">
+                                    <svg class="w-8 h-8 text-accent-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                                    </svg>
+                                    <span class="text-sm font-medium text-text-primary">View Catalog</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Provider Catalog Tab -->
+                <div x-show="activeTab === 'catalog'" class="tab-content p-6">
+                    <div class="max-w-7xl mx-auto">
+                        <!-- Table -->
+                        <div class="bg-surface border border-border rounded-2xl overflow-hidden">
+                            <div class="px-6 py-4 border-b border-border">
+                                <h2 class="text-xl font-semibold text-text-primary">Provider Catalog</h2>
+                                <p class="text-text-secondary mt-1">Master list of all channel providers with allowlist controls</p>
+                            </div>
+
+                            <!-- Table Header -->
+                            <div class="overflow-x-auto">
+                                <table class="w-full">
+                                    <thead class="bg-surface/50">
+                                        <tr>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider">Provider</th>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider">Channel</th>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider">Status</th>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider">Regions</th>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider">Auth Mode</th>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider">Tenants</th>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider">Resellers</th>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-border">
+                                        <template x-for="provider in providers" :key="provider.id">
+                                            <tr class="hover:bg-surface/30">
+                                                <td class="px-6 py-4 whitespace-nowrap">
+                                                    <div class="flex items-center gap-3">
+                                                        <div class="w-8 h-8 bg-accent-primary/10 rounded-lg flex items-center justify-center">
+                                                            <svg class="w-4 h-4 text-accent-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path>
+                                                            </svg>
+                                                        </div>
+                                                        <div>
+                                                            <div class="font-medium text-text-primary" x-text="provider.name"></div>
+                                                            <div class="text-sm text-text-secondary" x-text="provider.slug"></div>
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                                <td class="px-6 py-4 whitespace-nowrap">
+                                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-accent-primary/10 text-accent-primary capitalize" x-text="provider.channel"></span>
+                                                </td>
+                                                <td class="px-6 py-4 whitespace-nowrap">
+                                                    <span
+                                                        :class="getStatusBadgeClass(provider.status)"
+                                                        class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium capitalize"
+                                                        x-text="provider.status"
+                                                    ></span>
+                                                </td>
+                                                <td class="px-6 py-4 whitespace-nowrap text-sm text-text-secondary">
+                                                    <span x-text="provider.regions.join(', ')"></span>
+                                                </td>
+                                                <td class="px-6 py-4 whitespace-nowrap text-sm text-text-secondary capitalize" x-text="provider.authMode.replace('_', ' ')"></td>
+                                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-text-primary" x-text="provider.tenantsConnected"></td>
+                                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-text-primary" x-text="provider.resellersAllowlisted"></td>
+                                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                                    <div class="flex items-center gap-2">
+                                                        <button @click="openProviderDrawer(provider)" class="btn btn-ghost btn-sm">Open</button>
+                                                        <div class="relative">
+                                                            <button class="btn btn-ghost btn-sm" @click="toggleActionMenu($event, provider.id)">
+                                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"></path>
+                                                                </svg>
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        </template>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Placeholder for other tabs -->
+                <template x-for="tab in tabs" :key="tab.id">
+                    <div :x-show="activeTab === tab.id && tab.id !== 'overview' && tab.id !== 'catalog'" class="tab-content p-6">
+                        <div class="max-w-7xl mx-auto">
+                            <div class="bg-surface border border-border rounded-2xl p-12 text-center">
+                                <svg class="w-16 h-16 text-text-secondary mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
+                                </svg>
+                                <h3 class="text-xl font-semibold text-text-primary mb-2" x-text="tab.label"></h3>
+                                <p class="text-text-secondary mb-6">This section is under development. Full implementation coming soon.</p>
+                                <button @click="switchTab('overview')" class="btn btn-primary">
+                                    Return to Overview
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+            </main>
+        </div>
+    </div>
+
+    <!-- Provider Drawer -->
+    <div
+        x-show="providerDrawer.open"
+        x-transition:enter="drawer-enter-active"
+        x-transition:leave="drawer-exit-active"
+        class="fixed inset-y-0 right-0 z-50 w-full max-w-2xl bg-surface border-l border-border transform transition-transform duration-300 ease-in-out overflow-hidden"
+    >
+        <!-- Drawer Header -->
+        <div class="flex items-center justify-between p-6 border-b border-border">
+            <div class="flex items-center gap-4">
+                <button @click="closeProviderDrawer()" class="btn-icon btn-ghost">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+                <div>
+                    <h2 class="text-xl font-semibold text-text-primary" x-text="providerDrawer.provider?.name || 'Provider Details'"></h2>
+                    <p class="text-text-secondary" x-text="providerDrawer.provider?.slug || ''"></p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button class="btn btn-secondary btn-sm">Edit</button>
+                <button class="btn btn-primary btn-sm">Publish Schema</button>
+            </div>
+        </div>
+
+        <!-- Drawer Content -->
+        <div class="flex-1 overflow-auto">
+            <!-- Sub-tabs -->
+            <div class="border-b border-border bg-surface/50">
+                <nav class="flex items-center gap-1 px-6 overflow-x-auto">
+                    <button
+                        @click="providerDrawer.activeSubTab = 'overview'"
+                        :class="providerDrawer.activeSubTab === 'overview' ? 'bg-accent-primary text-white border-accent-primary' : 'text-text-secondary hover:text-text-primary hover:bg-surface/70'"
+                        class="flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 border-transparent transition-colors whitespace-nowrap"
+                    >
+                        Overview
+                    </button>
+                    <button
+                        @click="providerDrawer.activeSubTab = 'capabilities'"
+                        :class="providerDrawer.activeSubTab === 'capabilities' ? 'bg-accent-primary text-white border-accent-primary' : 'text-text-secondary hover:text-text-primary hover:bg-surface/70'"
+                        class="flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 border-transparent transition-colors whitespace-nowrap"
+                    >
+                        Capabilities
+                    </button>
+                    <button
+                        @click="providerDrawer.activeSubTab = 'regions'"
+                        :class="providerDrawer.activeSubTab === 'regions' ? 'bg-accent-primary text-white border-accent-primary' : 'text-text-secondary hover:text-text-primary hover:bg-surface/70'"
+                        class="flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 border-transparent transition-colors whitespace-nowrap"
+                    >
+                        Regions
+                    </button>
+                    <button
+                        @click="providerDrawer.activeSubTab = 'policies'"
+                        :class="providerDrawer.activeSubTab === 'policies' ? 'bg-accent-primary text-white border-accent-primary' : 'text-text-secondary hover:text-text-primary hover:bg-surface/70'"
+                        class="flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 border-transparent transition-colors whitespace-nowrap"
+                    >
+                        Policies
+                    </button>
+                    <button
+                        @click="providerDrawer.activeSubTab = 'schema'"
+                        :class="providerDrawer.activeSubTab === 'schema' ? 'bg-accent-primary text-white border-accent-primary' : 'text-text-secondary hover:text-text-primary hover:bg-surface/70'"
+                        class="flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 border-transparent transition-colors whitespace-nowrap"
+                    >
+                        Schema
+                    </button>
+                </nav>
+            </div>
+
+            <!-- Sub-tab Content -->
+            <div class="p-6">
+                <!-- Overview Sub-tab -->
+                <div x-show="providerDrawer.activeSubTab === 'overview'" class="space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-text-secondary mb-2">Status</label>
+                                <span
+                                    :class="getStatusBadgeClass(providerDrawer.provider?.status)"
+                                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium capitalize"
+                                    x-text="providerDrawer.provider?.status || 'Unknown'"
+                                ></span>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-text-secondary mb-2">Channel</label>
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-accent-primary/10 text-accent-primary capitalize" x-text="providerDrawer.provider?.channel || 'Unknown'"></span>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-text-secondary mb-2">Auth Mode</label>
+                                <span class="text-sm text-text-primary capitalize" x-text="providerDrawer.provider?.authMode?.replace('_', ' ') || 'Unknown'"></span>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-text-secondary mb-2">API Version</label>
+                                <span class="text-sm text-text-primary" x-text="providerDrawer.provider?.apiVersion || 'Unknown'"></span>
+                            </div>
+                        </div>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-text-secondary mb-2">Base URL</label>
+                                <span class="text-sm text-text-primary font-mono" x-text="providerDrawer.provider?.baseUrl || 'Unknown'"></span>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-text-secondary mb-2">Webhook Signature</label>
+                                <span class="text-sm text-text-primary capitalize" x-text="providerDrawer.provider?.webhookSignature || 'Unknown'"></span>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-text-secondary mb-2">Tenants Connected</label>
+                                <span class="text-sm text-text-primary font-semibold" x-text="providerDrawer.provider?.tenantsConnected || 0"></span>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-text-secondary mb-2">Resellers Allowlisted</label>
+                                <span class="text-sm text-text-primary font-semibold" x-text="providerDrawer.provider?.resellersAllowlisted || 0"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Capabilities Sub-tab -->
+                <div x-show="providerDrawer.activeSubTab === 'capabilities'" class="space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="space-y-4">
+                            <h3 class="text-lg font-semibold text-text-primary">Message Types</h3>
+                            <div class="space-y-2">
+                                <div class="flex items-center gap-2">
+                                    <div class="w-2 h-2 bg-accent-success rounded-full"></div>
+                                    <span class="text-sm text-text-primary">Template messages</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <div class="w-2 h-2 bg-accent-success rounded-full"></div>
+                                    <span class="text-sm text-text-primary">Freeform messages</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <div class="w-2 h-2 bg-accent-success rounded-full"></div>
+                                    <span class="text-sm text-text-primary">Interactive messages</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <div class="w-2 h-2 bg-accent-success rounded-full"></div>
+                                    <span class="text-sm text-text-primary">Media attachments</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="space-y-4">
+                            <h3 class="text-lg font-semibold text-text-primary">Features</h3>
+                            <div class="space-y-2">
+                                <div class="flex items-center gap-2">
+                                    <div class="w-2 h-2 bg-accent-success rounded-full"></div>
+                                    <span class="text-sm text-text-primary">OTP support</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <div class="w-2 h-2 bg-accent-success rounded-full"></div>
+                                    <span class="text-sm text-text-primary">Read receipts</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <div class="w-2 h-2 bg-accent-success rounded-full"></div>
+                                    <span class="text-sm text-text-primary">Typing indicators</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <div class="w-2 h-2 bg-accent-warning rounded-full"></div>
+                                    <span class="text-sm text-text-primary">Bulk messaging (limited)</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Placeholder for other sub-tabs -->
+                <div x-show="providerDrawer.activeSubTab !== 'overview' && providerDrawer.activeSubTab !== 'capabilities'" class="text-center py-12">
+                    <svg class="w-16 h-16 text-text-secondary mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                    <h3 class="text-xl font-semibold text-text-primary mb-2" x-text="providerDrawer.activeSubTab.charAt(0).toUpperCase() + providerDrawer.activeSubTab.slice(1)"></h3>
+                    <p class="text-text-secondary">Detailed information for this section is being developed.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <!-- Create Provider Modal -->
+    <div
+        x-show="modals.createProvider"
+        x-transition:enter="transition-opacity ease-linear duration-300"
+        x-transition:enter-start="opacity-0"
+        x-transition:enter-end="opacity-100"
+        x-transition:leave="transition-opacity ease-linear duration-300"
+        x-transition:leave-start="opacity-100"
+        x-transition:leave-end="opacity-0"
+        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black bg-opacity-50"
+        @keydown.escape.window="closeModal('createProvider')"
+    >
+        <div
+            x-show="modals.createProvider"
+            x-transition:enter="transition-all ease-out duration-300"
+            x-transition:enter-start="opacity-0 scale-95"
+            x-transition:enter-end="opacity-100 scale-100"
+            x-transition:leave="transition-all ease-in duration-200"
+            x-transition:leave-start="opacity-100 scale-100"
+            x-transition:leave-end="opacity-0 scale-95"
+            class="bg-surface border border-border rounded-2xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-auto"
+        >
+            <div class="p-6 border-b border-border">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xl font-semibold text-text-primary">Create New Provider</h3>
+                    <button @click="closeModal('createProvider')" class="btn-icon btn-ghost">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            <div class="p-6">
+                <div class="space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-medium text-text-secondary mb-2">Provider Name</label>
+                            <input type="text" class="w-full px-3 py-2 bg-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-accent-primary" placeholder="e.g., WhatsApp Cloud">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-text-secondary mb-2">Slug</label>
+                            <input type="text" class="w-full px-3 py-2 bg-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-accent-primary" placeholder="e.g., whatsapp_cloud">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-medium text-text-secondary mb-2">Channel</label>
+                            <select class="w-full px-3 py-2 bg-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-accent-primary">
+                                <option value="">Select Channel</option>
+                                <option value="whatsapp">WhatsApp</option>
+                                <option value="sms">SMS</option>
+                                <option value="email">Email</option>
+                                <option value="rcs">RCS</option>
+                                <option value="voice">Voice</option>
+                                <option value="telegram">Telegram</option>
+                                <option value="discord">Discord</option>
+                                <option value="messenger">Messenger</option>
+                                <option value="instagram">Instagram</option>
+                                <option value="linkedin">LinkedIn</option>
+                                <option value="webchat">Web Chat</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-text-secondary mb-2">Auth Mode</label>
+                            <select class="w-full px-3 py-2 bg-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-accent-primary">
+                                <option value="">Select Auth Mode</option>
+                                <option value="api_key">API Key</option>
+                                <option value="oauth">OAuth</option>
+                                <option value="basic">Basic Auth</option>
+                                <option value="sip">SIP</option>
+                                <option value="smtp">SMTP</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-text-secondary mb-2">Base URL</label>
+                        <input type="url" class="w-full px-3 py-2 bg-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-accent-primary" placeholder="https://api.example.com">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-text-secondary mb-2">Documentation URL</label>
+                        <input type="url" class="w-full px-3 py-2 bg-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-accent-primary" placeholder="https://docs.example.com">
+                    </div>
+                </div>
+            </div>
+            <div class="p-6 border-t border-border flex items-center justify-end gap-3">
+                <button @click="closeModal('createProvider')" class="btn btn-secondary">Cancel</button>
+                <button class="btn btn-primary">Create Provider</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Utility Functions -->
+    <script>
+        function getIconPath(icon) {
+            const icons = {
+                'eye': 'M15 12a3 3 0 11-6 0 3 3 0 016 0z M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z',
+                'database': 'M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z',
+                'grid-3x3': 'M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z',
+                'globe': 'M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9v-9m0-9v9m0 9c-1.657 0-3-4.03-3-9s1.343-9 3-9m0 9c1.657 0 3 4.03 3 9s-1.343 9-3 9m-9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 9H3',
+                'shield': 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z',
+                'file-code': 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
+                'gauge': 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z',
+                'git-branch': 'M17 14v6m-3-3h6M6 10h2a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v2a2 2 0 002 2zm7 1a2 2 0 002-2V6a2 2 0 00-2-2h-2a2 2 0 00-2 2v2c0 1.1.9 2 2 2zm7 1a2 2 0 002-2V6a2 2 0 00-2-2h-2a2 2 0 00-2 2v2a2 2 0 002 2z',
+                'webhook': 'M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1',
+                'activity': 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z',
+                'alert-triangle': 'M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z',
+                'calendar': 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z',
+                'package': 'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4',
+                'file-text': 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
+                'lock': 'M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z',
+                'settings': 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z',
+                'layout-dashboard': 'M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z',
+                'users': 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m13.5-9a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z',
+                'building': 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4',
+                'clipboard-list': 'M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2',
+                'credit-card': 'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z',
+                'bar-chart-3': 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z',
+                'trending-up': 'M13 7h8m0 0v8m0-8l-8 8-4-4-6 6',
+                'badge-percent': 'M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z',
+                'user-check': 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z M9 12l2 2 4-4',
+                'arrow-left-right': 'M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4',
+                'calculator': 'M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z',
+                'download': 'M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
+                'network': 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z',
+                'satellite': 'M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
+                'flashlight': 'M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z',
+                'boxes': 'M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10'
+            };
+            return icons[icon] || icons['settings'];
+        }
+
+        function getStatusBadgeClass(status) {
+            const classes = {
+                allowed: 'bg-accent-success/10 text-accent-success border border-accent-success/20',
+                blocked: 'bg-accent-danger/10 text-accent-danger border border-accent-danger/20',
+                deprecated: 'bg-accent-warning/10 text-accent-warning border border-accent-warning/20',
+                preview: 'bg-accent-primary/10 text-accent-primary border border-accent-primary/20',
+                experimental: 'bg-accent-secondary/10 text-accent-secondary border border-accent-secondary/20',
+                retired: 'bg-accent-secondary/10 text-accent-secondary border border-accent-secondary/20'
+            };
+            return classes[status] || classes.allowed;
+        }
+    </script>
+</body>
+</html>

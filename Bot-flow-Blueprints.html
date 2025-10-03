@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en" x-data="blueprintApp()" x-init="init()" :class="theme==='dark' ? 'dark' : ''">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin — Bot/Flow Blueprints Library</title>
+  <!-- Inter font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- TailwindCSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui'] },
+          colors: {
+            brand: {
+              50: '#eef2ff', 100: '#e0e7ff', 200: '#c7d2fe', 300: '#a5b4fc',
+              400: '#818cf8', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca',
+              800: '#3730a3', 900: '#312e81'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Alpine.js -->
+  <script>
+    function blueprintApp() {
+      return {
+        // Theme & global
+        theme: 'light',
+        env: 'Prod',
+        mobileSidebar: false,
+        // Header KPIs
+        kpis: { blueprints: 64, approved: 41, published: 33, assigned: 178, nluPacks: 26, subflows: 112 },
+        // Filters & routing state
+        filters: {
+          q: '',
+          status: '*',
+          category: '*',
+          channel: '*',
+          range: '30d',
+          tz: 'UTC',
+          density: 'comfortable'
+        },
+        currentTab: 'overview',
+        tabs: ['overview','library','node-library','builder','intents','entities','tools','retrieval','policies','testing','evals','versioning','assignments','import-export','analytics','logs','audit','settings'],
+        refreshing: false,
+        page: 1,
+        pageSize: 10,
+        notifUnread: 2,
+        // Sidebar items (kept similar to index)
+        sidebar: [
+          {label:'Dashboard', href: 'index.html'},
+          {label:'Resellers', href: 'reseller-details.html'},
+          {label:'Tenants', href: 'tenants-all-clients.html'},
+          {label:'Global Catalog', href: 'global-catalog.html'},
+          {label:'Plans & Packages', href: 'plans-packages.html'},
+          {label:'Billing & Finance', href: 'Billing-Finance.html'},
+          {label:'Usage & Quotas', href: 'usage-and-quotas1.html'},
+          {label:'Channel Providers (Registry)', href: 'channel-providers-registry.html'},
+          {label:'Content Templates Catalog', href: 'content-Template-catalog.html'},
+          {label:'Campaign Blueprints Library', href: 'Campaign-blueprint.html'},
+          {label:'Bot/Flow Blueprints Library'},
+          {label:'Compliance & Policies', href: 'Data-privacy.html'},
+          {label:'Security & Platform Keys', href: 'security-&-secrets.html'},
+          {label:'Domains & Routing', href: 'Dominandwhitelabel.html'},
+          {label:'Deliverability', href: 'Deliverablility.html'},
+          {label:'Message Trace & DLQ', href: '#'},
+          {label:'Webhooks', href: 'Webhooks.html'},
+          {label:'System Health & Queues', href: 'system.health.html'},
+          {label:'Reports & Analytics', href: 'interactive-data-dashboard.html'},
+          {label:'Audit Log', href: 'compliance-Audit-Detailed.html'},
+          {label:'Admin Users & Roles', href: 'user-management.html'},
+          {label:'Access Control & SSO', href: '#'},
+          {label:'Settings', href: '#'}
+        ],
+        // Demo data (Library tab form + table)
+        items: [
+          { id: 1, name: 'Sales Qualifier', email: 'owner+sales@example.com', status: 'Published', createdAt: '2025-07-12' },
+          { id: 2, name: 'FAQ Concierge', email: 'owner+faq@example.com', status: 'Approved', createdAt: '2025-08-01' },
+          { id: 3, name: 'Voice IVR', email: 'owner+ivr@example.com', status: 'Draft', createdAt: '2025-09-01' }
+        ],
+        nextId: 4,
+        form: { name: '', email: '', slug: '', status: 'Draft' },
+        formErrors: { name: '', email: '', slug: '' },
+        edit: { open: false, item: null },
+        editErrors: { name: '', email: '' },
+        create: { open: false },
+        savedViewsOpen: false,
+        // Selection & drawers/modals
+        selectedIds: [],
+        drawer: { open:false, tab:'overview', item:null },
+        importModal: { open:false, fileName:'' },
+        assignModal: { open:false, target:'tenant', when:'now', notify:true },
+        sim: { open:false, transcript:[], logs:[] },
+        shortcutsOpen: false,
+
+        init() {
+          const savedTheme = localStorage.getItem('theme');
+          this.theme = savedTheme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+          window.lucide && window.lucide.createIcons();
+          // Load URL params
+          const params = new URLSearchParams(location.search);
+          const get = k => params.get(k);
+          this.currentTab = get('tab') || 'overview';
+          Object.keys(this.filters).forEach(k => { if (get(k)) this.filters[k] = get(k); });
+          // Persist on changes
+          this.$watch(() => JSON.stringify({ tab: this.currentTab, ...this.filters, page:this.page, pageSize:this.pageSize }), () => this.persistRoute());
+          // Keyboard shortcuts
+          window.addEventListener('keydown', (e) => {
+            if (e.ctrlKey && e.key.toLowerCase() === 's') { e.preventDefault(); this.toast('Saved (demo)'); }
+            if (e.altKey) {
+              const n = parseInt(e.key, 10);
+              if (!isNaN(n) && n>=1 && n<=Math.min(9, this.tabs.length)) { this.setTab(this.tabs[n-1]); }
+              if (e.key.toLowerCase() === 'h') { this.shortcutsOpen = !this.shortcutsOpen; }
+            }
+          });
+        },
+
+        setTab(tab) { this.currentTab = tab; this.toast('Switched to ' + tab); },
+        toggleTheme(){ this.theme = this.theme==='dark' ? 'light' : 'dark'; localStorage.setItem('theme', this.theme); this.$nextTick(()=>window.lucide && window.lucide.createIcons()); },
+        persistRoute(){ const p = new URLSearchParams(); p.set('tab', this.currentTab); p.set('page', this.page); p.set('pageSize', this.pageSize); Object.entries(this.filters).forEach(([k,v])=>p.set(k,v)); history.replaceState({}, '', `${location.pathname}?${p.toString()}`); },
+
+        // Header Actions (dummy)
+        newBlueprint(){ this.create.open = true; },
+        bulkImport(){ this.importModal.open = true; this.toast('Bulk Import'); },
+        publishAssign(){ this.assignModal.open = true; this.toast('Publish/Assign'); },
+        runSimulation(){ this.sim.open = true; this.sim.transcript = [
+          {role:'user', text:'Hi, I need pricing info'},
+          {role:'bot', text:'Sure, I can help. What company size are you?'}
+        ]; this.sim.logs = ['Simulator started','NLU matched: pricing (0.74)','Rendered message payload']; },
+        openSavedViews(){ this.savedViewsOpen = true; },
+
+        // Filter actions
+        refresh(){ if(this.refreshing) return; this.refreshing=true; this.toast('Refreshing...'); setTimeout(()=>{ this.refreshing=false; this.toast('Refreshed'); }, 900); },
+        exportCSV(){ const rows=[["Name","Email","Status","Created"], ...this.items.map(i=>[i.name,i.email,i.status,i.createdAt])]; const csv=rows.map(r=>r.map(v=>`"${String(v).replaceAll('"','""')}"`).join(',')).join('\n'); const blob=new Blob([csv],{type:'text/csv'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='blueprints.csv'; a.click(); URL.revokeObjectURL(a.href); this.toast('Exported blueprints.csv'); },
+
+        // Form submit with validation
+        submitForm(){
+          this.formErrors={ name:'', email:'', slug:'' };
+          if(!this.form.name.trim()) this.formErrors.name='This field is required';
+          if(!this.form.slug.trim()) this.formErrors.slug='This field is required';
+          if(!this.form.email.trim()) this.formErrors.email='This field is required';
+          if(this.form.email && !/.+@.+\..+/.test(this.form.email)) this.formErrors.email='Enter a valid email';
+          const hasErr = Object.values(this.formErrors).some(Boolean);
+          if(hasErr) { this.toast('Please fix errors'); return; }
+          const item = { id: this.nextId++, name: this.form.name.trim(), email: this.form.email.trim(), status: this.form.status||'Draft', createdAt: new Date().toISOString().slice(0,10) };
+          this.items.unshift(item);
+          alert(`Submitted!\nName: ${item.name}\nEmail: ${item.email}`);
+          this.toast('Item added');
+          this.form = { name:'', email:'', slug:'', status:'Draft' };
+        },
+
+        // Row actions
+        onEdit(item){ this.edit.item = { ...item }; this.edit.open = true; this.toast('Edit button clicked'); },
+        onDelete(item){ if(confirm(`Delete ${item.name}?`)){ this.items = this.items.filter(i=>i.id!==item.id); this.toast('Item deleted'); alert('Delete action performed'); } },
+        saveEdit(){
+          if(!this.edit.item) return;
+          this.editErrors = { name: '', email: '' };
+          const nm = (this.edit.item.name||'').trim();
+          const em = (this.edit.item.email||'').trim();
+          if(!nm) this.editErrors.name = 'This field is required';
+          if(!em) this.editErrors.email = 'This field is required';
+          if(em && !/.+@.+\..+/.test(em)) this.editErrors.email = 'Enter a valid email';
+          if(this.editErrors.name || this.editErrors.email) { this.toast('Please fix errors'); return; }
+          const idx = this.items.findIndex(i=>i.id===this.edit.item.id);
+          if(idx>-1){ this.items.splice(idx, 1, { ...this.edit.item, name: nm, email: em }); }
+          this.edit.open = false;
+          this.toast('Changes saved');
+        },
+
+        // Toast helper
+        toast(msg){ const el=document.querySelector('[x-ref="toasts"]'); if(el && el.__x){ el.__x.$data.addToast(msg); } else { console.log(msg); } },
+
+        // Filtering & density
+        filteredItems(){ const q=(this.filters.q||'').toLowerCase(); const st=(this.filters.status||'*').toLowerCase(); return this.items.filter(i=>{ const okQ = !q || i.name.toLowerCase().includes(q) || i.email.toLowerCase().includes(q); const okS = st==='*' || (i.status||'').toLowerCase()===st; return okQ && okS; }); },
+        visibleItems(){ const list=this.filteredItems(); const start=(this.page-1)*this.pageSize; return list.slice(start, start+this.pageSize); },
+        totalPages(){ const n=this.filteredItems().length; return Math.max(1, Math.ceil(n/this.pageSize)); },
+        setPage(p){ const tp=this.totalPages(); this.page = Math.min(tp, Math.max(1, p)); },
+        prevPage(){ this.setPage(this.page-1); },
+        nextPage(){ this.setPage(this.page+1); },
+        densityRowClass(){ return this.filters.density==='compact' ? 'py-1' : 'py-2'; },
+
+        // Selection helpers
+        toggleSelect(id){ const s=this.selectedIds; const idx=s.indexOf(id); if(idx>-1) s.splice(idx,1); else s.push(id); },
+        isSelected(id){ return this.selectedIds.includes(id); },
+        allSelected(){ const list=this.visibleItems(); return list.length>0 && list.every(i=>this.selectedIds.includes(i.id)); },
+        toggleSelectAll(){ const list=this.visibleItems().map(i=>i.id); if(this.allSelected()) { this.selectedIds = this.selectedIds.filter(id=>!list.includes(id)); } else { const set=new Set([...this.selectedIds, ...list]); this.selectedIds = Array.from(set); } },
+        clearSelection(){ this.selectedIds = []; },
+
+        // Bulk actions (dummy)
+        bulkPublish(){ alert('Bulk Publish clicked'); this.toast('Bulk Publish'); },
+        bulkAssign(){ this.assignModal.open = true; this.toast('Bulk Assign'); },
+        bulkExport(){ this.exportCSV(); },
+        bulkValidate(){ alert('Bulk Validate clicked'); this.toast('Bulk Validate'); },
+
+        // Drawer & exports
+        openDrawer(item){ this.drawer.item = item; this.drawer.tab = 'overview'; this.drawer.open = true; },
+        closeDrawer(){ this.drawer.open = false; this.drawer.item = null; },
+        exportPack(item){ const pack = { name:item.name, owner:item.email, status:item.status, version:'1.0.0', graph:{nodes:[],edges:[]} }; const blob=new Blob([JSON.stringify(pack,null,2)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download = (item.name||'blueprint').toLowerCase().replace(/\s+/g,'-') + '.json'; a.click(); URL.revokeObjectURL(a.href); this.toast('Exported pack'); }
+      }
+    }
+  </script>
+  <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <!-- Lucide icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    html, body { height: 100%; overflow-x: hidden; }
+    [x-cloak] { display: none !important; }
+    /* Scrollbar styling (match index) */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 9999px; border: 1px solid transparent; background-clip: padding-box; transition: all 0.2s ease; }
+    ::-webkit-scrollbar-thumb:hover { background: #64748b; background-clip: padding-box; }
+    .dark ::-webkit-scrollbar-thumb { background: #64748b; }
+    .dark ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .main-content { overflow-y: auto; scrollbar-gutter: stable; min-height: calc(100vh - 160px); }
+  </style>
+</head>
+<body class="bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased">
+  <!-- App wrapper -->
+  <div class="w-full h-screen">
+    <!-- Sidebar -->
+    <aside class="hidden lg:flex fixed left-0 top-0 bottom-0 w-72 flex-col border-r border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 backdrop-blur z-50">
+      <div class="h-16 flex items-center gap-3 px-5 border-b border-slate-200 dark:border-slate-800">
+        <div class="w-8 h-8 rounded bg-brand-600 text-white grid place-content-center font-bold">A</div>
+        <div>
+          <div class="text-sm font-semibold">Admin</div>
+          <div class="text-xs text-slate-500">Environment: <span class="font-medium" x-text="env"></span></div>
+        </div>
+      </div>
+      <nav class="flex-1 overflow-y-auto py-3">
+        <ul class="text-sm space-y-1 px-3">
+          <template x-for="item in sidebar" :key="item.label">
+            <li>
+              <a :href="item.href || '#'"
+                 @click="item.href ? null : null"
+                 :class="item.label==='Bot/Flow Blueprints Library' ? 'bg-brand-50 dark:bg-slate-800 text-brand-700 dark:text-white' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'"
+                 class="flex items-center gap-3 px-3 py-2 rounded transition">
+                <span x-text="item.label"></span>
+              </a>
+            </li>
+          </template>
+        </ul>
+      </nav>
+      <div class="p-3 border-t border-slate-200 dark:border-slate-800">
+        <button @click="toggleTheme()" class="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">
+          <i data-lucide="moon" class="w-4 h-4" x-show="$data.theme==='light'"></i>
+          <i data-lucide="sun" class="w-4 h-4" x-show="$data.theme==='dark'"></i>
+          <span>Toggle Theme</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <div class="lg:pl-72 flex flex-col min-w-0 h-screen">
+      <!-- Topbar -->
+      <header class="h-16 flex items-center gap-3 px-4 border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 backdrop-blur sticky top-0 z-40">
+        <button class="lg:hidden inline-flex items-center justify-center p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="mobileSidebar=true"><i data-lucide="menu" class="w-5 h-5"></i></button>
+        <div class="hidden lg:flex items-center gap-2 text-slate-500">
+          <i data-lucide="home" class="w-4 h-4"></i>
+          <span class="text-xs">Home</span>
+          <span class="text-xs">›</span>
+          <span class="text-xs">Admin</span>
+          <span class="text-xs">›</span>
+          <span class="text-xs font-medium">Bot/Flow Blueprints Library</span>
+        </div>
+        <div class="flex-1 min-w-0 flex items-center justify-center">
+          <div class="w-full max-w-2xl relative">
+            <input x-model.debounce.300ms="filters.q" @keydown.slash.window.prevent="$el.focus()" type="text" placeholder="Search (press /)" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded pl-9 pr-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button class="relative p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="openNotifications()" aria-label="Notifications">
+            <i data-lucide="bell" class="w-5 h-5"></i>
+            <span x-show="notifUnread>0" class="absolute -top-0.5 -right-0.5 w-2 h-2 bg-red-500 rounded-full" aria-hidden="true"></span>
+          </button>
+          <button class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="alert('Help clicked')"><i data-lucide="help-circle" class="w-5 h-5"></i></button>
+          <div class="relative" x-data="{open:false}" @keydown.escape.window="open=false">
+            <button @click="open=!open" class="inline-flex items-center gap-2 px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
+              <img :src="'https://i.pravatar.cc/28'" alt="avatar" class="w-7 h-7 rounded-full object-cover" />
+              <i data-lucide="chevron-down" class="w-4 h-4"></i>
+            </button>
+            <div x-show="open" x-transition @click.outside="open=false" class="absolute right-0 mt-2 w-52 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded shadow-lg overflow-hidden z-50">
+              <button @click="open=false; alert('Profile clicked')" class="w-full text-left flex items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="user" class="w-4 h-4"></i> Profile</button>
+              <button @click="open=false; alert('Settings clicked')" class="w-full text-left flex items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="settings" class="w-4 h-4"></i> Settings</button>
+              <button @click="alert('Sign out')" class="w-full text-left flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40"><i data-lucide="log-out" class="w-4 h-4"></i> Sign out</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Scroll container: only content scrolls -->
+      <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden main-content">
+        <!-- Page Header (Title + KPIs + Primary Actions) -->
+        <div class="sticky top-0 z-30 bg-white/95 dark:bg-slate-950/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+          <div class="px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <i data-lucide="bot" class="w-5 h-5"></i>
+              <h1 class="text-base font-semibold">Bot/Flow Blueprints Library</h1>
+              <span class="text-xs px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">Env: <span x-text="env"></span></span>
+            </div>
+            <div class="flex flex-col items-end gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <button @click="refresh()" :disabled="refreshing" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed"><i data-lucide="refresh-cw" :class="refreshing ? 'animate-spin' : ''" class="w-4 h-4"></i><span x-text="refreshing ? 'Refreshing...' : 'Refresh'"></span></button>
+                <button @click="exportCSV()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"><i data-lucide="download" class="w-4 h-4"></i> Export</button>
+              </div>
+              <div>
+                <button @click="openSavedViews()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="bookmark" class="w-4 h-4"></i> Saved Views</button>
+              </div>
+            </div>
+          </div>
+          <div class="px-4 pb-3">
+            <div class="grid grid-cols-2 md:grid-cols-6 gap-2 text-xs">
+              <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2"><div class="text-slate-500">Blueprints</div><div class="font-semibold" x-text="kpis.blueprints"></div></div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2"><div class="text-slate-500">Approved</div><div class="font-semibold" x-text="kpis.approved"></div></div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2"><div class="text-slate-500">Published</div><div class="font-semibold" x-text="kpis.published"></div></div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2"><div class="text-slate-500">Assigned Tenants</div><div class="font-semibold" x-text="kpis.assigned"></div></div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2"><div class="text-slate-500">NLU packs</div><div class="font-semibold" x-text="kpis.nluPacks"></div></div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2"><div class="text-slate-500">Subflows</div><div class="font-semibold" x-text="kpis.subflows"></div></div>
+            </div>
+          </div>
+          <!-- Primary Actions moved below header -->
+          <div class="px-4 pb-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <button @click="newBlueprint()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-brand-600 text-white"><i data-lucide="plus" class="w-4 h-4"></i> New Blueprint</button>
+              <button @click="bulkImport()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="file-input" class="w-4 h-4"></i> Bulk Import</button>
+              <button @click="publishAssign()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-emerald-600 text-white"><i data-lucide="send" class="w-4 h-4"></i> Publish/Assign</button>
+              <button @click="runSimulation()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-amber-600 text-white"><i data-lucide="play" class="w-4 h-4"></i> Run Simulation</button>
+            </div>
+          </div>
+          <!-- Filter bar -->
+          <div class="px-4 py-3 grid grid-cols-1 gap-2 xl:grid-cols-12 border-t border-slate-200 dark:border-slate-800">
+            <div class="xl:col-span-9 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-2">
+              <select x-model="filters.status" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="*">Any Status</option><option value="draft">Draft</option><option value="in_review">In Review</option><option value="approved">Approved</option><option value="published">Published</option><option value="deprecated">Deprecated</option><option value="archived">Archived</option></select>
+              <select x-model="filters.category" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="*">All Categories</option><option value="sales">Sales</option><option value="support">Support</option><option value="nurture">Nurture</option><option value="ivr">IVR</option><option value="callback">Callback</option><option value="concierge">Concierge</option><option value="custom">Custom</option></select>
+              <select x-model="filters.channel" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="*">All Channels</option><option value="omni">Omni</option><option value="whatsapp">WhatsApp</option><option value="sms">SMS</option><option value="email">Email</option><option value="voice">Voice</option><option value="telegram">Telegram</option><option value="discord">Discord</option><option value="messenger">Messenger</option><option value="instagram">Instagram</option><option value="webchat">Web Chat</option></select>
+              <select x-model="filters.range" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>7d</option><option selected>30d</option><option>90d</option><option>ytd</option></select>
+              <select x-model="filters.tz" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>UTC</option><option>Asia/Kolkata</option><option>America/New_York</option></select>
+              <select x-model="filters.density" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select>
+            </div>
+            <div class="xl:col-span-3 flex flex-wrap gap-2 items-center justify-end hidden">
+              <button @click="refresh()" :disabled="refreshing" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed"><i data-lucide="refresh-cw" :class="refreshing ? 'animate-spin' : ''" class="w-4 h-4"></i><span x-text="refreshing ? 'Refreshing...' : 'Refresh'"></span></button>
+              <button @click="exportCSV()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"><i data-lucide="download" class="w-4 h-4"></i> Export</button>
+              <button @click="openSavedViews()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="bookmark" class="w-4 h-4"></i> Saved Views</button>
+            </div>
+          </div>
+          <!-- Tabs -->
+          <div class="px-4 pb-3 overflow-x-auto scrollbar-tabs">
+            <div class="flex items-center gap-2 text-sm min-w-max">
+              <template x-for="tab in tabs" :key="tab">
+                <button @click="setTab(tab)" :class="currentTab===tab ? 'bg-brand-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'" class="px-3 py-1.5 rounded">
+                  <span class="capitalize" x-text="tab.replace('-',' ')"></span>
+                </button>
+              </template>
+            </div>
+          </div>
+        </div>
+
+        <!-- Content -->
+        <main class="p-4 space-y-6">
+          <!-- Tab: Overview -->
+          <section x-show="currentTab==='overview'" x-transition>
+            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="flex items-center gap-2 mb-2"><i data-lucide="list" class="w-4 h-4"></i><h3 class="font-medium">By Category</h3></div>
+                <ul class="text-sm space-y-1"><li>Sales · 18</li><li>Support · 14</li><li>IVR · 6</li><li>Nurture · 9</li><li>Custom · 17</li></ul>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="flex items-center gap-2 mb-2"><i data-lucide="message-square" class="w-4 h-4"></i><h3 class="font-medium">By Channel Mix</h3></div>
+                <ul class="text-sm space-y-1"><li>Omni-first · 21</li><li>Voice-first · 7</li><li>WA+Email · 19</li></ul>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="flex items-center gap-2 mb-2"><i data-lucide="shield-alert" class="w-4 h-4"></i><h3 class="font-medium">Safety & Policy</h3></div>
+                <p class="text-sm">3 blueprints failing PII/profanity linters</p>
+                <button @click="alert('Run validation'); toast('Validation started')" class="mt-2 text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700">Validate</button>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="flex items-center gap-2 mb-2"><i data-lucide="brain" class="w-4 h-4"></i><h3 class="font-medium">NLU Coverage</h3></div>
+                <p class="text-sm">Intents/entities across 4 locales; 82% tested</p>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="flex items-center gap-2 mb-2"><i data-lucide="users" class="w-4 h-4"></i><h3 class="font-medium">Assignments</h3></div>
+                <p class="text-sm">Resellers/Tenants: 178 · Open Assignments: 12</p>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="flex items-center gap-2 mb-2"><i data-lucide="flask-conical" class="w-4 h-4"></i><h3 class="font-medium">Recent Simulations/Evals</h3></div>
+                <p class="text-sm">5 open evals; 2 require review</p>
+              </div>
+            </div>
+            
+          </section>
+
+          <!-- Tab: Library -->
+          <section x-show="currentTab==='library'" x-transition>
+            <!-- Demo Form (Name, Email, Slug, Status) -->
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+              <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2"><i data-lucide="file-plus" class="w-4 h-4"></i><h3 class="font-medium">Create / Add Dummy Item</h3></div>
+                <div class="flex items-center gap-2">
+                  <button @click="alert('Create clicked'); create.open=true" class="text-xs px-3 py-1.5 rounded bg-brand-600 text-white">Create</button>
+                  <button @click="alert('Save clicked'); toast('Save action performed')" class="text-xs px-3 py-1.5 rounded border border-slate-300 dark:border-slate-700">Save</button>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-4 gap-3 text-sm">
+                <div>
+                  <label class="block text-slate-500 mb-1">Name</label>
+                  <input x-model="form.name" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="Blueprint name" />
+                  <p class="text-xs text-red-600 mt-1" x-text="formErrors.name"></p>
+                </div>
+                <div>
+                  <label class="block text-slate-500 mb-1">Slug</label>
+                  <input x-model="form.slug" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="sales-qualifier" />
+                  <p class="text-xs text-red-600 mt-1" x-text="formErrors.slug"></p>
+                </div>
+                <div>
+                  <label class="block text-slate-500 mb-1">Owner Email</label>
+                  <input x-model="form.email" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="owner@example.com" />
+                  <p class="text-xs text-red-600 mt-1" x-text="formErrors.email"></p>
+                </div>
+                <div>
+                  <label class="block text-slate-500 mb-1">Status</label>
+                  <select x-model="form.status" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>Draft</option><option>Approved</option><option>Published</option></select>
+                </div>
+              </div>
+              <div class="mt-3 flex items-center gap-2">
+                <button @click="submitForm()" class="px-3 py-2 text-sm rounded bg-emerald-600 text-white">Submit</button>
+                <button @click="form={ name:'', email:'', slug:'', status:'Draft' }; formErrors={name:'',email:'',slug:''}; alert('Form cleared')" class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700">Clear</button>
+              </div>
+            </div>
+
+            <!-- Dummy Data Table -->
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900 mt-4">
+              <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center gap-2"><i data-lucide="table" class="w-4 h-4"></i><h3 class="font-medium">Blueprints (Dummy)</h3></div>
+                <div class="flex items-center gap-2">
+                  <button @click="alert('Validate clicked')" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700">Validate</button>
+                  <button @click="exportCSV()" class="text-xs px-2 py-1 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">Export</button>
+                </div>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                  <thead class="text-left text-slate-500">
+                    <tr>
+                      <th class="py-2 w-10"><input type="checkbox" :checked="allSelected()" @change="toggleSelectAll()" /></th>
+                      <th class="py-2">Name</th>
+                      <th class="py-2">Owner Email</th>
+                      <th class="py-2">Status</th>
+                      <th class="py-2">Created</th>
+                      <th class="py-2 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <template x-for="i in visibleItems()" :key="i.id">
+                      <tr class="border-t border-slate-100 dark:border-slate-800" :class="isSelected(i.id) ? 'bg-brand-50 dark:bg-slate-800/40' : ''">
+                        <td class="py-2"><input type="checkbox" :checked="isSelected(i.id)" @change="toggleSelect(i.id)" aria-label="Select row" /></td>
+                        <td :class="densityRowClass() + ' font-medium'" x-text="i.name"></td>
+                        <td :class="densityRowClass()" x-text="i.email"></td>
+                        <td :class="densityRowClass()">
+                          <span class="text-xs px-2 py-1 rounded"
+                            :class="{
+                              'bg-emerald-100 text-emerald-700': i.status==='Published',
+                              'bg-amber-100 text-amber-700': i.status==='Approved',
+                              'bg-slate-100 text-slate-700': i.status==='Draft'
+                            }"
+                            x-text="i.status"></span>
+                        </td>
+                        <td :class="densityRowClass()" x-text="i.createdAt"></td>
+                        <td :class="densityRowClass()">
+                          <div class="flex items-center gap-2 justify-end">
+                            <button class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700" @click="openDrawer(i)">Open</button>
+                            <button class="text-xs px-2 py-1 rounded bg-blue-600 text-white" @click="onEdit(i)">Edit</button>
+                            <div class="relative" x-data="{open:false}">
+                              <button class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700" @click="open=!open">More</button>
+                              <div x-show="open" x-transition @click.outside="open=false" class="absolute right-0 mt-1 w-40 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded shadow z-20">
+                                <button class="w-full text-left text-xs px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-800" @click="alert('Validate clicked'); open=false">Validate</button>
+                                <button class="w-full text-left text-xs px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-800" @click="alert('Preview clicked'); open=false">Preview</button>
+                                <button class="w-full text-left text-xs px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-800" @click="exportPack(i); open=false">Export pack</button>
+                              </div>
+                            </div>
+                            <button class="text-xs px-2 py-1 rounded bg-red-600 text-white" @click="onDelete(i)">Delete</button>
+                          </div>
+                        </td>
+                      </tr>
+                    </template>
+                  </tbody>
+                </table>
+              </div>
+              <!-- Bulk actions toolbar -->
+              <div class="mt-3 flex items-center justify-between text-xs">
+                <div>
+                  <span x-text="selectedIds.length + ' selected'"></span>
+                  <button class="ml-2 px-2 py-1 rounded border border-slate-300 dark:border-slate-700" @click="clearSelection()" x-show="selectedIds.length>0">Clear</button>
+                </div>
+                <div class="flex gap-2" x-show="selectedIds.length>0">
+                  <button class="px-2 py-1 rounded bg-emerald-600 text-white" @click="bulkPublish()">Publish</button>
+                  <button class="px-2 py-1 rounded border border-slate-300 dark:border-slate-700" @click="bulkAssign()">Assign</button>
+                  <button class="px-2 py-1 rounded border border-slate-300 dark:border-slate-700" @click="bulkValidate()">Validate</button>
+                  <button class="px-2 py-1 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900" @click="bulkExport()">Export</button>
+                </div>
+              </div>
+              <!-- Pagination -->
+              <div class="mt-3 flex items-center justify-between text-xs">
+                <div class="text-slate-500">Page <span x-text="page"></span> of <span x-text="totalPages()"></span></div>
+                <div class="flex items-center gap-2">
+                  <button class="px-2 py-1 rounded border border-slate-300 dark:border-slate-700" :disabled="page<=1" @click="prevPage()">Prev</button>
+                  <button class="px-2 py-1 rounded border border-slate-300 dark:border-slate-700" :disabled="page>=totalPages()" @click="nextPage()">Next</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Tab: Node Library & Patterns (placeholder with interactions) -->
+          <section x-show="currentTab==='node-library'" x-transition>
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+              <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center gap-2"><i data-lucide="git-branch" class="w-4 h-4"></i><h3 class="font-medium">Node Types</h3></div>
+                <button @click="create.open=true" class="text-xs px-3 py-1.5 rounded bg-brand-600 text-white">Create Pattern</button>
+              </div>
+              <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 text-sm">
+                <template x-for="node in ['Message','Ask/Collect','Intent Router','Entity Extract','Condition/Branch','Call Function/Tool','Knowledge Search','CRM Action','Wait/Delay','Loop/Each','Jump/Subflow','Human Handoff','Queue/Pause','Logger/Metric','End/Error']" :key="node">
+                  <div class="rounded border border-slate-200 dark:border-slate-800 p-3">
+                    <div class="font-medium" x-text="node"></div>
+                    <div class="mt-2 flex gap-2">
+                      <button @click="onEdit({ id: 0, name: node + ' Pattern', email: 'owner@example.com', status: 'Draft' })" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700">Edit</button>
+                      <button @click="assignModal.open=true; toast('Publish/Assign')" class="text-xs px-2 py-1 rounded bg-emerald-600 text-white">Publish</button>
+                    </div>
+                  </div>
+                </template>
+              </div>
+            </div>
+          </section>
+
+          <!-- Simple placeholders for remaining tabs with clickable buttons -->
+          <template x-for="tab in ['builder','intents','entities','tools','retrieval','policies','testing','evals','versioning','assignments','import-export','analytics','logs','audit','settings']" :key="tab">
+            <section x-show="currentTab===tab" x-transition>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="flex items-center justify-between mb-2">
+                  <h3 class="font-medium capitalize" x-text="tab.replace('-',' ') + ' — Placeholder'"></h3>
+                  <div class="flex items-center gap-2">
+                    <button @click="create.open=true" class="text-xs px-2 py-1 rounded bg-brand-600 text-white">Create</button>
+                    <button @click="(items.length ? (edit.item={...items[0]}) : (edit.item={ id: 0, name: 'Draft Blueprint', email: 'owner@example.com', status: 'Draft' })); edit.open=true" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700">Edit</button>
+                    <button @click="items.length ? onDelete(items[0]) : toast('No items to delete')" class="text-xs px-2 py-1 rounded bg-red-600 text-white">Delete</button>
+                  </div>
+                </div>
+                <p class="text-sm text-slate-600 dark:text-slate-400">Interactive controls respond with alerts/toasts. Replace with real implementation later.</p>
+              </div>
+            </section>
+          </template>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <!-- Details Drawer -->
+  <div x-show="drawer.open" x-transition x-cloak class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="closeDrawer()"></div>
+    <aside class="absolute right-0 top-0 bottom-0 w-full max-w-xl bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-lg flex flex-col">
+      <div class="h-14 px-4 flex items-center justify-between border-b border-slate-200 dark:border-slate-800">
+        <div class="font-semibold" x-text="(drawer.item && drawer.item.name) || 'Blueprint'"></div>
+        <button class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="closeDrawer()"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="px-4 py-2 border-b border-slate-200 dark:border-slate-800 overflow-x-auto">
+        <div class="flex gap-2 text-sm">
+          <template x-for="tab in ['overview','graph','intents','entities','tools','retrieval','policies','analytics','notes','audit']" :key="tab">
+            <button @click="drawer.tab=tab" :class="drawer.tab===tab ? 'bg-brand-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'" class="px-3 py-1.5 rounded capitalize"> <span x-text="tab"></span> </button>
+          </template>
+        </div>
+      </div>
+      <div class="flex-1 overflow-y-auto p-4 text-sm space-y-4">
+        <div x-show="drawer.tab==='overview'">
+          <div><span class="text-slate-500">Owner:</span> <span x-text="drawer.item?.email"></span></div>
+          <div><span class="text-slate-500">Status:</span> <span x-text="drawer.item?.status"></span></div>
+          <div><span class="text-slate-500">Created:</span> <span x-text="drawer.item?.createdAt"></span></div>
+          <div class="mt-2"><span class="text-slate-500">Description:</span> Production-ready blueprint (demo)</div>
+        </div>
+        <div x-show="drawer.tab==='graph'">Graph preview not available in demo. <button class="ml-2 text-xs px-2 py-1 rounded border" @click="alert('Auto-layout clicked')">Auto-layout</button></div>
+        <div x-show="drawer.tab==='intents'">Intents: pricing, demo_request, support</div>
+        <div x-show="drawer.tab==='entities'">Entities: email (regex)</div>
+        <div x-show="drawer.tab==='tools'">Tools: crm_create_lead (HTTP)</div>
+        <div x-show="drawer.tab==='retrieval'">Retrieval: Hybrid, top_k=5, citations=true</div>
+        <div x-show="drawer.tab==='policies'">Policies: PII redaction on, handoff required</div>
+        <div x-show="drawer.tab==='analytics'">Assignments: 12 · Runs: 3,241 · Handoff rate: 8%</div>
+        <div x-show="drawer.tab==='notes'">Notes: —</div>
+        <div x-show="drawer.tab==='audit'">Audit: Created by admin@example.com</div>
+      </div>
+      <div class="p-3 border-t border-slate-200 dark:border-slate-800 flex justify-between">
+        <div class="text-xs text-slate-500">ID: <span x-text="drawer.item?.id"></span></div>
+        <div class="flex gap-2">
+          <button class="text-xs px-3 py-1.5 rounded border border-slate-300 dark:border-slate-700" @click="alert('Validate clicked')">Validate</button>
+          <button class="text-xs px-3 py-1.5 rounded bg-emerald-600 text-white" @click="assignModal.open=true">Assign</button>
+          <button class="text-xs px-3 py-1.5 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900" @click="exportPack(drawer.item)">Export</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Mobile sidebar drawer -->
+  <div class="fixed inset-0 z-50 lg:hidden" x-show="mobileSidebar" x-transition x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="mobileSidebar=false"></div>
+    <aside class="absolute left-0 top-0 bottom-0 w-72 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 p-3 overflow-y-auto">
+      <div class="flex items-center justify-between h-12">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded bg-brand-600 text-white grid place-content-center font-bold">A</div>
+          <div class="text-sm font-semibold">Admin</div>
+        </div>
+        <button @click="mobileSidebar=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <nav class="py-3">
+        <ul class="text-sm space-y-1">
+          <template x-for="item in sidebar" :key="item.label">
+            <li>
+              <a :href="item.href || '#'"
+                 @click="item.href ? mobileSidebar=false : null"
+                 :class="item.label==='Bot/Flow Blueprints Library' ? 'bg-brand-50 dark:bg-slate-800 text-brand-700 dark:text-white' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'"
+                 class="flex items-center gap-3 px-3 py-2 rounded transition">
+                <span x-text="item.label"></span>
+              </a>
+            </li>
+          </template>
+        </ul>
+      </nav>
+      <div class="p-2">
+        <button @click="toggleTheme()" class="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"><i data-lucide="sun" class="w-4 h-4"></i> Toggle Theme</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Create Item Modal -->
+  <div x-ref="createModal" x-show="create.open" x-transition class="fixed inset-0 z-50" x-cloak @keydown.escape.window="create.open=false">
+    <div class="absolute inset-0 bg-black/40" @click="create.open=false"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Create Blueprint</h3><button @click="create.open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div><label class="block text-slate-500 mb-1">Name</label><input x-model="form.name" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+        <div><label class="block text-slate-500 mb-1">Slug</label><input x-model="form.slug" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+        <div><label class="block text-slate-500 mb-1">Owner Email</label><input x-model="form.email" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="create.open=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-brand-600 text-white" @click="submitForm(); create.open=false">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Item Modal -->
+  <div x-ref="editModal" x-show="edit.open" x-transition class="fixed inset-0 z-50" x-cloak @keydown.escape.window="edit.open=false">
+    <div class="absolute inset-0 bg-black/40" @click="edit.open=false"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Edit Item</h3><button @click="edit.open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div><label class="block text-slate-500 mb-1">Name</label><input x-model="edit.item.name" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /><p class="text-xs text-red-600 mt-1" x-text="editErrors.name"></p></div>
+        <div><label class="block text-slate-500 mb-1">Owner Email</label><input x-model="edit.item.email" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /><p class="text-xs text-red-600 mt-1" x-text="editErrors.email"></p></div>
+        <div><label class="block text-slate-500 mb-1">Status</label><select x-model="edit.item.status" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>Draft</option><option>Approved</option><option>Published</option></select></div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="edit.open=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900" @click="saveEdit()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import Pack Modal -->
+  <div x-show="importModal.open" x-transition x-cloak class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="importModal.open=false"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Import Pack</h3><button @click="importModal.open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div>
+          <label class="block text-slate-500 mb-1">Upload .zip/.json</label>
+          <label class="inline-flex items-center gap-2 px-3 py-2 rounded border border-slate-300 dark:border-slate-700 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800">
+            <i data-lucide="upload" class="w-4 h-4"></i>
+            <span x-text="importModal.fileName || 'Choose file'"></span>
+            <input type="file" class="hidden" @change="e=>{ const f=e.target.files[0]; if(!f) return; importModal.fileName=f.name; toast('File selected: '+f.name); }" accept=".zip,.json" />
+          </label>
+        </div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="importModal.open=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-brand-600 text-white" @click="alert('Validate pack'); toast('Validated pack');">Validate</button>
+        <button class="px-3 py-2 text-sm rounded bg-emerald-600 text-white" @click="alert('Import started'); importModal.open=false; toast('Import started');">Import</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Assign Modal -->
+  <div x-show="assignModal.open" x-transition x-cloak class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="assignModal.open=false"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Publish / Assign</h3><button @click="assignModal.open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div>
+          <label class="block text-slate-500 mb-1">Target</label>
+          <select x-model="assignModal.target" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="reseller">Reseller</option><option value="tenant">Tenant</option></select>
+        </div>
+        <div>
+          <label class="block text-slate-500 mb-1">Schedule</label>
+          <select x-model="assignModal.when" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="now">Now</option><option value="later">Schedule...</option></select>
+        </div>
+        <label class="inline-flex items-center gap-2"><input type="checkbox" x-model="assignModal.notify" /><span>Notify recipients</span></label>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="assignModal.open=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-emerald-600 text-white" @click="alert('Published/Assigned'); assignModal.open=false; toast('Assignment queued');">Publish</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Simulator Drawer -->
+  <div x-show="sim.open" x-transition x-cloak class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="sim.open=false"></div>
+    <aside class="absolute right-0 top-0 bottom-0 w-full max-w-2xl bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-lg flex flex-col">
+      <div class="h-14 px-4 flex items-center justify-between border-b border-slate-200 dark:border-slate-800">
+        <div class="font-semibold">Simulator</div>
+        <button class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="sim.open=false"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="flex-1 grid grid-cols-1 md:grid-cols-2 gap-0">
+        <div class="p-4 border-b md:border-b-0 md:border-r border-slate-200 dark:border-slate-800">
+          <div class="text-sm font-medium mb-2">Transcript</div>
+          <div class="space-y-2 text-sm">
+            <template x-for="(t,idx) in sim.transcript" :key="idx">
+              <div>
+                <span class="px-2 py-0.5 rounded text-xs" :class="t.role==='bot' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-700'" x-text="t.role"></span>
+                <span class="ml-2" x-text="t.text"></span>
+              </div>
+            </template>
+          </div>
+        </div>
+        <div class="p-4">
+          <div class="text-sm font-medium mb-2">Logs</div>
+          <ul class="text-xs space-y-1">
+            <template x-for="(l,idx) in sim.logs" :key="idx">
+              <li x-text="l"></li>
+            </template>
+          </ul>
+        </div>
+      </div>
+      <div class="p-3 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-2">
+        <button class="text-xs px-3 py-1.5 rounded border border-slate-300 dark:border-slate-700" @click="alert('Preview payloads')">Channel Preview</button>
+        <button class="text-xs px-3 py-1.5 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900" @click="alert('Export evidence pack')">Export Evidence</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Keyboard Shortcuts Popover -->
+  <div x-show="shortcutsOpen" x-transition x-cloak class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="shortcutsOpen=false"></div>
+    <div class="absolute inset-x-0 top-24 mx-auto w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Keyboard Shortcuts</h3><button @click="shortcutsOpen=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <ul class="mt-3 text-sm space-y-1">
+        <li><b>/</b> Focus search</li>
+        <li><b>Alt+1..9</b> Switch tabs</li>
+        <li><b>Esc</b> Close modals/drawers</li>
+        <li><b>Ctrl+S</b> Save (dummy)</li>
+      </ul>
+      <div class="mt-4 flex justify-end"><button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="shortcutsOpen=false">Close</button></div>
+    </div>
+  </div>
+
+  <!-- Saved Views Modal (simple) -->
+  <div x-show="savedViewsOpen" x-transition class="fixed inset-0 z-50" x-cloak @keydown.escape.window="savedViewsOpen=false" x-init="window.addEventListener('open-saved-views', ()=>{ savedViewsOpen=true; })">
+    <div class="absolute inset-0 bg-black/40" @click="savedViewsOpen=false"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg overflow-hidden">
+      <div class="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800">
+        <h3 class="font-semibold">Saved Views</h3>
+        <button @click="savedViewsOpen=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-4 space-y-2 text-sm">
+        <div class="p-3 rounded border border-slate-200 dark:border-slate-700 flex items-center justify-between"><div><div class="font-medium">Default View</div><div class="text-slate-500">Standard filters</div></div><button class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700" @click="savedViewsOpen=false; toast('Loaded Default View')">Load</button></div>
+        <div class="p-3 rounded border border-slate-200 dark:border-slate-700 flex items-center justify-between"><div><div class="font-medium">Published Only</div><div class="text-slate-500">status=published</div></div><button class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700" @click="savedViewsOpen=false; toast('Loaded Published Only')">Load</button></div>
+      </div>
+      <div class="flex justify-end gap-2 p-4 border-t border-slate-200 dark:border-slate-800"><button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="savedViewsOpen=false">Close</button></div>
+    </div>
+  </div>
+
+  <!-- Toasts -->
+  <div class="fixed bottom-4 right-4 space-y-2 z-50" x-data="{ items: [], addToast(message){ this.items.push(message); setTimeout(()=>{ this.items.shift(); }, 2500); } }" x-ref="toasts">
+    <template x-for="(t,idx) in items" :key="idx">
+      <div class="px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow">
+        <span x-text="t"></span>
+      </div>
+    </template>
+  </div>
+
+  <script>
+    // Suppress Tailwind CDN production warning banner
+    const _warn = console.warn; console.warn = function(msg){ if(String(msg||'').includes('cdn.tailwindcss.com should not be used in production')) return; _warn.apply(console, arguments); };
+    // Re-render icons on theme change/content updates
+    document.addEventListener('alpine:init', () => {
+      const observer = new MutationObserver(() => { window.lucide && window.lucide.createIcons(); });
+      observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    });
+  </script>
+</body>
+</html>
+

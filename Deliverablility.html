@@ -1,0 +1,1820 @@
+<!DOCTYPE html>
+<html lang="en" x-data="deliverabilityApp()" x-init="init()" :class="theme==='dark' ? 'dark' : ''">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin — Deliverability</title>
+  <!-- Inter font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- TailwindCSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui'] },
+          colors: {
+            brand: {
+              50: '#eef2ff', 100: '#e0e7ff', 200: '#c7d2fe', 300: '#a5b4fc',
+              400: '#818cf8', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca',
+              800: '#3730a3', 900: '#312e81'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Alpine.js -->
+  <!-- App state BEFORE Alpine so x-data is available -->
+  <script>
+    function deliverabilityApp() {
+      return {
+        theme: 'light',
+        env: 'Prod',
+        user: { name: 'Admin User', email: 'admin@example.com', avatar: '' },
+        notifications: [
+          { id: 1, title: 'Posture Check Completed', description: 'Email authentication posture check completed successfully. All domains are compliant.', timestamp: '5 mins ago', read: false },
+          { id: 2, title: 'Warm-up Plan Advanced', description: 'Email warm-up plan for TechCorp advanced to phase 3. Delivery rate at 95%.', timestamp: '1 hour ago', read: false },
+          { id: 3, title: 'Suppression List Updated', description: 'Imported 1,200 new suppression entries from bounce feedback.', timestamp: '2 hours ago', read: true },
+        ],
+        showNotifications: false,
+        mobileSidebar: false,
+        active: 'Deliverability',
+        currentTab: 'overview',
+        refreshing: false,
+        tabs: [
+          { id: 'overview', label: 'Overview', icon: 'eye' },
+          { id: 'posture', label: 'Posture Dashboard', icon: 'shield-check' },
+          { id: 'email-auth', label: 'Email Authentication', icon: 'mail' },
+          { id: 'channels', label: 'Channels', icon: 'message-square' },
+          { id: 'warmup-rate', label: 'Warm-up & Rate Plans', icon: 'trending-up' },
+          { id: 'suppression', label: 'Suppression Lists', icon: 'user-x' },
+          { id: 'bounces-complaints', label: 'Bounces & Complaints', icon: 'alert-triangle' },
+          { id: 'fbl', label: 'Feedback Loops (FBL)', icon: 'mail-warning' },
+          { id: 'inbox-placement', label: 'Inbox Placement & Seeds', icon: 'target' },
+          { id: 'content-precheck', label: 'Content Pre-Check', icon: 'file-check' },
+          { id: 'ab-experiments', label: 'A/B Experiments', icon: 'beaker' },
+          { id: 'provider-health', label: 'Provider Health & Limits', icon: 'activity' },
+          { id: 'link-tracking', label: 'Link Tracking', icon: 'external-link' },
+          { id: 'reputation-blocklists', label: 'Reputation & Blocklists', icon: 'shield' },
+          { id: 'pre-send', label: 'Pre-Send Validation', icon: 'check-circle' },
+          { id: 'analytics', label: 'Analytics', icon: 'bar-chart-3' },
+          { id: 'reports', label: 'Reports', icon: 'file-text' },
+          { id: 'import-export', label: 'Import/Export', icon: 'download' },
+          { id: 'logs', label: 'Logs', icon: 'list' },
+          { id: 'audit', label: 'Audit', icon: 'lock' },
+          { id: 'settings', label: 'Settings', icon: 'settings' }
+        ],
+        filters: { range: '24h', tz: 'UTC', reseller: '*', tenant: '*', channel: '*', region: '*', status: '*', search: '', density: 'comfortable' },
+        sidebar: [
+          {label:'Dashboard', icon:'layout-dashboard', href: 'index.html'},
+          {label:'Resellers', icon:'users', href: 'reseller.html'},
+          {label:'Tenants', icon:'users', href: 'Tenants.html'},
+          {label:'Global Catalog ', icon:'package', href: 'GlobalChannelsRegistry.html'},
+          {label:'Plans & Packages', icon:'database',href: 'Plansandpcakges.html'},
+          {label:'Billing & Finance', icon:'database',href: 'BillingandFinance.html'},
+          {label:'Usage Quatas', icon:'database',href: 'usage-and-quotas1.html'},
+          {label:' Channels Provider', icon:'network', href: 'Provider−Registry−detailed.html'},
+          {label:' Content Templates', icon:'network', href: 'content-Template-catalog.html'},
+          {label:' Campaign BluePrints', icon:'network', href: 'Campaign-Blueprints.html'},
+          {label:' Bot Flow', icon:'network', href: 'Bot-flow-Blueprints.html'},
+          {label:' Orchestration', icon:'network', href: 'orchestration-policies.html'},
+          {label:'Compliance & Policies', icon:'shield', href: 'compliance-Audit-Detailed.html'},
+         {label:'Security & Platform Keys', icon:'key', href: 'security-&-secrets.html'},
+          {label:'Data and Privacy', icon:'key', href: 'Data-privacy.html'},
+          {label:'Domains & Whitelabel', icon:'globe', href: 'DomainsandWhitelabel.html'},
+          {label:'Branding & Theme', icon:'globe', href: 'BrandingandTheme.html'},
+          {label:'User & roles', icon:'globe', href: 'Userandroles.html'},
+          {label:'Acess Control', icon:'globe', href: 'AcessControl.html'},
+          {label:'Notifiction details', icon:'globe', href: 'Notifictiondetails.html'},
+          {label:'Api Keys ', icon:'globe', href: 'APIkeys.html'},
+          {label:'Webhooks and integration ', icon:'globe', href: 'Webhooks.html'},
+          {label:'Deliverability', icon:'trending-up', href: 'Deliverablility.html'},
+          {label:'Message Trace & DLQ', icon:'webhook', href: 'MessageTraceandDLQ.html'},
+          {label:'Reports & Analytics', icon:'bar-chart-3', href: 'reportanlyasis.html'},
+          {label:'System Health & Queues', icon:'activity', href: 'system.health.html'},
+          {label:'Support and helpcenter', icon:'activity', href: 'supportandhelp.html'},
+          {label:'Change log and release', icon:'activity', href: 'changelog.release.html'},
+          {label:'Environments', icon:'activity', href: 'Environments.html'},
+          {label:'Admin Tools', icon:'activity', href: 'AdminTools.html'},
+       
+        ],
+        kpis: {
+          delivery: 97.8,
+          bounce: 1.1,
+          complaint: 0.03,
+          read: 78,
+          smsDlr: 95.2,
+          voiceAsr: 62,
+          incidents: 1
+        },
+
+        // Form data for various modals
+        newUserForm: { name: '', email: '', status: 'Active' },
+        editUserForm: { id: null, name: '', email: '', status: 'Active' },
+        showNewUserModal: false,
+        showEditUserModal: false,
+        showSimpleModal: false,
+        simpleModalContent: '',
+        simpleModalTitle: '',
+
+        // Dummy data
+        users: [
+          { id: 1, name: 'John Doe', email: 'john@example.com', status: 'Active' },
+          { id: 2, name: 'Jane Smith', email: 'jane@example.com', status: 'Inactive' },
+          { id: 3, name: 'Bob Johnson', email: 'bob@example.com', status: 'Active' }
+        ],
+
+        init() {
+          const saved = localStorage.getItem('theme');
+          this.theme = saved || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+          window.lucide && window.lucide.createIcons();
+          const params = new URLSearchParams(location.search);
+          ['range','tz','reseller','tenant','channel','region','status'].forEach(k=>{ if (params.get(k)) this.filters[k] = params.get(k); });
+          this.$watch(() => JSON.stringify(this.filters), () => this.persistFilters());
+          queueMicrotask(()=>{ this.renderCharts(); });
+          window.addEventListener('load', ()=>{ try { this.renderCharts(); } catch(_){} });
+        },
+
+        // Helpers
+        setActive(label){ this.active = label; },
+        setTab(tabId){ this.currentTab = tabId; },
+        toggleTheme(){ this.theme = this.theme==='dark' ? 'light' : 'dark'; localStorage.setItem('theme', this.theme); },
+        persistFilters(){ const p = new URLSearchParams(); Object.entries(this.filters).forEach(([k,v])=>p.set(k,v)); window.history.replaceState({}, '', `${location.pathname}?${p.toString()}`); },
+        refresh(){
+          if (this.refreshing) return;
+          this.refreshing = true;
+          this.toast('Refreshing deliverability data...');
+          setTimeout(() => {
+            this.refreshing = false;
+            this.toast('Deliverability data refreshed successfully!');
+          }, 1000);
+        },
+        exportData(){ 
+          // Create CSV data based on current tab content
+          let rows = [];
+          let filename = 'deliverability_data.csv';
+          
+          switch(this.currentTab) {
+            case 'posture':
+              rows = [['Subject', 'Channel', 'Status', 'Last Check'], 
+                      ['mail.example.com', 'Email', 'OK', '5 mins ago'],
+                      ['+1234567890', 'SMS', 'Warn', '1 hour ago']];
+              filename = 'posture_dashboard.csv';
+              break;
+            case 'email-auth':
+              rows = [['Domain', 'SPF', 'DKIM', 'DMARC'],
+                      ['example.com', 'Pass', 'Pass', 'Quarantine'],
+                      ['testdomain.com', 'Fail', 'Pass', 'Reject']];
+              filename = 'email_authentication.csv';
+              break;
+            case 'suppression':
+              rows = [['Subject', 'Channel', 'Reason', 'Status'],
+                      ['user@example.com', 'Email', 'Hard Bounce', 'Active'],
+                      ['+1234567890', 'SMS', 'STOP Request', 'Active']];
+              filename = 'suppression_lists.csv';
+              break;
+            case 'bounces-complaints':
+              rows = [['Code', 'Category', 'Reason', 'Count'],
+                      ['550 5.1.1', 'Hard', 'User Unknown', '1,234'],
+                      ['421', 'Soft', 'Temp Unavailable', '567']];
+              filename = 'bounces_complaints.csv';
+              break;
+            case 'warmup-rate':
+              rows = [['Name', 'Channel', 'Current Phase', 'Status'],
+                      ['Email Warm-up Plan 1', 'Email', 'Phase 3/7', 'Active'],
+                      ['SMS Rate Plan', 'SMS', 'Phase 2/5', 'Active']];
+              filename = 'warmup_rate_plans.csv';
+              break;
+            case 'provider-health':
+              rows = [['Provider', 'Channel', 'Status', 'Limits'],
+                      ['SendGrid', 'Email', 'OK', '10,000/day'],
+                      ['Twilio', 'SMS', 'OK', '1,000/min']];
+              filename = 'provider_health.csv';
+              break;
+            case 'link-tracking':
+              rows = [['Domain', 'Clicks', 'Bot Traffic', 'TLS'],
+                      ['links.example.com', '12,345', '2.1%', 'OK']];
+              filename = 'link_tracking.csv';
+              break;
+            case 'reputation-blocklists':
+              rows = [['Subject', 'Type', 'Status', 'Score'],
+                      ['192.168.1.1', 'IP', 'Clean', '95/100'],
+                      ['example.com', 'Domain', 'Warn', '78/100']];
+              filename = 'reputation_blocklists.csv';
+              break;
+            case 'logs':
+              rows = [['Timestamp', 'Action', 'User', 'Details'],
+                      ['2024-01-15 10:30', 'posture.check', 'admin', 'Completed email auth validation'],
+                      ['2024-01-15 09:45', 'suppression.add', 'system', 'Added 50 bounce entries']];
+              filename = 'activity_logs.csv';
+              break;
+            case 'audit':
+              rows = [['Timestamp', 'Action', 'User', 'IP', 'Details'],
+                      ['2024-01-15 10:30', 'warmup.create', 'admin', '192.168.1.100', 'Created email warm-up plan'],
+                      ['2024-01-15 09:45', 'pre-send.approve', 'admin', '192.168.1.100', 'Approved campaign send']];
+              filename = 'audit_trail.csv';
+              break;
+            default:
+              // Overview/general data
+              rows = [['Metric', 'Value', 'Delta'],
+                      ['Delivery Rate', this.kpis.delivery + '%', '+1.1%'],
+                      ['Bounce Rate', this.kpis.bounce + '%', '-0.2%'],
+                      ['Complaint Rate', this.kpis.complaint + '%', '+0.01%'],
+                      ['Read Rate (WA)', this.kpis.read + '%', '+2.3%'],
+                      ['SMS DLR', this.kpis.smsDlr + '%', '+0.8%'],
+                      ['Voice ASR', this.kpis.voiceAsr + '%', '-1.2%']];
+              filename = 'deliverability_overview.csv';
+          }
+          
+          // Convert rows to CSV format
+          const csv = rows.map(r=>r.map(v=>`"${String(v).replaceAll('"','""')}"`).join(',')).join('\n'); 
+          
+          // Create and download CSV file
+          const blob = new Blob([csv], {type:'text/csv'}); 
+          const a = document.createElement('a'); 
+          a.href = URL.createObjectURL(blob); 
+          a.download = filename; 
+          a.click(); 
+          URL.revokeObjectURL(a.href); 
+          this.toast('Exported ' + filename); 
+        },
+        openSavedViews(){ alert('Saved Views modal would open'); },
+        openNewUser(){ this.newUserForm = { name: '', email: '', status: 'Active' }; this.showNewUserModal = true; },
+        openNotifications(){
+          this.showNotifications = !this.showNotifications;
+        },
+        markAllNotificationsAsRead(){
+          this.notifications.forEach(n => n.read = true);
+          this.toast('All notifications marked as read');
+        },
+        dismissNotification(id){
+          this.notifications = this.notifications.filter(n => n.id !== id);
+          this.toast('Notification dismissed');
+        },
+        markNotificationAsRead(id){
+          const notification = this.notifications.find(n => n.id === id);
+          if (notification) notification.read = true;
+        },
+        openHelp(){ alert('Help documentation would open'); },
+        openProfile(){ alert('Profile modal would open'); },
+        openSettings(){ alert('Settings modal would open'); },
+        signOut(){ alert('Sign out functionality'); },
+
+        // Form handlers
+        submitNewUser(){
+          if (!this.newUserForm.name.trim() || !this.newUserForm.email.trim()) {
+            alert('Name and Email are required');
+            return;
+          }
+          const newId = Math.max(...this.users.map(u => u.id)) + 1;
+          this.users.push({ id: newId, ...this.newUserForm });
+          this.showNewUserModal = false;
+          this.toast('User created successfully');
+        },
+        editUser(user){
+          this.editUserForm = { ...user };
+          this.showEditUserModal = true;
+        },
+        submitEditUser(){
+          if (!this.editUserForm.name.trim() || !this.editUserForm.email.trim()) {
+            alert('Name and Email are required');
+            return;
+          }
+          const index = this.users.findIndex(u => u.id === this.editUserForm.id);
+          if (index !== -1) {
+            this.users[index] = { ...this.editUserForm };
+          }
+          this.showEditUserModal = false;
+          this.toast('User updated successfully');
+        },
+        deleteUser(id){
+          if (confirm('Are you sure you want to delete this user?')) {
+            this.users = this.users.filter(u => u.id !== id);
+            this.toast('User deleted');
+          }
+        },
+        openSimpleModal(title, content){
+          this.simpleModalTitle = title;
+          this.simpleModalContent = content;
+          this.showSimpleModal = true;
+        },
+
+        // Modal states for new functionality
+        showAddPoolModal: false,
+        showLinkTrackingSettingsModal: false,
+        showReportScheduleModal: false,
+        showImportModal: false,
+
+        // Form data for new modals
+        addPoolForm: { name: '', type: 'IP', addresses: '', description: '' },
+        linkTrackingSettings: { botFilterEnabled: true, geoTracking: false, utmParams: true, clickExpiry: 30 },
+        reportScheduleForm: { name: '', frequency: 'weekly', recipients: '', reportType: 'deliverability' },
+
+        // Enhanced dummy actions for deliverability features
+        runPostureChecks(){
+          const postureForm = `
+            <form class="space-y-4">
+              <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Select Domains to Check</label>
+                <div class="space-y-2">
+                  <label class="flex items-center">
+                    <input type="checkbox" class="rounded border-slate-300 dark:border-slate-600" checked>
+                    <span class="ml-2 text-sm">mail.example.com (Email)</span>
+                  </label>
+                  <label class="flex items-center">
+                    <input type="checkbox" class="rounded border-slate-300 dark:border-slate-600" checked>
+                    <span class="ml-2 text-sm">api.example.com (Email)</span>
+                  </label>
+                  <label class="flex items-center">
+                    <input type="checkbox" class="rounded border-slate-300 dark:border-slate-600">
+                    <span class="ml-2 text-sm">+1234567890 (SMS)</span>
+                  </label>
+                  <label class="flex items-center">
+                    <input type="checkbox" class="rounded border-slate-300 dark:border-slate-600" checked>
+                    <span class="ml-2 text-sm">wa-business (WhatsApp)</span>
+                  </label>
+                </div>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Check Types</label>
+                <div class="grid grid-cols-2 gap-2">
+                  <label class="flex items-center">
+                    <input type="checkbox" class="rounded border-slate-300 dark:border-slate-600" checked>
+                    <span class="ml-2 text-sm">SPF/DKIM/DMARC</span>
+                  </label>
+                  <label class="flex items-center">
+                    <input type="checkbox" class="rounded border-slate-300 dark:border-slate-600" checked>
+                    <span class="ml-2 text-sm">TLS/MTA-STS</span>
+                  </label>
+                  <label class="flex items-center">
+                    <input type="checkbox" class="rounded border-slate-300 dark:border-slate-600" checked>
+                    <span class="ml-2 text-sm">Phone Registration</span>
+                  </label>
+                  <label class="flex items-center">
+                    <input type="checkbox" class="rounded border-slate-300 dark:border-slate-600" checked>
+                    <span class="ml-2 text-sm">Reputation Check</span>
+                  </label>
+                </div>
+              </div>
+              <div class="flex gap-2 pt-2">
+                <button type="button" class="px-4 py-2 bg-brand-600 text-white rounded text-sm hover:bg-brand-700" @click="showSimpleModal=false; toast('Posture checks completed successfully!')">Run Checks</button>
+                <button type="button" class="px-4 py-2 border border-slate-300 dark:border-slate-600 rounded text-sm" @click="showSimpleModal=false">Cancel</button>
+              </div>
+            </form>
+          `;
+          this.openSimpleModal('Run Posture Checks', postureForm);
+        },
+        newWarmupPlan(){
+          const warmupForm = `
+            <form class="space-y-4">
+              <div class="grid grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Plan Name</label>
+                  <input type="text" class="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded text-sm bg-white dark:bg-slate-800" placeholder="Email Warm-up Q1 2025">
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Channel</label>
+                  <select class="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded text-sm bg-white dark:bg-slate-800">
+                    <option>Email</option>
+                    <option>SMS</option>
+                    <option>WhatsApp</option>
+                  </select>
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-4">
+                <div>
+                  <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Start Volume</label>
+                  <input type="number" class="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded text-sm bg-white dark:bg-slate-800" value="100" placeholder="100">
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Target Volume</label>
+                  <input type="number" class="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded text-sm bg-white dark:bg-slate-800" value="10000" placeholder="10000">
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Duration (days)</label>
+                  <input type="number" class="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded text-sm bg-white dark:bg-slate-800" value="30" placeholder="30">
+                </div>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Warm-up Strategy</label>
+                <div class="space-y-2">
+                  <label class="flex items-center">
+                    <input type="radio" name="strategy" class="border-slate-300 dark:border-slate-600" checked>
+                    <span class="ml-2 text-sm">Gradual Increase (Recommended)</span>
+                  </label>
+                  <label class="flex items-center">
+                    <input type="radio" name="strategy" class="border-slate-300 dark:border-slate-600">
+                    <span class="ml-2 text-sm">Aggressive Ramp-up</span>
+                  </label>
+                  <label class="flex items-center">
+                    <input type="radio" name="strategy" class="border-slate-300 dark:border-slate-600">
+                    <span class="ml-2 text-sm">Conservative Growth</span>
+                  </label>
+                </div>
+              </div>
+              <div class="bg-slate-50 dark:bg-slate-800 p-3 rounded">
+                <h4 class="text-sm font-medium mb-2">Estimated Timeline</h4>
+                <div class="text-xs space-y-1">
+                  <div class="flex justify-between"><span>Week 1:</span><span>100-500 emails/day</span></div>
+                  <div class="flex justify-between"><span>Week 2:</span><span>500-2,000 emails/day</span></div>
+                  <div class="flex justify-between"><span>Week 3:</span><span>2,000-5,000 emails/day</span></div>
+                  <div class="flex justify-between"><span>Week 4:</span><span>5,000-10,000 emails/day</span></div>
+                </div>
+              </div>
+              <div class="flex gap-2 pt-2">
+                <button type="button" class="px-4 py-2 bg-brand-600 text-white rounded text-sm hover:bg-brand-700" @click="showSimpleModal=false; toast('Warm-up plan created successfully!')">Create Plan</button>
+                <button type="button" class="px-4 py-2 border border-slate-300 dark:border-slate-600 rounded text-sm" @click="showSimpleModal=false">Cancel</button>
+              </div>
+            </form>
+          `;
+          this.openSimpleModal('Create New Warm-up Plan', warmupForm);
+        },
+        importBlacklist(){
+          const importForm = `
+            <div class="space-y-4">
+              <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Import Method</label>
+                <div class="space-y-2">
+                  <label class="flex items-center">
+                    <input type="radio" name="importMethod" class="border-slate-300 dark:border-slate-600" checked>
+                    <span class="ml-2 text-sm">Upload File</span>
+                  </label>
+                  <label class="flex items-center">
+                    <input type="radio" name="importMethod" class="border-slate-300 dark:border-slate-600">
+                    <span class="ml-2 text-sm">Enter URLs</span>
+                  </label>
+                  <label class="flex items-center">
+                    <input type="radio" name="importMethod" class="border-slate-300 dark:border-slate-600">
+                    <span class="ml-2 text-sm">API Integration</span>
+                  </label>
+                </div>
+              </div>
+              <div class="border-2 border-dashed border-slate-300 dark:border-slate-600 rounded p-6 text-center">
+                <svg class="w-8 h-8 mx-auto text-slate-400 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                </svg>
+                <p class="text-slate-600 dark:text-slate-400 text-sm mb-2">Drop CSV, TXT, or JSON file here</p>
+                <p class="text-xs text-slate-500 mb-3">Supported formats: CSV, TXT, JSON (max 50MB)</p>
+                <input type="file" accept=".csv,.txt,.json" class="hidden" id="blacklistFile">
+                <button onclick="document.getElementById('blacklistFile').click()" class="px-3 py-2 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 rounded text-sm hover:bg-slate-200 dark:hover:bg-slate-600">Select File</button>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Import Options</label>
+                <div class="space-y-2">
+                  <label class="flex items-center">
+                    <input type="checkbox" class="rounded border-slate-300 dark:border-slate-600" checked>
+                    <span class="ml-2 text-sm">Skip duplicates</span>
+                  </label>
+                  <label class="flex items-center">
+                    <input type="checkbox" class="rounded border-slate-300 dark:border-slate-600" checked>
+                    <span class="ml-2 text-sm">Validate email format</span>
+                  </label>
+                  <label class="flex items-center">
+                    <input type="checkbox" class="rounded border-slate-300 dark:border-slate-600">
+                    <span class="ml-2 text-sm">Add to global suppression</span>
+                  </label>
+                </div>
+              </div>
+              <div class="bg-blue-50 dark:bg-blue-900/20 p-3 rounded">
+                <h4 class="text-sm font-medium text-blue-800 dark:text-blue-200 mb-1">Import Preview</h4>
+                <p class="text-xs text-blue-600 dark:text-blue-300">Sample data detected: 2,450 email addresses, 89 phone numbers</p>
+              </div>
+              <div class="flex gap-2 pt-2">
+                <button type="button" class="px-4 py-2 bg-brand-600 text-white rounded text-sm hover:bg-brand-700" @click="showSimpleModal=false; toast('Blacklist import completed successfully!')">Start Import</button>
+                <button type="button" class="px-4 py-2 border border-slate-300 dark:border-slate-600 rounded text-sm" @click="showSimpleModal=false">Cancel</button>
+              </div>
+            </div>
+          `;
+          this.openSimpleModal('Import Suppression List', importForm);
+        },
+        generateDnsSet(){
+          this.openSimpleModal('DNS Records Generated', `<pre>SPF: v=spf1 include:_spf.example.com ~all\nDKIM: k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA...\nDMARC: v=DMARC1; p=quarantine; rua=mailto:dmarc@example.com</pre>`);
+        },
+        validateDomain(){
+          this.toast('Domain validation running...');
+          setTimeout(() => this.toast('Validation completed - All records valid'), 1500);
+        },
+        adjustThrottle(){
+          this.openSimpleModal('Adjust Throttle', 'Rate limiting controls would appear here to modify send rates per channel/provider.');
+        },
+        addSuppression(){
+          this.openSimpleModal('Add Suppression Entry', '<form class="space-y-3"><div><label class="block text-sm text-slate-500 mb-1">Subject</label><input type="text" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="email@example.com or +1234567890"></div><div><label class="block text-sm text-slate-500 mb-1">Reason</label><select class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>Hard Bounce</option><option>Soft Bounce</option><option>Complaint</option><option>Unsubscribe</option></select></div><div class="flex gap-2"><button class="px-3 py-2 rounded bg-brand-600 text-white">Add Entry</button><button class="px-3 py-2 rounded border">Cancel</button></div></form>');
+        },
+        editMapping(){
+          this.openSimpleModal('Edit Bounce Mapping', 'SMTP code to category mapping editor would open here to customize bounce classification rules.');
+        },
+        addArfInbox(){
+          this.openSimpleModal('Add ARF Inbox', '<form class="space-y-3"><div><label class="block text-sm text-slate-500 mb-1">Inbox Address</label><input type="email" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="fbl@example.com"></div><div><label class="block text-sm text-slate-500 mb-1">Provider</label><select class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>Gmail</option><option>Yahoo</option><option>Outlook</option></select></div><div class="flex gap-2"><button class="px-3 py-2 rounded bg-brand-600 text-white">Configure Inbox</button><button class="px-3 py-2 rounded border">Cancel</button></div></form>');
+        },
+        newSeedRun(){
+          this.openSimpleModal('New Seed Run', 'Seed list selection and test configuration would open here for inbox placement testing.');
+        },
+        createExperiment(){
+          this.openSimpleModal('Create A/B Experiment', '<form class="space-y-3"><div><label class="block text-sm text-slate-500 mb-1">Experiment Name</label><input type="text" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="Subject Line Test"></div><div><label class="block text-sm text-slate-500 mb-1">Channel</label><select class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>Email</option><option>SMS</option></select></div><div class="flex gap-2"><button class="px-3 py-2 rounded bg-brand-600 text-white">Create Experiment</button><button class="px-3 py-2 rounded border">Cancel</button></div></form>');
+        },
+        refreshProvider(){
+          this.toast('Refreshing provider health data...');
+          setTimeout(() => {
+            // Simulate updating the provider data
+            this.toast('Provider data refreshed successfully');
+            // Could update KPIs here if needed
+          }, 1500);
+        },
+        simulateSend(){
+          this.toast('Running pre-send simulation...');
+          setTimeout(() => this.toast('Simulation completed - Campaign approved for send'), 2000);
+        },
+        createSchedule(){
+          this.showReportScheduleModal = true;
+        },
+        importPack(){
+          this.showImportModal = true;
+        },
+        exportPack(){
+          this.toast('Export pack initiated...');
+          setTimeout(() => this.toast('Pack exported successfully'), 1000);
+        },
+
+        // New modal handlers
+        addPool(){
+          this.showAddPoolModal = true;
+        },
+        submitAddPool(){
+          if (!this.addPoolForm.name.trim() || !this.addPoolForm.addresses.trim()) {
+            alert('Name and addresses are required');
+            return;
+          }
+          this.toast(`IP Pool "${this.addPoolForm.name}" added successfully`);
+          this.showAddPoolModal = false;
+          this.addPoolForm = { name: '', type: 'IP', addresses: '', description: '' };
+        },
+        openLinkTrackingSettings(){
+          this.showLinkTrackingSettingsModal = true;
+        },
+        submitLinkTrackingSettings(){
+          this.toast('Link tracking settings updated successfully');
+          this.showLinkTrackingSettingsModal = false;
+        },
+        submitReportSchedule(){
+          if (!this.reportScheduleForm.name.trim() || !this.reportScheduleForm.recipients.trim()) {
+            alert('Name and recipients are required');
+            return;
+          }
+          this.toast(`Report schedule "${this.reportScheduleForm.name}" created successfully`);
+          this.showReportScheduleModal = false;
+          this.reportScheduleForm = { name: '', frequency: 'weekly', recipients: '', reportType: 'deliverability' };
+        },
+        submitImport(){
+          this.toast('Import completed successfully');
+          this.showImportModal = false;
+        },
+
+        toast(msg){
+          const toastEl = document.querySelector('[x-ref="toasts"]');
+          if (toastEl && toastEl.__x) {
+            toastEl.__x.$data.addToast(msg);
+          } else {
+            const toast = document.createElement('div');
+            toast.className = 'fixed bottom-4 right-4 px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow z-50';
+            toast.textContent = msg;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+          }
+        },
+
+        renderCharts(){
+          if (typeof Chart === 'undefined') return;
+          const isDark = document.documentElement.classList.contains('dark');
+          // Dummy chart rendering
+        }
+      }
+    }
+  </script>
+  <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <!-- Lucide icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script>
+    const _warn = console.warn; console.warn = function(msg){ if(String(msg||'').includes('cdn.tailwindcss.com should not be used in production')) return; _warn.apply(console, arguments); };
+  </script>
+  <style>
+    html, body { height: 100%; overflow-x: hidden; overflow-y: auto; }
+    [x-cloak] { display: none !important; }
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 9999px;
+      border: 1px solid transparent;
+      background-clip: padding-box;
+      transition: all 0.2s ease;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+      background-clip: padding-box;
+    }
+    ::-webkit-scrollbar-thumb:active {
+      background: #475569;
+      background-clip: padding-box;
+    }
+    .dark ::-webkit-scrollbar-track {
+      background: transparent;
+      border-radius: 9999px;
+    }
+    .dark ::-webkit-scrollbar-thumb {
+      background: #64748b;
+      border-radius: 9999px;
+      border: 1px solid transparent;
+      background-clip: padding-box;
+      transition: all 0.2s ease;
+    }
+    .dark ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+      background-clip: padding-box;
+    }
+    .dark ::-webkit-scrollbar-thumb:active {
+      background: #cbd5e1;
+      background-clip: padding-box;
+    }
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: #94a3b8 transparent;
+    }
+    .dark * {
+      scrollbar-color: #64748b transparent;
+    }
+    .main-content {
+      overflow-y: scroll;
+      scrollbar-gutter: stable;
+      min-height: calc(100vh - 160px);
+      height: calc(100vh - 160px);
+    }
+    
+    /* Force content to be scrollable */
+    main {
+      min-height: 150vh; /* Ensure content is longer than viewport to trigger scrollbar */
+    }
+  </style>
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#111827" />
+</head>
+<body class="bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased">
+  <!-- App wrapper -->
+  <div class="w-full h-screen">
+    <!-- Sidebar -->
+    <aside class="hidden lg:flex fixed left-0 top-0 bottom-0 w-72 flex-col border-r border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 backdrop-blur z-50">
+      <div class="h-16 flex items-center gap-3 px-5 border-b border-slate-200 dark:border-slate-800">
+        <div class="w-8 h-8 rounded bg-brand-600 text-white grid place-content-center font-bold">A</div>
+        <div>
+          <div class="text-sm font-semibold">Admin</div>
+          <div class="text-xs text-slate-500">Environment: <span class="font-medium" x-text="env"></span></div>
+        </div>
+      </div>
+      <nav class="flex-1 overflow-y-auto py-3">
+        <ul class="text-sm space-y-1 px-3">
+          <template x-for="item in sidebar" :key="item.label">
+            <li>
+              <a :href="item.href || '#'"
+                 @click="item.href ? null : setActive(item.label)"
+                 :class="active===item.label ? 'bg-brand-50 dark:bg-slate-800 text-brand-700 dark:text-white' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'"
+                 class="flex items-center gap-3 px-3 py-2 rounded transition">
+                <span x-text="item.label"></span>
+              </a>
+            </li>
+          </template>
+        </ul>
+      </nav>
+      <div class="p-3 border-t border-slate-200 dark:border-slate-800">
+        <button @click="toggleTheme()" class="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">
+          <i data-lucide="moon" class="w-4 h-4" x-show="$data.theme==='light'"></i>
+          <i data-lucide="sun" class="w-4 h-4" x-show="$data.theme==='dark'"></i>
+          <span>Toggle Theme</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <div class="lg:pl-72 flex flex-col min-w-0 h-screen">
+      <!-- Topbar -->
+      <header class="h-16 flex items-center gap-3 px-4 border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 backdrop-blur sticky top-0 z-40">
+        <button class="lg:hidden inline-flex items-center justify-center p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="mobileSidebar=true"><i data-lucide="menu" class="w-5 h-5"></i></button>
+        <div class="hidden lg:flex items-center gap-2 text-slate-500">
+          <i data-lucide="home" class="w-4 h-4"></i>
+          <span class="text-xs">Home</span>
+          <span class="text-xs">›</span>
+          <span class="text-xs">Admin</span>
+          <span class="text-xs">›</span>
+          <span class="text-xs font-medium">Deliverability</span>
+        </div>
+        <div class="flex-1 min-w-0 flex items-center justify-center">
+          <div class="w-full max-w-2xl relative">
+            <input x-model.debounce.300ms="filters.search" @keydown.slash.window.prevent="$el.focus()" type="text" placeholder="Search (press /)" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded pl-9 pr-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button class="relative p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="openNotifications()">
+            <i data-lucide="bell" class="w-5 h-5"></i>
+            <span class="absolute -top-0.5 -right-0.5 w-2 h-2 bg-red-500 rounded-full animate-pulse" x-show="notifications.filter(n => !n.read).length > 0" aria-live="polite" aria-label="You have unread notifications"></span>
+          </button>
+          <button class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="openHelp()"><i data-lucide="help-circle" class="w-5 h-5"></i></button>
+          <div class="relative" x-data="{open:false}" @keydown.escape.window="open=false">
+            <button @click="open=!open" class="inline-flex items-center gap-2 px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
+              <img :src="user.avatar || 'https://i.pravatar.cc/28'" alt="avatar" class="w-7 h-7 rounded-full object-cover" />
+              <i data-lucide="chevron-down" class="w-4 h-4"></i>
+            </button>
+            <div x-show="open" x-transition @click.outside="open=false" class="absolute right-0 mt-2 w-52 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded shadow-lg overflow-hidden z-50">
+              <button @click="open=false; openProfile()" class="w-full text-left flex items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="user" class="w-4 h-4"></i> Profile</button>
+              <button @click="open=false; openSettings()" class="w-full text-left flex items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="settings" class="w-4 h-4"></i> Settings</button>
+              <button @click="signOut()" class="w-full text-left flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40"><i data-lucide="log-out" class="w-4 h-4"></i> Sign out</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Scroll container: only content scrolls -->
+      <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden main-content">
+      <!-- Filter bar + Quick actions -->
+      <div class="sticky top-0 z-30 bg-white/95 dark:bg-slate-950/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+        <div class="px-4 py-3 grid grid-cols-1 gap-3 xl:grid-cols-12">
+          <div class="xl:col-span-9 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-2">
+            <select x-model="filters.range" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>24h</option><option>7d</option><option>30d</option><option>90d</option><option>ytd</option></select>
+            <select x-model="filters.tz" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>UTC</option><option>Asia/Kolkata</option><option>America/New_York</option></select>
+            <select x-model="filters.reseller" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+              <option value="*">All Resellers</option>
+              <option>R1</option><option>R2</option><option>R3</option>
+            </select>
+            <select x-model="filters.tenant" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="*">All Tenants</option><option>T1</option><option>T2</option></select>
+            <select x-model="filters.channel" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="*">All Channels</option><option value="email">Email</option><option value="sms">SMS</option><option value="whatsapp">WhatsApp</option></select>
+            <select x-model="filters.region" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="*">All Regions</option><option>us</option><option>eu</option><option>apac</option></select>
+            <select x-model="filters.status" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="*">Any Status</option><option>ok</option><option>warn</option><option>fail</option></select>
+          </div>
+          <div class="xl:col-span-3 flex flex-wrap gap-2 items-center justify-end">
+            <button @click="refresh()" :disabled="refreshing" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed">
+              <i data-lucide="refresh-cw" :class="refreshing ? 'animate-spin' : ''" class="w-4 h-4"></i>
+              <span x-text="refreshing ? 'Refreshing...' : 'Refresh'"></span>
+            </button>
+            <button @click="exportData()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"><i data-lucide="download" class="w-4 h-4"></i> Export</button>
+            <button @click="openSavedViews()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="bookmark" class="w-4 h-4"></i> Saved Views</button>
+          </div>
+        </div>
+        <div class="px-4 pb-3 flex flex-wrap gap-2">
+          <button @click="runPostureChecks()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-brand-600 text-white"><i data-lucide="shield-check" class="w-4 h-4"></i> Run Posture Checks</button>
+          <button @click="newWarmupPlan()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-blue-600 text-white"><i data-lucide="trending-up" class="w-4 h-4"></i> New Warm-up Plan</button>
+          <button @click="importBlacklist()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-amber-600 text-white"><i data-lucide="upload" class="w-4 h-4"></i> Import Blacklist</button>
+        </div>
+      </div>
+
+      <!-- Content -->
+      <main class="p-4 space-y-6">
+        <!-- KPI Banner -->
+        <section class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6">
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="text-xs text-slate-500">Delivery Rate</div>
+            <div class="mt-2 text-2xl font-semibold" x-text="kpis.delivery + '%'"></div>
+          </div>
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="text-xs text-slate-500">Bounce Rate</div>
+            <div class="mt-2 text-2xl font-semibold" x-text="kpis.bounce + '%'"></div>
+          </div>
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="text-xs text-slate-500">Complaint Rate</div>
+            <div class="mt-2 text-2xl font-semibold" x-text="kpis.complaint + '%'"></div>
+          </div>
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="text-xs text-slate-500">Read Rate (WA)</div>
+            <div class="mt-2 text-2xl font-semibold" x-text="kpis.read + '%'"></div>
+          </div>
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="text-xs text-slate-500">SMS DLR</div>
+            <div class="mt-2 text-2xl font-semibold" x-text="kpis.smsDlr + '%'"></div>
+          </div>
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="text-xs text-slate-500">Voice ASR</div>
+            <div class="mt-2 text-2xl font-semibold" x-text="kpis.voiceAsr + '%'"></div>
+          </div>
+        </section>
+
+        <!-- Tabs -->
+        <div class="border-b border-slate-200 dark:border-slate-800">
+          <nav class="flex space-x-8 overflow-x-auto scrollbar-tabs" aria-label="Tabs">
+            <template x-for="tab in tabs" :key="tab.id">
+              <button @click="setTab(tab.id)" :class="currentTab === tab.id ? 'border-brand-500 text-brand-600 dark:text-brand-400' : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'" class="whitespace-nowrap py-2 px-1 border-b-2 font-medium text-sm">
+                <span x-text="tab.label"></span>
+              </button>
+            </template>
+          </nav>
+        </div>
+
+        <!-- Tab Content -->
+        <div x-show="currentTab === 'overview'" class="space-y-6">
+          <section class="grid gap-3 lg:grid-cols-2">
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+              <div class="flex items-center gap-2 mb-2"><i data-lucide="bar-chart-3" class="w-4 h-4"></i><h3 class="font-medium">Channel Performance</h3></div>
+              <canvas id="overviewChart" class="w-full h-48"></canvas>
+            </div>
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+              <div class="flex items-center gap-2 mb-2"><i data-lucide="activity" class="w-4 h-4"></i><h3 class="font-medium">Quick Actions</h3></div>
+              <div class="space-y-2">
+                <button @click="runPostureChecks()" class="w-full text-left p-2 rounded hover:bg-slate-50 dark:hover:bg-slate-800">Run Posture Checks</button>
+                <button @click="newWarmupPlan()" class="w-full text-left p-2 rounded hover:bg-slate-50 dark:hover:bg-slate-800">New Warm-up Plan</button>
+                <button @click="importBlacklist()" class="w-full text-left p-2 rounded hover:bg-slate-50 dark:hover:bg-slate-800">Import Blacklist</button>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div x-show="currentTab === 'posture'" class="space-y-6">
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-medium">Posture Dashboard</h3>
+              <button @click="runPostureChecks()" class="px-3 py-2 text-sm rounded bg-brand-600 text-white">Run Checks</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead class="text-left text-slate-500">
+                  <tr>
+                    <th class="py-2">Subject</th>
+                    <th class="py-2">Channel</th>
+                    <th class="py-2">Status</th>
+                    <th class="py-2">Last Check</th>
+                    <th class="py-2">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="border-t border-slate-100 dark:border-slate-800">
+                    <td class="py-2">mail.example.com</td>
+                    <td class="py-2">Email</td>
+                    <td class="py-2"><span class="px-2 py-1 rounded bg-emerald-100 text-emerald-700 text-xs">OK</span></td>
+                    <td class="py-2">5 mins ago</td>
+                    <td class="py-2">
+                      <button @click="openSimpleModal('Posture Details', 'SPF: OK, DKIM: OK, DMARC: OK')" class="px-2 py-1 text-xs rounded border">View</button>
+                    </td>
+                  </tr>
+                  <tr class="border-t border-slate-100 dark:border-slate-800">
+                    <td class="py-2">+1234567890</td>
+                    <td class="py-2">SMS</td>
+                    <td class="py-2"><span class="px-2 py-1 rounded bg-amber-100 text-amber-700 text-xs">Warn</span></td>
+                    <td class="py-2">1 hour ago</td>
+                    <td class="py-2">
+                      <button @click="openSimpleModal('Posture Details', 'Registration: Pending, Quality: OK')" class="px-2 py-1 text-xs rounded border">View</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div x-show="currentTab === 'email-auth'" class="space-y-6">
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-medium">Email Authentication</h3>
+              <button @click="generateDnsSet()" class="px-3 py-2 text-sm rounded bg-brand-600 text-white">Generate DNS Set</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead class="text-left text-slate-500">
+                  <tr>
+                    <th class="py-2">Domain</th>
+                    <th class="py-2">SPF</th>
+                    <th class="py-2">DKIM</th>
+                    <th class="py-2">DMARC</th>
+                    <th class="py-2">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="border-t border-slate-100 dark:border-slate-800">
+                    <td class="py-2">example.com</td>
+                    <td class="py-2"><span class="px-2 py-1 rounded bg-emerald-100 text-emerald-700 text-xs">Pass</span></td>
+                    <td class="py-2"><span class="px-2 py-1 rounded bg-emerald-100 text-emerald-700 text-xs">Pass</span></td>
+                    <td class="py-2"><span class="px-2 py-1 rounded bg-amber-100 text-amber-700 text-xs">Quarantine</span></td>
+                    <td class="py-2">
+                      <button @click="validateDomain()" class="px-2 py-1 text-xs rounded border mr-2">Validate</button>
+                      <button @click="openSimpleModal('DNS Records', 'SPF: v=spf1 include:_spf.example.com ~all\nDKIM: k=rsa; p=...')" class="px-2 py-1 text-xs rounded border">View DNS</button>
+                    </td>
+                  </tr>
+                  <tr class="border-t border-slate-100 dark:border-slate-800">
+                    <td class="py-2">testdomain.com</td>
+                    <td class="py-2"><span class="px-2 py-1 rounded bg-red-100 text-red-700 text-xs">Fail</span></td>
+                    <td class="py-2"><span class="px-2 py-1 rounded bg-emerald-100 text-emerald-700 text-xs">Pass</span></td>
+                    <td class="py-2"><span class="px-2 py-1 rounded bg-emerald-100 text-emerald-700 text-xs">Reject</span></td>
+                    <td class="py-2">
+                      <button @click="validateDomain()" class="px-2 py-1 text-xs rounded border mr-2">Validate</button>
+                      <button @click="openSimpleModal('DNS Records', 'SPF: Failed - lookup depth exceeded')" class="px-2 py-1 text-xs rounded border">View DNS</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div x-show="currentTab === 'channels'" class="space-y-6">
+          <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+              <h4 class="font-medium mb-2">Email</h4>
+              <p class="text-sm text-slate-600 dark:text-slate-400 mb-3">Delivery: 97.8%, Bounces: 1.1%</p>
+              <button @click="adjustThrottle()" class="px-3 py-2 text-sm rounded bg-blue-600 text-white w-full">Adjust Throttle</button>
+            </div>
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+              <h4 class="font-medium mb-2">SMS</h4>
+              <p class="text-sm text-slate-600 dark:text-slate-400 mb-3">DLR: 95.2%, Blocks: 0.5%</p>
+              <button @click="adjustThrottle()" class="px-3 py-2 text-sm rounded bg-blue-600 text-white w-full">Adjust Rate</button>
+            </div>
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+              <h4 class="font-medium mb-2">WhatsApp</h4>
+              <p class="text-sm text-slate-600 dark:text-slate-400 mb-3">Read: 78%, Delivered: 92%</p>
+              <button @click="adjustThrottle()" class="px-3 py-2 text-sm rounded bg-blue-600 text-white w-full">Adjust Throughput</button>
+            </div>
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+              <h4 class="font-medium mb-2">RCS</h4>
+              <p class="text-sm text-slate-600 dark:text-slate-400 mb-3">Delivery: 94%, Read: 65%</p>
+              <button @click="adjustThrottle()" class="px-3 py-2 text-sm rounded bg-blue-600 text-white w-full">Adjust Rate</button>
+            </div>
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+              <h4 class="font-medium mb-2">Voice</h4>
+              <p class="text-sm text-slate-600 dark:text-slate-400 mb-3">ASR: 62%, Completions: 85%</p>
+              <button @click="adjustThrottle()" class="px-3 py-2 text-sm rounded bg-blue-600 text-white w-full">Adjust CPS</button>
+            </div>
+          </div>
+        </div>
+
+        <div x-show="currentTab === 'warmup-rate'" class="space-y-6">
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-medium">Warm-up & Rate Plans</h3>
+              <button @click="newWarmupPlan()" class="px-3 py-2 text-sm rounded bg-brand-600 text-white">New Plan</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead class="text-left text-slate-500">
+                  <tr>
+                    <th class="py-2">Name</th>
+                    <th class="py-2">Channel</th>
+                    <th class="py-2">Current Phase</th>
+                    <th class="py-2">Status</th>
+                    <th class="py-2">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="border-t border-slate-100 dark:border-slate-800">
+                    <td class="py-2">Email Warm-up Plan 1</td>
+                    <td class="py-2">Email</td>
+                    <td class="py-2">Phase 3/7</td>
+                    <td class="py-2"><span class="px-2 py-1 rounded bg-emerald-100 text-emerald-700 text-xs">Active</span></td>
+                    <td class="py-2">
+                      <button @click="toast('Plan paused successfully')" class="px-2 py-1 text-xs rounded border mr-2">Pause</button>
+                      <button @click="toast('Phase promoted successfully')" class="px-2 py-1 text-xs rounded border">Promote</button>
+                    </td>
+                  </tr>
+                  <tr class="border-t border-slate-100 dark:border-slate-800">
+                    <td class="py-2">SMS Rate Plan</td>
+                    <td class="py-2">SMS</td>
+                    <td class="py-2">Phase 2/5</td>
+                    <td class="py-2"><span class="px-2 py-1 rounded bg-emerald-100 text-emerald-700 text-xs">Active</span></td>
+                    <td class="py-2">
+                      <button @click="toast('Plan paused successfully')" class="px-2 py-1 text-xs rounded border mr-2">Pause</button>
+                      <button @click="toast('Phase promoted successfully')" class="px-2 py-1 text-xs rounded border">Promote</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div x-show="currentTab === 'suppression'" class="space-y-6">
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-medium">Suppression Lists</h3>
+              <div class="flex gap-2">
+                <button @click="addSuppression()" class="px-3 py-2 text-sm rounded bg-brand-600 text-white">Add Entry</button>
+                <button @click="importBlacklist()" class="px-3 py-2 text-sm rounded border">Import</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead class="text-left text-slate-500">
+                  <tr>
+                    <th class="py-2">Subject</th>
+                    <th class="py-2">Channel</th>
+                    <th class="py-2">Reason</th>
+                    <th class="py-2">Status</th>
+                    <th class="py-2">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="border-t border-slate-100 dark:border-slate-800">
+                    <td class="py-2">user@example.com</td>
+                    <td class="py-2">Email</td>
+                    <td class="py-2">Hard Bounce</td>
+                    <td class="py-2"><span class="px-2 py-1 rounded bg-emerald-100 text-emerald-700 text-xs">Active</span></td>
+                    <td class="py-2">
+                      <button @click="toast('Entry edited successfully')" class="px-2 py-1 text-xs rounded border mr-2">Edit</button>
+                      <button @click="deleteUser($el.closest('tr').rowIndex-1); toast('Entry removed successfully')" class="px-2 py-1 text-xs rounded border">Remove</button>
+                    </td>
+                  </tr>
+                  <tr class="border-t border-slate-100 dark:border-slate-800">
+                    <td class="py-2">+1234567890</td>
+                    <td class="py-2">SMS</td>
+                    <td class="py-2">STOP Request</td>
+                    <td class="py-2"><span class="px-2 py-1 rounded bg-emerald-100 text-emerald-700 text-xs">Active</span></td>
+                    <td class="py-2">
+                      <button @click="toast('Entry edited successfully')" class="px-2 py-1 text-xs rounded border mr-2">Edit</button>
+                      <button @click="deleteUser($el.closest('tr').rowIndex-1); toast('Entry removed successfully')" class="px-2 py-1 text-xs rounded border">Remove</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div x-show="currentTab === 'bounces-complaints'" class="space-y-6">
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-medium">Bounces & Complaints</h3>
+              <button @click="editMapping()" class="px-3 py-2 text-sm rounded bg-brand-600 text-white">Edit Mapping</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead class="text-left text-slate-500">
+                  <tr>
+                    <th class="py-2">Code</th>
+                    <th class="py-2">Category</th>
+                    <th class="py-2">Reason</th>
+                    <th class="py-2">Count</th>
+                    <th class="py-2">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="border-t border-slate-100 dark:border-slate-800">
+                    <td class="py-2">550 5.1.1</td>
+                    <td class="py-2">Hard</td>
+                    <td class="py-2">User Unknown</td>
+                    <td class="py-2">1,234</td>
+                    <td class="py-2">
+                      <button @click="openSimpleModal('Details', 'Common cause: Typos in email address')" class="px-2 py-1 text-xs rounded border">View</button>
+                    </td>
+                  </tr>
+                  <tr class="border-t border-slate-100 dark:border-slate-800">
+                    <td class="py-2">421</td>
+                    <td class="py-2">Soft</td>
+                    <td class="py-2">Temp Unavailable</td>
+                    <td class="py-2">567</td>
+                    <td class="py-2">
+                      <button @click="openSimpleModal('Details', 'Temporary server issue')" class="px-2 py-1 text-xs rounded border">View</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div x-show="currentTab === 'fbl'" class="space-y-6">
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-medium">Feedback Loops (FBL)</h3>
+              <button @click="addArfInbox()" class="px-3 py-2 text-sm rounded bg-brand-600 text-white">Add Inbox</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead class="text-left text-slate-500">
+                  <tr>
+                    <th class="py-2">Inbox</th>
+                    <th class="py-2">Type</th>
+                    <th class="py-2">Status</th>
+                    <th class="py-2">Last Processed</th>
+                    <th class="py-2">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="border-t border-slate-100 dark:border-slate-800">
+                    <td class="py-2">fbl@example.com</td>
+                    <td class="py-2">ARF</td>
+                    <td class="py-2"><span class="px-2 py-1 rounded bg-emerald-100 text-emerald-700 text-xs">Active</span></td>
+                    <td class="py-2">2 hours ago</td>
+                    <td class="py-2">
+                      <button @click="openSimpleModal('Inbox Details', 'Processed 45 complaints today')" class="px-2 py-1 text-xs rounded border">View</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div x-show="currentTab === 'inbox-placement'" class="space-y-6">
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-medium">Inbox Placement & Seeds</h3>
+              <button @click="newSeedRun()" class="px-3 py-2 text-sm rounded bg-brand-600 text-white">New Run</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead class="text-left text-slate-500">
+                  <tr>
+                    <th class="py-2">Test ID</th>
+                    <th class="py-2">Domain</th>
+                    <th class="py-2">Inbox %</th>
+                    <th class="py-2">Spam %</th>
+                    <th class="py-2">Status</th>
+                    <th class="py-2">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="border-t border-slate-100 dark:border-slate-800">
+                    <td class="py-2">TEST-001</td>
+                    <td class="py-2">example.com</td>
+                    <td class="py-2">85%</td>
+                    <td class="py-2">15%</td>
+                    <td class="py-2"><span class="px-2 py-1 rounded bg-emerald-100 text-emerald-700 text-xs">Completed</span></td>
+                    <td class="py-2">
+                      <button @click="openSimpleModal('Results', 'Inbox: Gmail 90%, Outlook 80%')" class="px-2 py-1 text-xs rounded border">View</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div x-show="currentTab === 'content-precheck'" class="space-y-6">
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-medium">Content Pre-Check</h3>
+              <button @click="toast('Content pre-check completed - Score: 95/100')" class="px-3 py-2 text-sm rounded bg-brand-600 text-white">Run Check</button>
+            </div>
+            <div class="space-y-4">
+              <div class="grid gap-4 md:grid-cols-2">
+                <div>
+                  <label class="block text-sm text-slate-500 mb-1">Content to Check</label>
+                  <textarea class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900 h-32" placeholder="Paste email/SMS content here..."></textarea>
+                </div>
+                <div>
+                  <h4 class="font-medium mb-2">Results</h4>
+                  <div class="text-sm text-slate-600 dark:text-slate-400">
+                    <p>Score: 85/100</p>
+                    <p>Issues: None found</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div x-show="currentTab === 'ab-experiments'" class="space-y-6">
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-medium">A/B Experiments</h3>
+              <button @click="createExperiment()" class="px-3 py-2 text-sm rounded bg-brand-600 text-white">Create</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead class="text-left text-slate-500">
+                  <tr>
+                    <th class="py-2">Name</th>
+                    <th class="py-2">Channel</th>
+                    <th class="py-2">Status</th>
+                    <th class="py-2">Winner</th>
+                    <th class="py-2">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="border-t border-slate-100 dark:border-slate-800">
+                    <td class="py-2">Subject Line Test</td>
+                    <td class="py-2">Email</td>
+                    <td class="py-2"><span class="px-2 py-1 rounded bg-emerald-100 text-emerald-700 text-xs">Completed</span></td>
+                    <td class="py-2">Variant A (95%)</td>
+                    <td class="py-2">
+                      <button @click="openSimpleModal('Results', 'Variant A: 95% open rate')" class="px-2 py-1 text-xs rounded border">View</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div x-show="currentTab === 'provider-health'" class="space-y-6">
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-medium">Provider Health & Limits</h3>
+              <button @click="refreshProvider()" class="px-3 py-2 text-sm rounded bg-brand-600 text-white">Refresh</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead class="text-left text-slate-500">
+                  <tr>
+                    <th class="py-2">Provider</th>
+                    <th class="py-2">Channel</th>
+                    <th class="py-2">Status</th>
+                    <th class="py-2">Limits</th>
+                    <th class="py-2">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="border-t border-slate-100 dark:border-slate-800">
+                    <td class="py-2">SendGrid</td>
+                    <td class="py-2">Email</td>
+                    <td class="py-2"><span class="px-2 py-1 rounded bg-emerald-100 text-emerald-700 text-xs">OK</span></td>
+                    <td class="py-2">10,000/day</td>
+                    <td class="py-2">
+                      <button @click="openSimpleModal('Limits', 'Current usage: 7,500')" class="px-2 py-1 text-xs rounded border">View</button>
+                    </td>
+                  </tr>
+                  <tr class="border-t border-slate-100 dark:border-slate-800">
+                    <td class="py-2">Twilio</td>
+                    <td class="py-2">SMS</td>
+                    <td class="py-2"><span class="px-2 py-1 rounded bg-emerald-100 text-emerald-700 text-xs">OK</span></td>
+                    <td class="py-2">1,000/min</td>
+                    <td class="py-2">
+                      <button @click="openSimpleModal('Limits', 'Current usage: 650')" class="px-2 py-1 text-xs rounded border">View</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div x-show="currentTab === 'link-tracking'" class="space-y-6">
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-medium">Link Tracking</h3>
+              <button @click="openLinkTrackingSettings()" class="px-3 py-2 text-sm rounded bg-brand-600 text-white">Settings</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead class="text-left text-slate-500">
+                  <tr>
+                    <th class="py-2">Domain</th>
+                    <th class="py-2">Clicks</th>
+                    <th class="py-2">Bot Traffic</th>
+                    <th class="py-2">TLS</th>
+                    <th class="py-2">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="border-t border-slate-100 dark:border-slate-800">
+                    <td class="py-2">links.example.com</td>
+                    <td class="py-2">12,345</td>
+                    <td class="py-2">2.1%</td>
+                    <td class="py-2"><span class="px-2 py-1 rounded bg-emerald-100 text-emerald-700 text-xs">OK</span></td>
+                    <td class="py-2">
+                      <button @click="openSimpleModal('Metrics', 'Unique clicks: 8,900')" class="px-2 py-1 text-xs rounded border">View</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div x-show="currentTab === 'reputation-blocklists'" class="space-y-6">
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-medium">Reputation & Blocklists</h3>
+              <button @click="addPool()" class="px-3 py-2 text-sm rounded bg-brand-600 text-white">Add Pool</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead class="text-left text-slate-500">
+                  <tr>
+                    <th class="py-2">Subject</th>
+                    <th class="py-2">Type</th>
+                    <th class="py-2">Status</th>
+                    <th class="py-2">Score</th>
+                    <th class="py-2">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="border-t border-slate-100 dark:border-slate-800">
+                    <td class="py-2">192.168.1.1</td>
+                    <td class="py-2">IP</td>
+                    <td class="py-2"><span class="px-2 py-1 rounded bg-emerald-100 text-emerald-700 text-xs">Clean</span></td>
+                    <td class="py-2">95/100</td>
+                    <td class="py-2">
+                      <button @click="openSimpleModal('Details', 'Listed in 0 blocklists')" class="px-2 py-1 text-xs rounded border">View</button>
+                    </td>
+                  </tr>
+                  <tr class="border-t border-slate-100 dark:border-slate-800">
+                    <td class="py-2">example.com</td>
+                    <td class="py-2">Domain</td>
+                    <td class="py-2"><span class="px-2 py-1 rounded bg-amber-100 text-amber-700 text-xs">Warn</span></td>
+                    <td class="py-2">78/100</td>
+                    <td class="py-2">
+                      <button @click="openSimpleModal('Details', 'Listed in 1 blocklist')" class="px-2 py-1 text-xs rounded border">View</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div x-show="currentTab === 'pre-send'" class="space-y-6">
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-medium">Pre-Send Validation</h3>
+              <button @click="simulateSend()" class="px-3 py-2 text-sm rounded bg-brand-600 text-white">Simulate</button>
+            </div>
+            <div class="grid gap-4 md:grid-cols-2">
+              <div>
+                <h4 class="font-medium mb-2">Checks</h4>
+                <ul class="text-sm space-y-1">
+                  <li class="flex justify-between"><span>Auth Alignment</span><span class="text-emerald-600">✓</span></li>
+                  <li class="flex justify-between"><span>Warm-up Plan</span><span class="text-emerald-600">✓</span></li>
+                  <li class="flex justify-between"><span>Suppression</span><span class="text-emerald-600">✓</span></li>
+                  <li class="flex justify-between"><span>Content</span><span class="text-emerald-600">✓</span></li>
+                </ul>
+              </div>
+              <div>
+                <h4 class="font-medium mb-2">Decision</h4>
+                <p class="text-sm text-emerald-600">APPROVE - All checks passed</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div x-show="currentTab === 'analytics'" class="space-y-6">
+          <div class="grid gap-3 lg:grid-cols-2">
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+              <div class="flex items-center gap-2 mb-2"><i data-lucide="trending-up" class="w-4 h-4"></i><h3 class="font-medium">Delivery Trends</h3></div>
+              <canvas id="analyticsChart" class="w-full h-48"></canvas>
+            </div>
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+              <div class="flex items-center gap-2 mb-2"><i data-lucide="bar-chart-3" class="w-4 h-4"></i><h3 class="font-medium">Top Metrics</h3></div>
+              <div class="text-sm space-y-2">
+                <div class="flex justify-between"><span>Email Delivery</span><span>97.8%</span></div>
+                <div class="flex justify-between"><span>SMS DLR</span><span>95.2%</span></div>
+                <div class="flex justify-between"><span>WA Read Rate</span><span>78%</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div x-show="currentTab === 'reports'" class="space-y-6">
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-medium">Reports</h3>
+              <button @click="createSchedule()" class="px-3 py-2 text-sm rounded bg-brand-600 text-white">Schedule</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead class="text-left text-slate-500">
+                  <tr>
+                    <th class="py-2">Report</th>
+                    <th class="py-2">Frequency</th>
+                    <th class="py-2">Recipients</th>
+                    <th class="py-2">Last Sent</th>
+                    <th class="py-2">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="border-t border-slate-100 dark:border-slate-800">
+                    <td class="py-2">Weekly Deliverability</td>
+                    <td class="py-2">Weekly</td>
+                    <td class="py-2">admin@example.com</td>
+                    <td class="py-2">2 days ago</td>
+                    <td class="py-2">
+                      <button @click="toast('Report downloaded successfully')" class="px-2 py-1 text-xs rounded border">Download</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div x-show="currentTab === 'import-export'" class="space-y-6">
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-medium">Import/Export</h3>
+              <div class="flex gap-2">
+                <button @click="importPack()" class="px-3 py-2 text-sm rounded bg-blue-600 text-white">Import</button>
+                <button @click="exportPack()" class="px-3 py-2 text-sm rounded bg-green-600 text-white">Export</button>
+              </div>
+            </div>
+            <div class="text-sm text-slate-600 dark:text-slate-400">
+              <p>Import deliverability configurations from JSON/ZIP files</p>
+              <p>Export current settings for backup or migration</p>
+            </div>
+          </div>
+        </div>
+
+        <div x-show="currentTab === 'logs'" class="space-y-6">
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-medium">Activity Logs</h3>
+              <button @click="exportData()" class="px-3 py-2 text-sm rounded bg-brand-600 text-white">Export</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead class="text-left text-slate-500">
+                  <tr>
+                    <th class="py-2">Timestamp</th>
+                    <th class="py-2">Action</th>
+                    <th class="py-2">User</th>
+                    <th class="py-2">Details</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="border-t border-slate-100 dark:border-slate-800">
+                    <td class="py-2">2024-01-15 10:30</td>
+                    <td class="py-2">posture.check</td>
+                    <td class="py-2">admin</td>
+                    <td class="py-2">Completed email auth validation</td>
+                  </tr>
+                  <tr class="border-t border-slate-100 dark:border-slate-800">
+                    <td class="py-2">2024-01-15 09:45</td>
+                    <td class="py-2">suppression.add</td>
+                    <td class="py-2">system</td>
+                    <td class="py-2">Added 50 bounce entries</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div x-show="currentTab === 'audit'" class="space-y-6">
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-medium">Audit Trail</h3>
+              <button @click="exportData()" class="px-3 py-2 text-sm rounded bg-brand-600 text-white">Export</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead class="text-left text-slate-500">
+                  <tr>
+                    <th class="py-2">Timestamp</th>
+                    <th class="py-2">Action</th>
+                    <th class="py-2">User</th>
+                    <th class="py-2">IP</th>
+                    <th class="py-2">Details</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="border-t border-slate-100 dark:border-slate-800">
+                    <td class="py-2">2024-01-15 10:30</td>
+                    <td class="py-2">warmup.create</td>
+                    <td class="py-2">admin</td>
+                    <td class="py-2">192.168.1.100</td>
+                    <td class="py-2">Created email warm-up plan</td>
+                  </tr>
+                  <tr class="border-t border-slate-100 dark:border-slate-800">
+                    <td class="py-2">2024-01-15 09:45</td>
+                    <td class="py-2">pre-send.approve</td>
+                    <td class="py-2">admin</td>
+                    <td class="py-2">192.168.1.100</td>
+                    <td class="py-2">Approved campaign send</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Form and Table Demo Section -->
+        <div x-show="currentTab === 'settings'" class="space-y-6">
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <h3 class="font-medium mb-4">User Management Demo</h3>
+
+            <!-- Form -->
+            <div class="mb-6">
+              <h4 class="font-medium mb-3">Add New User</h4>
+              <form @submit.prevent="submitNewUser()" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <label class="block text-sm text-slate-500 mb-1">Name *</label>
+                  <input x-model="newUserForm.name" type="text" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" />
+                </div>
+                <div>
+                  <label class="block text-sm text-slate-500 mb-1">Email *</label>
+                  <input x-model="newUserForm.email" type="email" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" />
+                </div>
+                <div>
+                  <label class="block text-sm text-slate-500 mb-1">Status</label>
+                  <select x-model="newUserForm.status" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+                    <option>Active</option>
+                    <option>Inactive</option>
+                  </select>
+                </div>
+                <div class="md:col-span-3">
+                  <button type="submit" class="px-4 py-2 rounded bg-brand-600 text-white hover:bg-brand-700">Create User</button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Table -->
+            <div>
+              <h4 class="font-medium mb-3">Users List</h4>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                  <thead class="text-left text-slate-500">
+                    <tr>
+                      <th class="py-2">Name</th>
+                      <th class="py-2">Email</th>
+                      <th class="py-2">Status</th>
+                      <th class="py-2">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <template x-for="user in users" :key="user.id">
+                      <tr class="border-t border-slate-100 dark:border-slate-800">
+                        <td class="py-2" x-text="user.name"></td>
+                        <td class="py-2" x-text="user.email"></td>
+                        <td class="py-2">
+                          <span :class="user.status === 'Active' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-700'" class="px-2 py-1 rounded text-xs" x-text="user.status"></span>
+                        </td>
+                        <td class="py-2">
+                          <button @click="editUser(user)" class="px-2 py-1 text-xs rounded border mr-2 hover:bg-slate-50 dark:hover:bg-slate-800">Edit</button>
+                          <button @click="deleteUser(user.id)" class="px-2 py-1 text-xs rounded border hover:bg-red-50 text-red-600">Delete</button>
+                        </td>
+                      </tr>
+                    </template>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </main>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile sidebar drawer -->
+  <div class="fixed inset-0 z-50 lg:hidden" x-show="mobileSidebar" x-transition x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="mobileSidebar=false"></div>
+    <aside class="absolute left-0 top-0 bottom-0 w-72 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 p-3 overflow-y-auto">
+      <div class="flex items-center justify-between h-12">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded bg-brand-600 text-white grid place-content-center font-bold">A</div>
+          <div class="text-sm font-semibold">Admin</div>
+        </div>
+        <button @click="mobileSidebar=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <nav class="py-3">
+        <ul class="text-sm space-y-1">
+          <template x-for="item in sidebar" :key="item.label">
+            <li>
+              <a :href="item.href || '#'"
+                 @click="item.href ? mobileSidebar=false : setActive(item.label)"
+                 :class="active===item.label ? 'bg-brand-50 dark:bg-slate-800 text-brand-700 dark:text-white' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'"
+                 class="flex items-center gap-3 px-3 py-2 rounded transition">
+                <span x-text="item.label"></span>
+              </a>
+            </li>
+          </template>
+        </ul>
+      </nav>
+      <div class="p-2">
+        <button @click="toggleTheme()" class="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"><i data-lucide="sun" class="w-4 h-4"></i> Toggle Theme</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Notifications Panel -->
+  <div x-show="showNotifications" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/20" @click="showNotifications=false"></div>
+    <div class="absolute right-4 top-16 w-80 max-h-96 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg overflow-hidden">
+      <!-- Header -->
+      <div class="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800">
+        <h3 class="font-semibold text-sm">Notifications</h3>
+        <button @click="markAllNotificationsAsRead()" class="text-xs text-brand-600 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300">
+          Mark all as read
+        </button>
+      </div>
+
+      <!-- Notifications List -->
+      <div class="max-h-80 overflow-y-auto">
+        <div x-show="notifications.length === 0" class="p-4 text-sm text-slate-500 dark:text-slate-400 text-center">
+          No notifications
+        </div>
+        <div x-show="notifications.length > 0">
+          <template x-for="notification in notifications" :key="notification.id">
+            <div class="border-b border-slate-100 dark:border-slate-800 last:border-b-0 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer" @click="markNotificationAsRead(notification.id)">
+              <div class="p-4">
+                <div class="flex items-start justify-between">
+                  <div class="flex-1">
+                    <h4 class="text-sm font-medium text-slate-900 dark:text-slate-100" :class="!notification.read ? 'font-semibold' : ''" x-text="notification.title"></h4>
+                    <p class="text-xs text-slate-600 dark:text-slate-400 mt-1" x-text="notification.description"></p>
+                    <p class="text-xs text-slate-500 dark:text-slate-500 mt-1" x-text="notification.timestamp"></p>
+                  </div>
+                  <div class="flex items-center gap-2 ml-2">
+                    <span x-show="!notification.read" class="w-2 h-2 bg-blue-500 rounded-full" title="Unread"></span>
+                    <button @click="dismissNotification(notification.id)" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300" title="Dismiss">
+                      <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="border-t border-slate-200 dark:border-slate-800 p-3">
+        <button @click="showNotifications=false" class="w-full text-center text-sm text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- New User Modal -->
+  <div x-show="showNewUserModal" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="showNewUserModal=false"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Create New User</h3><button @click="showNewUserModal=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <form @submit.prevent="submitNewUser()" class="mt-3 grid gap-3 text-sm">
+        <div><label class="block text-slate-500 mb-1">Name *</label><input x-model="newUserForm.name" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+        <div><label class="block text-slate-500 mb-1">Email *</label><input x-model="newUserForm.email" type="email" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+        <div><label class="block text-slate-500 mb-1">Status</label><select x-model="newUserForm.status" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>Active</option><option>Inactive</option></select></div>
+      </form>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="showNewUserModal=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-brand-600 text-white" @click="submitNewUser(); showNewUserModal=false">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit User Modal -->
+  <div x-show="showEditUserModal" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="showEditUserModal=false"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Edit User</h3><button @click="showEditUserModal=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <form @submit.prevent="submitEditUser()" class="mt-3 grid gap-3 text-sm">
+        <div><label class="block text-slate-500 mb-1">Name *</label><input x-model="editUserForm.name" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+        <div><label class="block text-slate-500 mb-1">Email *</label><input x-model="editUserForm.email" type="email" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+        <div><label class="block text-slate-500 mb-1">Status</label><select x-model="editUserForm.status" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>Active</option><option>Inactive</option></select></div>
+      </form>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="showEditUserModal=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-brand-600 text-white" @click="submitEditUser(); showEditUserModal=false">Update</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Simple Modal -->
+  <div x-show="showSimpleModal" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="showSimpleModal=false"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-semibold" x-text="simpleModalTitle"></h3>
+        <button @click="showSimpleModal=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="mt-2 text-sm" x-html="simpleModalContent"></div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="showSimpleModal=false">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Pool Modal -->
+  <div x-show="showAddPoolModal" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="showAddPoolModal=false"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-semibold">Add IP Pool</h3>
+        <button @click="showAddPoolModal=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form @submit.prevent="submitAddPool()" class="mt-3 grid gap-3 text-sm">
+        <div><label class="block text-slate-500 mb-1">Pool Name *</label><input x-model="addPoolForm.name" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="My IP Pool" /></div>
+        <div><label class="block text-slate-500 mb-1">Type</label><select x-model="addPoolForm.type" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="IP">IP Addresses</option><option value="Domain">Domains</option></select></div>
+        <div><label class="block text-slate-500 mb-1">Addresses *</label><textarea x-model="addPoolForm.addresses" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900 h-20" placeholder="192.168.1.1, 192.168.1.2, 10.0.0.1"></textarea></div>
+        <div><label class="block text-slate-500 mb-1">Description</label><input x-model="addPoolForm.description" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="Optional description" /></div>
+      </form>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="showAddPoolModal=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-brand-600 text-white" @click="submitAddPool()">Add Pool</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Link Tracking Settings Modal -->
+  <div x-show="showLinkTrackingSettingsModal" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="showLinkTrackingSettingsModal=false"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-semibold">Link Tracking Settings</h3>
+        <button @click="showLinkTrackingSettingsModal=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form @submit.prevent="submitLinkTrackingSettings()" class="mt-3 grid gap-4 text-sm">
+        <div class="flex items-center justify-between">
+          <div>
+            <label class="font-medium">Bot Traffic Filter</label>
+            <p class="text-xs text-slate-500">Remove automated traffic from click reports</p>
+          </div>
+          <input type="checkbox" x-model="linkTrackingSettings.botFilterEnabled" class="w-4 h-4" />
+        </div>
+        <div class="flex items-center justify-between">
+          <div>
+            <label class="font-medium">Geographic Tracking</label>
+            <p class="text-xs text-slate-500">Track click locations by IP geolocation</p>
+          </div>
+          <input type="checkbox" x-model="linkTrackingSettings.geoTracking" class="w-4 h-4" />
+        </div>
+        <div class="flex items-center justify-between">
+          <div>
+            <label class="font-medium">UTM Parameters</label>
+            <p class="text-xs text-slate-500">Preserve UTM tracking parameters</p>
+          </div>
+          <input type="checkbox" x-model="linkTrackingSettings.utmParams" class="w-4 h-4" />
+        </div>
+        <div>
+          <label class="block font-medium mb-1">Click Expiry (days)</label>
+          <input type="number" x-model="linkTrackingSettings.clickExpiry" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" min="1" max="365" />
+        </div>
+      </form>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="showLinkTrackingSettingsModal=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-brand-600 text-white" @click="submitLinkTrackingSettings()">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Report Schedule Modal -->
+  <div x-show="showReportScheduleModal" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="showReportScheduleModal=false"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-semibold">Schedule Report</h3>
+        <button @click="showReportScheduleModal=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form @submit.prevent="submitReportSchedule()" class="mt-3 grid gap-3 text-sm">
+        <div><label class="block text-slate-500 mb-1">Schedule Name *</label><input x-model="reportScheduleForm.name" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="Weekly Deliverability Report" /></div>
+        <div><label class="block text-slate-500 mb-1">Frequency</label><select x-model="reportScheduleForm.frequency" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select></div>
+        <div><label class="block text-slate-500 mb-1">Report Type</label><select x-model="reportScheduleForm.reportType" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="deliverability">Deliverability</option><option value="suppression">Suppression</option><option value="analytics">Analytics</option></select></div>
+        <div><label class="block text-slate-500 mb-1">Recipients *</label><input x-model="reportScheduleForm.recipients" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="admin@example.com, manager@example.com" /></div>
+      </form>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="showReportScheduleModal=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-brand-600 text-white" @click="submitReportSchedule()">Create Schedule</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import Modal -->
+  <div x-show="showImportModal" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="showImportModal=false"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-semibold">Import Configuration</h3>
+        <button @click="showImportModal=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="mt-3 text-sm">
+        <p class="mb-3 text-slate-600 dark:text-slate-400">Upload a JSON or ZIP file containing deliverability configurations.</p>
+        <div class="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded p-6 text-center">
+          <i data-lucide="upload" class="w-8 h-8 mx-auto text-slate-400 mb-2"></i>
+          <p class="text-slate-500">Drag and drop file here or click to browse</p>
+          <input type="file" accept=".json,.zip" class="hidden" id="importFile" />
+          <button @click="document.getElementById('importFile').click()" class="mt-2 px-3 py-2 rounded bg-brand-600 text-white text-sm">Select File</button>
+        </div>
+        <div class="mt-3 text-xs text-slate-500">
+          <p>• Supported formats: JSON, ZIP</p>
+          <p>• Maximum file size: 10MB</p>
+        </div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="showImportModal=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-brand-600 text-white" @click="submitImport()">Import</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toasts -->
+  <div class="fixed bottom-4 right-4 space-y-2 z-50" x-data="{
+    items: [],
+    addToast(message) {
+      this.items.push(message);
+      setTimeout(() => {
+        this.items.shift();
+      }, 3000);
+    }
+  }" x-ref="toasts">
+    <template x-for="(t,idx) in items" :key="idx">
+      <div class="px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow animate-in slide-in-from-right-2 fade-in duration-300">
+        <span x-text="t"></span>
+      </div>
+    </template>
+  </div>
+
+</body>
+</html>

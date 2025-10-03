@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="en" x-data="providersApp()" x-init="init()" :class="theme==='dark' ? 'dark' : ''">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin — Channel Providers (Registry)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui'] },
+          colors: {
+            brand: {
+              50: '#eef2ff', 100: '#e0e7ff', 200: '#c7d2fe', 300: '#a5b4fc',
+              400: '#818cf8', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca',
+              800: '#3730a3', 900: '#312e81'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <script>
+    function providersApp(){
+      return {
+        // Global
+        theme: 'light',
+        env: 'Prod',
+        active: 'Channel Providers (Registry)',
+        refreshing: false,
+        user: { name: 'Admin User', email: 'admin@example.com', avatar: '' },
+        notifications: [
+          { id: 1, title: 'Welcome to Admin', ts: '10:20', read: false },
+          { id: 2, title: 'No new alerts', ts: '10:00', read: true }
+        ],
+        sidebar: [
+          {label:'Dashboard', href:'index.html'},
+          {label:'Resellers', href:'reseller-details.html'},
+          {label:'Tenants', href:'tenants-all-clients.html'},
+          {label:'Global Catalog', href:'global-catalog.html'},
+          {label:'Plans & Packages', href:'plans-packages.html'},
+          {label:'Billing & Finance', href:'Billing-Finance.html'},
+          {label:'Usage & Quotas', href:'usage-and-quotas1.html'},
+          {label:'Channel Providers (Registry)', href:'Provider−Registry−detailed.html'},
+          {label:'Templates & Catalog', href:'content-Template-catalog.html'},
+          {label:'Compliance & Policies', href:'Data-privacy.html'},
+          {label:'Security & Platform Keys', href:'security-&-secrets.html'},
+          {label:'Domains & Routing', href:'Dominandwhitelabel.html'},
+          {label:'Deliverability', href:'Deliverablility.html'},
+          {label:'Message Trace & DLQ', href:'interactive-crud.html'},
+          {label:'Webhooks', href:'Webhooks.html'},
+          {label:'System Health & Queues', href:'system.health.html'},
+          {label:'Reports & Analytics', href:'interactive-data-dashboard.html'},
+          {label:'Audit Log', href:'compliance-Audit-Detailed.html'},
+          {label:'Admin Users & Roles', href:'user-management.html'},
+          {label:'Access Control & SSO', href:'AdminTools.html'},
+          {label:'Settings', href:'Environments.html'}
+        ],
+
+        // Tabs & filters
+        tabs: [
+          {id:'overview', label:'Overview', icon:'globe'},
+          {id:'catalog', label:'Provider Catalog', icon:'network'},
+          {id:'capabilities', label:'Capabilities Matrix', icon:'grid'},
+          {id:'regions', label:'Regions & Routes', icon:'map'},
+          {id:'policies', label:'Default Policies', icon:'shield-check'},
+          {id:'schemas', label:'Connection Schemas', icon:'file-cog'},
+          {id:'ratelimits', label:'Rate Limits & Backoff', icon:'gauge'},
+          {id:'routing', label:'Failover & Routing', icon:'git-pull-request'},
+          {id:'webhooks', label:'Webhooks & Callbacks', icon:'webhook'},
+          {id:'health', label:'Health & Monitoring', icon:'activity'},
+          {id:'incidents', label:'Incidents & Notices', icon:'alert-triangle'},
+          {id:'changelog', label:'Changelog', icon:'history'},
+          {id:'import-export', label:'Import / Export', icon:'package-check'},
+          {id:'logs', label:'Logs', icon:'list'},
+          {id:'audit', label:'Audit', icon:'file-text'},
+          {id:'settings', label:'Settings', icon:'settings'}
+        ],
+        currentTab: 'overview',
+        filters: {
+          q: '', channel: '*', status: 'all', region: '*', range: '24h', tz: 'UTC', density: 'comfortable', sort: 'name:asc'
+        },
+
+        // Demo form data
+        form: { name:'', email:'', error:'' },
+        users: [
+          { id: 1, name: 'John Doe', email: 'john@example.com', status: 'Active' },
+          { id: 2, name: 'Jane Smith', email: 'jane@example.com', status: 'Invited' },
+          { id: 3, name: 'Alex Lee', email: 'alex@example.com', status: 'Suspended' }
+        ],
+
+        // Catalog demo data
+        providers: [
+          { id: 'p1', name:'WhatsApp Cloud', slug:'whatsapp_cloud', channels:['whatsapp'], status:'allowed', regions:['global'], authMode:'OAuth', webhookSig:'X-Hub-Signature-256', host:'graph.facebook.com', apiVersion:'v20.0', tenants:18, resellers:9 },
+          { id: 'p2', name:'Twilio SMS', slug:'twilio_sms', channels:['sms'], status:'allowed', regions:['us','eu','apac'], authMode:'API key', webhookSig:'HMAC-SHA256', host:'api.twilio.com', apiVersion:'v2010', tenants:26, resellers:11 },
+          { id: 'p3', name:'SendGrid', slug:'sendgrid', channels:['email'], status:'preview', regions:['global'], authMode:'API key', webhookSig:'None', host:'api.sendgrid.com', apiVersion:'v3', tenants:14, resellers:6 },
+          { id: 'p4', name:'Vonage Voice', slug:'vonage_voice', channels:['voice'], status:'blocked', regions:['us','eu'], authMode:'API key', webhookSig:'HMAC-SHA256', host:'api.nexmo.com', apiVersion:'v1', tenants:4, resellers:2 },
+          { id: 'p5', name:'Telegram Bot', slug:'telegram', channels:['telegram'], status:'allowed', regions:['global'], authMode:'Token', webhookSig:'None', host:'api.telegram.org', apiVersion:'v6', tenants:8, resellers:3 }
+        ],
+
+        // Capabilities demo table
+        capabilitiesDemo: [
+          { feature:'OTP Templates', whatsapp:'Yes', sms:'Yes', email:'Yes', voice:'No' },
+          { feature:'Rich Media', whatsapp:'Images/Video', sms:'Links only', email:'Images/HTML', voice:'N/A' },
+          { feature:'Rate Limit p95', whatsapp:'12 rps', sms:'20 rps', email:'50 rps', voice:'3 rps' },
+          { feature:'Throughput (daily)', whatsapp:'1.2M', sms:'2.0M', email:'5.5M', voice:'120k' },
+          { feature:'Webhooks', whatsapp:'Yes', sms:'Yes', email:'Yes', voice:'Yes' }
+        ],
+
+        // UI State
+        showSavedViews:false,
+        showCapabilitiesDetails:false,
+        showNotifications:false,
+        showSchemaValidate:false,
+        schemaValidationResults:[
+          { label:'Syntax', detail:'Valid JSON Schema' },
+          { label:'Required fields', detail:'name, auth, webhook are present' },
+          { label:'Fields count', detail:'12 fields (within limits)' }
+        ],
+        showSchemaPublish:false,
+        schemaPublishForm:{ version:'v1.0', note:'' },
+        showProviderDrawer:false,
+        drawerProvider:null,
+        showCreateProvider:false,
+        showEditUser:false,
+        editUser: { id:null, name:'', email:'', status:'Active' },
+        showImportPack:false,
+        showHealthDrawer:false,
+        showPublishPolicies:false,
+        publishPoliciesForm:{ scope:'global', target:'all-tenants', version:'v1.0', changeNote:'' },
+        showRateLimitModal:false,
+        rateLimitForm:{ profile:'default', maxRps:20, burst:50, backoff:'exponential', retryAfter:'2s' },
+        // Regions & Routes demo state
+        routingEntries: [
+          { channel:'SMS', region:'EU', primary:'Twilio', secondary:'Vonage' },
+          { channel:'WhatsApp', region:'Global', primary:'WA Cloud', secondary:'BSP X' }
+        ],
+        showRoutingModal:false,
+        routingForm:{ channel:'SMS', region:'EU', primary:'Twilio', secondary:'Vonage' },
+        showFailoverDrawer:false,
+        failoverLogs:[],
+
+        init(){
+          const saved = localStorage.getItem('theme');
+          this.theme = saved || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+          const params = new URLSearchParams(location.search);
+          const tabParam = params.get('tab');
+          if (tabParam) this.currentTab = tabParam;
+          ['q','channel','status','region','range','tz','density','sort'].forEach(k=>{ const v=params.get(k); if(v!==null) this.filters[k]=v; });
+          queueMicrotask(()=>{ window.lucide && window.lucide.createIcons(); });
+        },
+        // Helpers
+        toggleTheme(){ this.theme = this.theme==='dark' ? 'light' : 'dark'; localStorage.setItem('theme', this.theme); },
+        setTab(id){ this.currentTab = id; this.persist(); },
+        persist(){ const p = new URLSearchParams(); p.set('tab', this.currentTab); Object.entries(this.filters).forEach(([k,v])=>p.set(k,v)); history.replaceState({},'',`${location.pathname}?${p.toString()}`); },
+        refresh(){ if(this.refreshing) return; this.refreshing=true; this.toast('Refreshing...'); setTimeout(()=>{ this.refreshing=false; this.toast('Refreshed'); }, 700); },
+        openNotifications(){ this.showNotifications = true; },
+        openProfile(){ this.toast('Profile opened (demo)'); },
+        openSettings(){ this.toast('Settings opened (demo)'); },
+        signOut(){ this.toast('Signed out (demo)'); },
+        exportCSV(){
+          const header = ['Name','Slug','Channels','Status','Regions','Auth','Webhook Sig','Host','API','Tenants','Resellers'];
+          const rows = this.providers.map(p=>[p.name,p.slug,p.channels.join('|'),p.status,p.regions.join('|'),p.authMode,p.webhookSig,p.host,p.apiVersion,p.tenants,p.resellers]);
+          const csv = [header, ...rows].map(r=>r.map(v=>`"${String(v).replaceAll('"','""')}"`).join(',')).join('\n');
+          const blob = new Blob([csv], {type:'text/csv'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='providers.csv'; a.click(); URL.revokeObjectURL(a.href);
+          this.toast('Exported providers.csv');
+        },
+        toast(msg){
+          const el = document.querySelector('[x-ref="toasts"]');
+          if(el && el.__x){ el.__x.$data.addToast(msg); return; }
+          // Fallback: non-blocking temporary toast element (no alert)
+          const t = document.createElement('div');
+          t.className = 'fixed bottom-4 right-4 px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow z-50';
+          t.textContent = msg;
+          document.body.appendChild(t);
+          setTimeout(()=> t.remove(), 2500);
+        },
+        // Buttons — dummy actions
+        onClick(label){ this.toast(label+' clicked'); },
+        // Schemas
+        openSchemaValidate(){ this.showSchemaValidate = true; },
+        openSchemaPublish(){ this.schemaPublishForm={ version:'v1.0', note:'' }; this.showSchemaPublish = true; },
+        confirmSchemaPublish(){ this.showSchemaPublish=false; this.toast('Schema published (demo)'); },
+        // Rate limits
+        openRateLimit(){ this.rateLimitForm={ profile:'default', maxRps:20, burst:50, backoff:'exponential', retryAfter:'2s' }; this.showRateLimitModal = true; },
+        saveRateLimit(){ this.showRateLimitModal=false; this.toast('Rate limit profile saved (demo)'); },
+        // Failover policy
+        showFailoverPolicy:false,
+        failoverPolicyForm:{ channel:'SMS', region:'EU', primary:'Twilio', secondary:'Vonage', threshold:'p95>500ms', autoFailback:true },
+        openFailoverPolicy(){ this.failoverPolicyForm={ channel:'SMS', region:'EU', primary:'Twilio', secondary:'Vonage', threshold:'p95>500ms', autoFailback:true }; this.showFailoverPolicy = true; },
+        saveFailoverPolicy(){ this.showFailoverPolicy=false; this.toast('Failover policy saved (demo)'); },
+        // Webhooks
+        copyWebhookEndpoint(){ navigator.clipboard && navigator.clipboard.writeText('https://example.com/webhook'); this.toast('Endpoint copied (demo)'); },
+        // Incidents
+        showIncidentModal:false,
+        // Changelog
+        showChangelogModal:false,
+        // Webhook modals
+        showSendTestModal:false,
+        showRotateTokenModal:false,
+        exportEvidencePack(){
+          const pack = {
+            generatedAt: new Date().toISOString(),
+            scope: 'demo',
+            checks: [
+              { name:'providers_snapshot', status:'ok', items:42 },
+              { name:'policies', status:'ok', version:'v1.0' },
+              { name:'webhooks', status:'ok', healthy:'98%' }
+            ]
+          };
+          const blob = new Blob([JSON.stringify(pack, null, 2)], { type:'application/json' });
+          const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'evidence-pack.json'; a.click(); URL.revokeObjectURL(a.href);
+          this.toast('Exported evidence-pack.json');
+        },
+
+        // Provider actions
+        openProvider(p){ this.drawerProvider = JSON.parse(JSON.stringify(p)); this.showProviderDrawer = true; },
+        toggleAllow(p){ p.status = p.status==='allowed' ? 'blocked' : 'allowed'; this.toast(`${p.name} ${p.status==='allowed'?'Allowed':'Blocked'}`); },
+        setStatus(p, status){ p.status = status; this.toast(`${p.name} set to ${status}`); },
+        copyToPack(p){ this.toast(`Copied ${p.name} to Reseller Pack`); },
+        runHealth(p){ this.toast(`Running health checks for ${p.name}`); this.showHealthDrawer=true; },
+
+        // Demo form
+        submitForm(){
+          this.form.error='';
+          if(!this.form.name || !this.form.email){ this.form.error='All fields are required'; return; }
+          const id = Date.now();
+          this.users.unshift({ id, name:this.form.name, email:this.form.email, status:'Active' });
+          this.toast('Form submitted');
+          this.form.name=''; this.form.email='';
+        },
+        editUserOpen(u){ this.editUser = JSON.parse(JSON.stringify(u)); this.showEditUser=true; },
+        editUserSave(){
+          const idx = this.users.findIndex(x=>x.id===this.editUser.id);
+          if(idx>-1){ this.users[idx] = JSON.parse(JSON.stringify(this.editUser)); this.toast('User saved'); }
+          this.showEditUser=false;
+        },
+        deleteUser(u){ this.users = this.users.filter(x=>x.id!==u.id); this.toast('User '+u.name+' deleted (demo)'); },
+
+        // Create provider wizard
+        wizard: { step:1, name:'', slug:'', channel:'whatsapp' },
+        openCreate(){ this.wizard={step:1,name:'',slug:'',channel:'whatsapp'}; this.showCreateProvider=true; },
+        saveCreate(){ this.toast('Provider created (dummy)'); this.showCreateProvider=false; },
+
+        // Import pack
+        importPack(){ this.toast('Pack imported (dummy)'); this.showImportPack=false; },
+
+        // Saved views
+        openSaved(){ this.showSavedViews=true; window.dispatchEvent(new CustomEvent('open-saved-views')); },
+        openCapabilityDetails(){ this.showCapabilitiesDetails = true; },
+        exportCapabilitiesCSV(){
+          const header = ['Feature','WhatsApp','SMS','Email','Voice'];
+          const rows = this.capabilitiesDemo.map(r=>[r.feature,r.whatsapp,r.sms,r.email,r.voice]);
+          const csv = [header, ...rows].map(r=>r.map(v=>`"${String(v).replaceAll('"','""')}"`).join(',')).join('\n');
+          const blob = new Blob([csv], {type:'text/csv'});
+          const a = document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='capabilities-demo.csv'; a.click(); URL.revokeObjectURL(a.href);
+          this.toast('Exported capabilities-demo.csv');
+        },
+        // Policies actions (demo)
+        openPublishPolicies(){ this.publishPoliciesForm = { scope:'global', target:'all-tenants', version:'v1.0', changeNote:'' }; this.showPublishPolicies = true; },
+        confirmPublishPolicies(){ this.showPublishPolicies = false; this.toast('Policies published (demo)'); },
+        // Regions & Routes actions
+        openEditRouting(row){
+          const src = row || this.routingEntries[0];
+          this.routingForm = { ...src };
+          this.showRoutingModal = true;
+        },
+        saveRouting(){
+          const idx = this.routingEntries.findIndex(r=> r.channel===this.routingForm.channel && r.region===this.routingForm.region);
+          if(idx>-1){ this.routingEntries[idx] = { ...this.routingForm }; }
+          this.toast('Routing saved (demo)');
+          this.showRoutingModal = false;
+        },
+        openFailover(){
+          this.showFailoverDrawer = true;
+          this.failoverLogs = [];
+          const steps = [
+            'Initializing failover simulation...','Checking primary health... OK','Deprioritizing primary route','Promoting secondary route','Validating message path','Propagation across regions...','Traffic shifted to secondary','Monitoring for stability','Failback criteria met','Simulation complete (demo)'
+          ];
+          steps.forEach((line, i)=> setTimeout(()=>{ this.failoverLogs.push(`[${new Date().toISOString().slice(11,19)}] ${line}`); }, 300*i));
+        }
+      }
+    }
+  </script>
+
+  <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    html, body { height: 100%; overflow-x: hidden; }
+    [x-cloak] { display: none !important; }
+  </style>
+</head>
+<body class="bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased">
+  <div class="w-full h-screen">
+    <!-- Sidebar -->
+    <aside class="hidden lg:flex fixed left-0 top-0 bottom-0 w-72 flex-col border-r border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 backdrop-blur z-50">
+      <div class="h-16 flex items-center gap-3 px-5 border-b border-slate-200 dark:border-slate-800">
+        <div class="w-8 h-8 rounded bg-brand-600 text-white grid place-content-center font-bold">A</div>
+        <div>
+          <div class="text-sm font-semibold">Admin</div>
+          <div class="text-xs text-slate-500">Environment: <span class="font-medium" x-text="env"></span></div>
+        </div>
+      </div>
+      <nav class="flex-1 overflow-y-auto py-3">
+        <ul class="text-sm space-y-1 px-3">
+          <template x-for="item in sidebar" :key="item.label">
+            <li>
+              <a :href="item.href || '#'"
+                 :class="active===item.label ? 'bg-brand-50 dark:bg-slate-800 text-brand-700 dark:text-white' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'"
+                 class="flex items-center gap-3 px-3 py-2 rounded transition">
+                <span x-text="item.label"></span>
+              </a>
+            </li>
+          </template>
+        </ul>
+      </nav>
+      <div class="p-3 border-t border-slate-200 dark:border-slate-800">
+        <button @click="toggleTheme()" class="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">
+          <i data-lucide="moon" class="w-4 h-4" x-show="$data.theme==='light'"></i>
+          <i data-lucide="sun" class="w-4 h-4" x-show="$data.theme==='dark'"></i>
+          <span>Toggle Theme</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <div class="lg:pl-72 flex flex-col min-w-0 h-screen">
+      <!-- Topbar -->
+      <header class="h-16 flex items-center gap-3 px-4 border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 backdrop-blur sticky top-0 z-40">
+        <button class="lg:hidden inline-flex items-center justify-center p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="onClick('Open sidebar')"><i data-lucide="menu" class="w-5 h-5"></i></button>
+        <div class="hidden lg:flex items-center gap-2 text-slate-500">
+          <i data-lucide="home" class="w-4 h-4"></i>
+          <span class="text-xs">Home</span>
+          <span class="text-xs">›</span>
+          <span class="text-xs">Admin</span>
+          <span class="text-xs">›</span>
+          <span class="text-xs font-medium">Channel Providers (Registry)</span>
+        </div>
+        <div class="flex-1 min-w-0 flex items-center justify-center">
+          <div class="w-full max-w-2xl relative">
+            <input x-model.debounce.300ms="filters.q" @keydown.slash.window.prevent="$el.focus()" type="text" placeholder="Search providers (press /)" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded pl-9 pr-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button class="relative p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="openNotifications()" aria-label="Notifications">
+            <i data-lucide="bell" class="w-5 h-5"></i>
+            <span class="absolute -top-0.5 -right-0.5 w-2 h-2 bg-red-500 rounded-full" x-show="notifications.filter(n=>!n.read).length>0"></span>
+          </button>
+          <div class="relative" x-data="{open:false}" @keydown.escape.window="open=false">
+            <button @click="open=!open" class="inline-flex items-center gap-2 px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
+              <img :src="user.avatar || 'https://i.pravatar.cc/28'" alt="avatar" class="w-7 h-7 rounded-full object-cover" />
+              <i data-lucide="chevron-down" class="w-4 h-4"></i>
+            </button>
+            <div x-show="open" x-transition @click.outside="open=false" class="absolute right-0 mt-2 w-52 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded shadow-lg overflow-hidden z-50">
+              <button @click="open=false; openProfile()" class="w-full text-left flex items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="user" class="w-4 h-4"></i> Profile</button>
+              <button @click="open=false; openSettings()" class="w-full text-left flex items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="settings" class="w-4 h-4"></i> Settings</button>
+              <button @click="signOut()" class="w-full text-left flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40"><i data-lucide="log-out" class="w-4 h-4"></i> Sign out</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Sticky Header Controls -->
+      <div class="sticky top-16 z-30 bg-white/95 dark:bg-slate-950/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+        <!-- Filter Bar (moved up to match index.html) -->
+        <div class="px-4 py-3 grid grid-cols-1 gap-2 xl:grid-cols-12">
+          <div class="xl:col-span-9 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-2">
+            <select x-model="filters.channel" @change="persist()" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+              <option value="*">All Channels</option>
+              <option value="whatsapp">WhatsApp</option>
+              <option value="sms">SMS</option>
+              <option value="email">Email</option>
+              <option value="voice">Voice</option>
+              <option value="telegram">Telegram</option>
+              <option value="discord">Discord</option>
+              <option value="messenger">Messenger</option>
+              <option value="instagram">Instagram</option>
+              <option value="linkedin">LinkedIn</option>
+              <option value="webchat">Web Chat</option>
+            </select>
+            <select x-model="filters.status" @change="persist()" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+              <option value="all">All Status</option>
+              <option value="allowed">Allowed</option>
+              <option value="blocked">Blocked</option>
+              <option value="preview">Preview</option>
+              <option value="experimental">Experimental</option>
+              <option value="deprecated">Deprecated</option>
+              <option value="retired">Retired</option>
+            </select>
+            <select x-model="filters.region" @change="persist()" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+              <option value="*">Any Region</option>
+              <option value="global">Global</option>
+              <option value="us">US</option>
+              <option value="eu">EU</option>
+              <option value="apac">APAC</option>
+              <option value="latam">LATAM</option>
+              <option value="me">ME</option>
+            </select>
+            <select x-model="filters.range" @change="persist()" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>24h</option><option>7d</option><option>30d</option><option>90d</option></select>
+            <select x-model="filters.tz" @change="persist()" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>UTC</option><option>America/New_York</option><option>Europe/London</option><option>Asia/Kolkata</option></select>
+            <select x-model="filters.density" @change="persist()" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select>
+            <select x-model="filters.sort" @change="persist()" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+              <option value="name:asc">Name ↑</option>
+              <option value="name:desc">Name ↓</option>
+              <option value="status:asc">Status ↑</option>
+              <option value="status:desc">Status ↓</option>
+            </select>
+          </div>
+          <div class="xl:col-span-3 flex flex-wrap gap-2 items-center justify-end">
+            <button @click="refresh()" :disabled="refreshing" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed">
+              <i data-lucide="refresh-cw" :class="refreshing ? 'animate-spin' : ''" class="w-4 h-4"></i>
+              <span x-text="refreshing ? 'Refreshing...' : 'Refresh'"></span>
+            </button>
+            <button @click="exportCSV()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"><i data-lucide="download" class="w-4 h-4"></i> Export</button>
+            <button @click="openSaved()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="bookmark" class="w-4 h-4"></i> Saved Views</button>
+          </div>
+        </div>
+
+        <!-- Title and Env (moved below filter bar) -->
+        <div class="px-4 pb-2">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <h1 class="text-lg font-semibold">Channel Providers (Registry)</h1>
+              <span class="text-xs px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800" x-text="env"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stats and Primary Actions moved below filter bar to bring Refresh/Export/Saved up -->
+        <div class="px-4 pt-2 pb-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs px-2 py-1 rounded bg-slate-100 dark:bg-slate-800">Providers: 42</span>
+            <span class="text-xs px-2 py-1 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-200">Allowed: 31</span>
+            <span class="text-xs px-2 py-1 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-200">Deprecated: 2</span>
+            <span class="text-xs px-2 py-1 rounded bg-slate-100 dark:bg-slate-800">Regions: 7</span>
+            <span class="text-xs px-2 py-1 rounded bg-sky-100 text-sky-800 dark:bg-sky-900/30 dark:text-sky-200">Webhooks healthy: 98%</span>
+            <span class="text-xs px-2 py-1 rounded bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-200">Open incidents: 3</span>
+          </div>
+          <div class="mt-2 flex flex-wrap items-center gap-2">
+            <button @click="openCreate()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-brand-600 text-white"><i data-lucide="plus" class="w-4 h-4"></i> New Provider</button>
+            <button @click="showImportPack=true" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="package" class="w-4 h-4"></i> Import Provider Pack</button>
+            <button @click="showHealthDrawer=true; toast('Health checks started')" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-emerald-600 text-white"><i data-lucide="activity" class="w-4 h-4"></i> Run Health Checks</button>
+          </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="px-4 pb-2 overflow-x-auto">
+          <div class="inline-flex gap-1 text-sm" role="tablist" aria-label="Registry sections">
+            <template x-for="t in tabs" :key="t.id">
+              <button role="tab" :aria-selected="currentTab===t.id" :class="currentTab===t.id ? 'bg-brand-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'" class="inline-flex items-center gap-2 px-3 py-1.5 rounded" @click="setTab(t.id)">
+                <i :data-lucide="t.icon" class="w-4 h-4"></i>
+                <span x-text="t.label"></span>
+              </button>
+            </template>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scrollable Content -->
+      <main class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-4 space-y-6">
+        <!-- Overview Tab -->
+        <section x-show="currentTab==='overview'" x-cloak>
+          <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+              <div class="flex items-center gap-2 mb-1"><i data-lucide="globe" class="w-4 h-4"></i><h3 class="font-medium text-sm">Coverage by Channel</h3></div>
+              <ul class="text-sm space-y-1">
+                <li>WhatsApp: <span class="font-medium">2</span></li>
+                <li>SMS: <span class="font-medium">4</span></li>
+                <li>Email: <span class="font-medium">3</span></li>
+                <li>Voice: <span class="font-medium">2</span></li>
+              </ul>
+              <div class="mt-3"><button class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700" @click="setTab('catalog')">Open Catalog</button></div>
+            </div>
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+              <div class="flex items-center gap-2 mb-1"><i data-lucide="map" class="w-4 h-4"></i><h3 class="font-medium text-sm">Regions & Routes</h3></div>
+              <p class="text-sm text-slate-600 dark:text-slate-400">US, EU, APAC, LATAM, ME</p>
+              <div class="mt-3"><button class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700" @click="setTab('regions')">Open Regions</button></div>
+            </div>
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+              <div class="flex items-center gap-2 mb-1"><i data-lucide="shield-check" class="w-4 h-4"></i><h3 class="font-medium text-sm">Policy Flags</h3></div>
+              <ul class="text-sm space-y-1">
+                <li>OTP allowed providers: <span class="font-medium">12</span></li>
+                <li>Marketing allowed: <span class="font-medium">Yes</span></li>
+                <li>Attachments enabled: <span class="font-medium">Limits applied</span></li>
+              </ul>
+              <div class="mt-3"><button class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700" @click="setTab('policies')">Open Policies</button></div>
+            </div>
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+              <div class="flex items-center gap-2 mb-1"><i data-lucide="webhook" class="w-4 h-4"></i><h3 class="font-medium text-sm">Webhook Health</h3></div>
+              <p class="text-sm">Healthy: 98% · Failing endpoints: 2</p>
+              <div class="mt-3"><button class="text-xs px-2 py-1 rounded bg-emerald-600 text-white" @click="setTab('webhooks')">Open Webhooks</button></div>
+            </div>
+          </div>
+
+          <div class="grid gap-3 lg:grid-cols-3">
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900 lg:col-span-2">
+              <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center gap-2"><i data-lucide="clipboard-list" class="w-4 h-4"></i><h3 class="font-medium">Demo Form</h3></div>
+              </div>
+              <div class="grid gap-3 text-sm">
+                <div>
+                  <label class="block text-slate-500 mb-1">Name</label>
+                  <input x-model="form.name" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="John Doe" />
+                </div>
+                <div>
+                  <label class="block text-slate-500 mb-1">Email</label>
+                  <input x-model="form.email" type="email" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="john@example.com" />
+                </div>
+                <p class="text-xs text-red-600" x-text="form.error"></p>
+                <div class="flex gap-2">
+                  <button @click="submitForm()" class="px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">Submit</button>
+                  <button @click="form.name=''; form.email=''; toast('Form cleared')" class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700">Clear</button>
+                </div>
+              </div>
+
+              <div class="mt-4">
+                <h4 class="font-medium mb-2">Submitted Users (Dummy Data)</h4>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-sm">
+                    <thead class="text-left text-slate-500">
+                      <tr>
+                        <th class="py-2">Name</th>
+                        <th class="py-2">Email</th>
+                        <th class="py-2">Status</th>
+                        <th class="py-2 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <template x-for="u in users" :key="u.id">
+                        <tr class="border-t border-slate-100 dark:border-slate-800">
+                          <td class="py-2" x-text="u.name"></td>
+                          <td class="py-2" x-text="u.email"></td>
+                          <td class="py-2"><span class="text-xs px-2 py-1 rounded" :class="u.status==='Active' ? 'bg-emerald-100 text-emerald-700' : (u.status==='Invited' ? 'bg-sky-100 text-sky-700' : 'bg-amber-100 text-amber-700')" x-text="u.status"></span></td>
+                          <td class="py-2">
+                            <div class="flex items-center gap-2 justify-end">
+                              <button class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700" @click="editUserOpen(u)">Edit</button>
+                              <button class="text-xs px-2 py-1 rounded bg-red-600 text-white" @click="deleteUser(u)">Delete</button>
+                            </div>
+                          </td>
+                        </tr>
+                      </template>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+              <div class="flex items-center gap-2 mb-2"><i data-lucide="bolt" class="w-4 h-4"></i><h3 class="font-medium">Quick Actions</h3></div>
+              <div class="grid gap-2">
+                <button class="text-sm px-3 py-2 rounded bg-brand-600 text-white" @click="openCreate()">New Provider</button>
+                <button class="text-sm px-3 py-2 rounded border border-slate-300 dark:border-slate-700" @click="showImportPack=true">Import Pack</button>
+                <button class="text-sm px-3 py-2 rounded bg-emerald-600 text-white" @click="showHealthDrawer=true">Run Health Checks</button>
+                <button class="text-sm px-3 py-2 rounded border border-slate-300 dark:border-slate-700" @click="exportCSV()">Export CSV</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Catalog Tab -->
+        <section x-show="currentTab==='catalog'" x-cloak>
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-2"><i data-lucide="network" class="w-4 h-4"></i><h3 class="font-medium">All Providers</h3></div>
+              <div class="flex items-center gap-2 text-sm">
+                <button class="px-2 py-1 rounded border border-slate-300 dark:border-slate-700" @click="onClick('Bulk Allow')">Bulk Allow</button>
+                <button class="px-2 py-1 rounded border border-slate-300 dark:border-slate-700" @click="onClick('Bulk Block')">Bulk Block</button>
+                <button class="px-2 py-1 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900" @click="exportCSV()">Export</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead class="text-left text-slate-500">
+                  <tr>
+                    <th class="py-2">Name</th>
+                    <th class="py-2">Slug</th>
+                    <th class="py-2">Channel(s)</th>
+                    <th class="py-2">Status</th>
+                    <th class="py-2">Regions</th>
+                    <th class="py-2">Auth</th>
+                    <th class="py-2">Webhook Sig</th>
+                    <th class="py-2">Host</th>
+                    <th class="py-2">API</th>
+                    <th class="py-2">Tenants</th>
+                    <th class="py-2">Resellers</th>
+                    <th class="py-2 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <template x-for="p in providers.filter(pp=> (filters.channel==='*'||pp.channels.includes(filters.channel)) && (filters.status==='all'||pp.status===filters.status) && (filters.region==='*'||pp.regions.includes(filters.region)) && (!filters.q || (pp.name+pp.slug+pp.host).toLowerCase().includes(filters.q.toLowerCase())) )" :key="p.id">
+                    <tr class="border-t border-slate-100 dark:border-slate-800">
+                      <td class="py-2 font-medium">
+                        <button class="hover:underline" @click="openProvider(p)" x-text="p.name"></button>
+                      </td>
+                      <td class="py-2" x-text="p.slug"></td>
+                      <td class="py-2" x-text="p.channels.join(', ')"></td>
+                      <td class="py-2">
+                        <span class="text-xs px-2 py-1 rounded" :class="p.status==='allowed' ? 'bg-emerald-100 text-emerald-700' : (p.status==='blocked' ? 'bg-red-100 text-red-700' : (p.status==='preview' ? 'bg-sky-100 text-sky-700' : 'bg-amber-100 text-amber-700'))" x-text="p.status"></span>
+                      </td>
+                      <td class="py-2" x-text="p.regions.join(', ')"></td>
+                      <td class="py-2" x-text="p.authMode"></td>
+                      <td class="py-2" x-text="p.webhookSig"></td>
+                      <td class="py-2" x-text="p.host"></td>
+                      <td class="py-2" x-text="p.apiVersion"></td>
+                      <td class="py-2" x-text="p.tenants"></td>
+                      <td class="py-2" x-text="p.resellers"></td>
+                      <td class="py-2">
+                        <div class="flex items-center gap-2 justify-end">
+                          <button class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700" @click="openProvider(p)">Open</button>
+                          <button class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700" @click="onClick('Edit provider')">Edit</button>
+                          <button class="text-xs px-2 py-1 rounded bg-slate-900 text-white" @click="toggleAllow(p)">Allow/Block</button>
+                          <div class="relative" x-data="{open:false}" @keydown.escape.window="open=false">
+                            <button class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700" @click="open=!open">More</button>
+                            <div x-show="open" @click.outside="open=false" x-cloak class="absolute right-0 mt-1 w-44 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded shadow">
+                              <button class="block w-full text-left text-xs px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-800" @click="setStatus(p,'preview'); open=false">Set as Preview</button>
+                              <button class="block w-full text-left text-xs px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-800" @click="setStatus(p,'deprecated'); open=false">Deprecate</button>
+                              <button class="block w-full text-left text-xs px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-800" @click="setStatus(p,'retired'); open=false">Retire</button>
+                              <button class="block w-full text-left text-xs px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-800" @click="copyToPack(p); open=false">Copy to Reseller Pack</button>
+                              <button class="block w-full text-left text-xs px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-800" @click="runHealth(p); open=false">Run Health Check</button>
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Placeholders for remaining tabs with minimal interactions -->
+        <section x-show="currentTab==='capabilities'" x-cloak>
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center gap-2 mb-2"><i data-lucide="grid" class="w-4 h-4"></i><h3 class="font-medium">Capabilities Matrix</h3></div>
+            <p class="text-sm text-slate-600 dark:text-slate-400 mb-3">Compare provider features per channel.</p>
+            <div class="flex gap-2">
+              <button class="text-sm px-3 py-2 rounded border border-slate-300 dark:border-slate-700" @click="openCapabilityDetails()">Open capability details</button>
+              <button class="text-sm px-3 py-2 rounded bg-slate-900 text-white" @click="exportCapabilitiesCSV()">Export CSV</button>
+            </div>
+          </div>
+        </section>
+
+        <section x-show="currentTab==='regions'" x-cloak>
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center gap-2 mb-2"><i data-lucide="map" class="w-4 h-4"></i><h3 class="font-medium">Regions & Routes</h3></div>
+            <div class="grid md:grid-cols-2 gap-3">
+              <div>
+                <h4 class="font-medium text-sm mb-2">Routing Table (Demo)</h4>
+                <table class="w-full text-sm">
+                  <thead class="text-left text-slate-500"><tr><th class="py-2">Channel</th><th class="py-2">Region</th><th class="py-2">Primary</th><th class="py-2">Secondary</th></tr></thead>
+                  <tbody>
+                    <tr class="border-t border-slate-100 dark:border-slate-800"><td class="py-2">SMS</td><td class="py-2">EU</td><td class="py-2">Twilio</td><td class="py-2">Vonage</td></tr>
+                    <tr class="border-t border-slate-100 dark:border-slate-800"><td class="py-2">WhatsApp</td><td class="py-2">Global</td><td class="py-2">WA Cloud</td><td class="py-2">BSP X</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div>
+                <h4 class="font-medium text-sm mb-2">Actions</h4>
+                <div class="flex gap-2">
+                  <button class="text-sm px-3 py-2 rounded border border-slate-300 dark:border-slate-700" @click="openEditRouting()">Edit Routing</button>
+                  <button class="text-sm px-3 py-2 rounded bg-slate-900 text-white" @click="openFailover()">Simulate Failover</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section x-show="currentTab==='policies'" x-cloak>
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center gap-2 mb-2"><i data-lucide="shield-check" class="w-4 h-4"></i><h3 class="font-medium">Default Policies & Guardrails</h3></div>
+            <p class="text-sm text-slate-600 dark:text-slate-400 mb-3">Define and publish baseline policies for providers and channels.</p>
+            <div class="flex gap-2">
+              <button class="text-sm px-3 py-2 rounded bg-brand-600 text-white" @click="openPublishPolicies()">Publish Policies</button>
+              <button class="text-sm px-3 py-2 rounded border border-slate-300 dark:border-slate-700" @click="toast('Validate policies (demo)')">Validate</button>
+            </div>
+          </div>
+        </section>
+
+        <section x-show="currentTab==='schemas'" x-cloak>
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center gap-2 mb-2"><i data-lucide="file-cog" class="w-4 h-4"></i><h3 class="font-medium">Connection Schemas</h3></div>
+            <p class="text-sm">Author connection form schemas; no secrets stored.</p>
+            <div class="mt-2 flex gap-2">
+              <button class="text-sm px-3 py-2 rounded border border-slate-300 dark:border-slate-700" @click="openSchemaValidate()">Validate Schema</button>
+              <button class="text-sm px-3 py-2 rounded bg-slate-900 text-white" @click="openSchemaPublish()">Publish Schema</button>
+            </div>
+          </div>
+        </section>
+
+        <section x-show="currentTab==='ratelimits'" x-cloak>
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center gap-2 mb-2"><i data-lucide="gauge" class="w-4 h-4"></i><h3 class="font-medium">Rate Limits & Backoff</h3></div>
+            <button class="text-sm px-3 py-2 rounded bg-slate-900 text-white" @click="openRateLimit()">Edit Profile</button>
+          </div>
+        </section>
+
+        <section x-show="currentTab==='routing'" x-cloak>
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center gap-2 mb-2"><i data-lucide="git-pull-request" class="w-4 h-4"></i><h3 class="font-medium">Failover & Routing</h3></div>
+            <button class="text-sm px-3 py-2 rounded border border-slate-300 dark:border-slate-700" @click="openFailoverPolicy()">Set Failover Policy</button>
+          </div>
+        </section>
+
+        <section x-show="currentTab==='webhooks'" x-cloak>
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center gap-2 mb-2"><i data-lucide="webhook" class="w-4 h-4"></i><h3 class="font-medium">Webhooks & Callbacks</h3></div>
+            <div class="flex gap-2">
+              <button class="text-sm px-3 py-2 rounded border border-slate-300 dark:border-slate-700" @click="copyWebhookEndpoint()">Copy Endpoint</button>
+              <button class="text-sm px-3 py-2 rounded bg-slate-900 text-white" @click="showSendTestModal=true">Send Test</button>
+              <button class="text-sm px-3 py-2 rounded border border-slate-300 dark:border-slate-700" @click="showRotateTokenModal=true">Rotate Verify Token</button>
+            </div>
+          </div>
+        </section>
+
+        <section x-show="currentTab==='health'" x-cloak>
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center gap-2 mb-2"><i data-lucide="activity" class="w-4 h-4"></i><h3 class="font-medium">Health & Monitoring</h3></div>
+            <button class="text-sm px-3 py-2 rounded bg-emerald-600 text-white" @click="showHealthDrawer=true">Run Health Checks</button>
+          </div>
+        </section>
+
+        <section x-show="currentTab==='incidents'" x-cloak>
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center gap-2 mb-2"><i data-lucide="alert-triangle" class="w-4 h-4"></i><h3 class="font-medium">Incidents & Notices</h3></div>
+            <button class="text-sm px-3 py-2 rounded bg-red-600 text-white" @click="showIncidentModal=true">Open Incident</button>
+          </div>
+        </section>
+
+        <section x-show="currentTab==='changelog'" x-cloak>
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center gap-2 mb-2"><i data-lucide="history" class="w-4 h-4"></i><h3 class="font-medium">Changelog</h3></div>
+            <button class="text-sm px-3 py-2 rounded border border-slate-300 dark:border-slate-700" @click="showChangelogModal=true">Add Entry</button>
+          </div>
+        </section>
+
+        <section x-show="currentTab==='import-export'" x-cloak>
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center gap-2 mb-2"><i data-lucide="package-check" class="w-4 h-4"></i><h3 class="font-medium">Import / Export</h3></div>
+            <div class="flex gap-2">
+              <button class="text-sm px-3 py-2 rounded border border-slate-300 dark:border-slate-700" @click="showImportPack=true">Import Pack</button>
+              <button class="text-sm px-3 py-2 rounded bg-slate-900 text-white" @click="exportCSV()">Export Providers</button>
+            </div>
+          </div>
+        </section>
+
+        <section x-show="currentTab==='logs'" x-cloak>
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center gap-2 mb-2"><i data-lucide="list" class="w-4 h-4"></i><h3 class="font-medium">Logs</h3></div>
+            <p class="text-sm">Operational logs for registry jobs (dummy).</p>
+          </div>
+        </section>
+
+        <section x-show="currentTab==='audit'" x-cloak>
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center gap-2 mb-2"><i data-lucide="file-text" class="w-4 h-4"></i><h3 class="font-medium">Audit</h3></div>
+            <button class="text-sm px-3 py-2 rounded border border-slate-300 dark:border-slate-700" @click="exportEvidencePack()">Export evidence pack</button>
+          </div>
+        </section>
+
+        <section x-show="currentTab==='settings'" x-cloak>
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center gap-2 mb-2"><i data-lucide="settings" class="w-4 h-4"></i><h3 class="font-medium">Settings</h3></div>
+            <div class="grid md:grid-cols-2 gap-3 text-sm">
+              <div><label class="block text-slate-500 mb-1">Default new provider status</label><select class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>Preview</option><option>Blocked</option><option>Allowed</option></select></div>
+              <div><label class="block text-slate-500 mb-1">Health check cadence</label><select class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>15 min</option><option>30 min</option><option>60 min</option></select></div>
+            </div>
+            <div class="mt-3"><button class="text-sm px-3 py-2 rounded bg-slate-900 text-white" @click="onClick('Save settings')">Save</button></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Capabilities Details Modal -->
+  <div x-data="{open:false}" x-init="$watch('$root.__x.$data.showCapabilitiesDetails', v=>open=v)" x-show="open" x-cloak @keydown.escape.window="open=false; $root.__x.$data.showCapabilitiesDetails=false" class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="open=false; $root.__x.$data.showCapabilitiesDetails=false"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg overflow-hidden">
+      <div class="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800">
+        <h3 class="font-semibold">Capabilities — Demo Details</h3>
+        <button @click="open=false; $root.__x.$data.showCapabilitiesDetails=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide=\"x\" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-4 space-y-3 text-sm overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="text-left text-slate-500">
+            <tr><th class="py-2">Feature</th><th class="py-2">WhatsApp</th><th class="py-2">SMS</th><th class="py-2">Email</th><th class="py-2">Voice</th></tr>
+          </thead>
+          <tbody>
+            <template x-for="row in $root.__x.$data.capabilitiesDemo" :key="row.feature">
+              <tr class="border-t border-slate-100 dark:border-slate-800">
+                <td class="py-2" x-text="row.feature"></td>
+                <td class="py-2" x-text="row.whatsapp"></td>
+                <td class="py-2" x-text="row.sms"></td>
+                <td class="py-2" x-text="row.email"></td>
+                <td class="py-2" x-text="row.voice"></td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+      <div class="p-3 border-t border-slate-200 dark:border-slate-800 text-right">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="$root.__x.$data.exportCapabilitiesCSV()">Export CSV</button>
+        <button class="px-3 py-2 text-sm rounded bg-slate-900 text-white ml-2" @click="open=false; $root.__x.$data.showCapabilitiesDetails=false">Close</button>
+      </div>
+    </div>
+  </div>
+  <!-- Provider Drawer -->
+  <div x-show="showProviderDrawer" x-cloak @keydown.escape.window="showProviderDrawer=false" class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="showProviderDrawer=false" aria-hidden="true"></div>
+    <aside class="absolute right-0 top-0 bottom-0 w-full sm:w-[540px] bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-lg overflow-y-auto">
+      <div class="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800">
+        <div class="flex items-center gap-2">
+          <i data-lucide="plug" class="w-5 h-5"></i>
+          <h3 class="font-semibold" x-text="drawerProvider?.name||'Provider'"></h3>
+        </div>
+        <button @click="showProviderDrawer=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Close provider drawer"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-4 space-y-4 text-sm">
+        <div class="grid grid-cols-2 gap-3">
+          <div><div class="text-slate-500">Slug</div><div class="font-medium" x-text="drawerProvider?.slug"></div></div>
+          <div><div class="text-slate-500">Channel(s)</div><div class="font-medium" x-text="drawerProvider?.channels?.join(', ')"></div></div>
+          <div><div class="text-slate-500">Status</div><div class="font-medium" x-text="drawerProvider?.status"></div></div>
+          <div><div class="text-slate-500">Regions</div><div class="font-medium" x-text="drawerProvider?.regions?.join(', ')"></div></div>
+          <div><div class="text-slate-500">Auth Mode</div><div class="font-medium" x-text="drawerProvider?.authMode"></div></div>
+          <div><div class="text-slate-500">Webhook Sig</div><div class="font-medium" x-text="drawerProvider?.webhookSig"></div></div>
+          <div><div class="text-slate-500">Host</div><div class="font-medium" x-text="drawerProvider?.host"></div></div>
+          <div><div class="text-slate-500">API Version</div><div class="font-medium" x-text="drawerProvider?.apiVersion"></div></div>
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button class="px-3 py-2 rounded border border-slate-300 dark:border-slate-700" @click="onClick('Edit provider (drawer)')">Edit</button>
+          <button class="px-3 py-2 rounded bg-slate-900 text-white" @click="onClick('Publish Schema')">Publish Schema</button>
+          <button class="px-3 py-2 rounded bg-emerald-600 text-white" @click="runHealth(drawerProvider)">Run Tests</button>
+          <button class="px-3 py-2 rounded border border-slate-300 dark:border-slate-700" @click="copyToPack(drawerProvider)">Export Provider Pack</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Create Provider Wizard Modal -->
+  <div x-show="showCreateProvider" x-cloak @keydown.escape.window="showCreateProvider=false" class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="showCreateProvider=false"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg">
+      <div class="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800">
+        <h3 class="font-semibold">Create Provider — Wizard</h3>
+        <button @click="showCreateProvider=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Close"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-4 space-y-4 text-sm">
+        <div class="text-slate-500">Step <span x-text="wizard.step"></span> of 9</div>
+        <template x-if="wizard.step===1">
+          <div class="grid md:grid-cols-2 gap-3">
+            <div><label class="block text-slate-500 mb-1">Name</label><input x-model="wizard.name" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="WhatsApp Cloud" /></div>
+            <div><label class="block text-slate-500 mb-1">Slug</label><input x-model="wizard.slug" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="whatsapp_cloud" /></div>
+            <div><label class="block text-slate-500 mb-1">Channel</label><select x-model="wizard.channel" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>whatsapp</option><option>sms</option><option>email</option><option>voice</option></select></div>
+          </div>
+        </template>
+        <div class="flex justify-between pt-2">
+          <button class="px-3 py-2 rounded border border-slate-300 dark:border-slate-700" :disabled="wizard.step===1" @click="wizard.step = Math.max(1, wizard.step-1)">Back</button>
+          <div class="flex gap-2">
+            <button class="px-3 py-2 rounded border border-slate-300 dark:border-slate-700" @click="onClick('Validate Wizard')">Validate</button>
+            <button class="px-3 py-2 rounded bg-slate-900 text-white" @click="wizard.step<9 ? wizard.step++ : saveCreate()" x-text="wizard.step<9 ? 'Next' : 'Save'"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit User Modal -->
+  <div x-show="showEditUser" x-cloak @keydown.escape.window="showEditUser=false" class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="showEditUser=false"></div>
+    <div class="absolute inset-x-0 top-24 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-semibold">Edit User</h3>
+        <button @click="showEditUser=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Close"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div><label class="block text-slate-500 mb-1">Name</label><input x-model="editUser.name" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+        <div><label class="block text-slate-500 mb-1">Email</label><input x-model="editUser.email" type="email" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+        <div><label class="block text-slate-500 mb-1">Status</label><select x-model="editUser.status" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>Active</option><option>Invited</option><option>Suspended</option></select></div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="showEditUser=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-slate-900 text-white" @click="editUserSave()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import Pack Modal -->
+  <div x-show="showImportPack" x-cloak @keydown.escape.window="showImportPack=false" class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="showImportPack=false"></div>
+    <div class="absolute inset-x-0 top-24 mx-auto w-full max-w-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-semibold">Import Provider Pack</h3>
+        <button @click="showImportPack=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Close"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div>
+          <label class="block text-slate-500 mb-1">File</label>
+          <input type="file" class="w-full text-sm" />
+        </div>
+        <div class="text-xs text-slate-500">Signature & schema will be validated (dummy).</div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="showImportPack=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-slate-900 text-white" @click="importPack()">Import</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Health Check Drawer -->
+  <div x-show="showHealthDrawer" x-cloak @keydown.escape.window="showHealthDrawer=false" class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="showHealthDrawer=false"></div>
+    <aside class="absolute right-0 top-0 bottom-0 w-full sm:w-[520px] bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-lg">
+      <div class="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800">
+        <div class="flex items-center gap-2"><i data-lucide="activity" class="w-5 h-5"></i><h3 class="font-semibold">Health Check</h3></div>
+        <button @click="showHealthDrawer=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Close"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-4 text-sm space-y-2">
+        <div class="text-slate-500">Live (demo) logs</div>
+        <div class="rounded border border-slate-200 dark:border-slate-800 p-3 font-mono text-xs space-y-1 max-h-[320px] overflow-auto">
+          <div>[12:01:02] DNS resolve api.twilio.com ... OK</div>
+          <div>[12:01:03] TLS handshake api.twilio.com ... OK</div>
+          <div>[12:01:04] DNS resolve graph.facebook.com ... OK</div>
+          <div>[12:01:05] TLS handshake graph.facebook.com ... OK</div>
+          <div>[12:01:06] Auth check (non-Prod) whatsapp_cloud ... OK</div>
+          <div>[12:01:07] Results: All providers HEALTHY (demo)</div>
+        </div>
+        <div class="pt-2 flex justify-end">
+          <button class="px-3 py-2 text-sm rounded bg-emerald-600 text-white" @click="showHealthDrawer=false">Done</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Saved Views Modal -->
+  <div x-show="showSavedViews" x-cloak @keydown.escape.window="showSavedViews=false" class="fixed inset-0 z-50" x-init="window.addEventListener('open-saved-views', ()=>{ showSavedViews=true; })">
+    <div class="absolute inset-0 bg-black/40" @click="showSavedViews=false"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg overflow-hidden">
+      <div class="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800">
+        <h3 class="font-semibold">Saved Views</h3>
+        <button @click="showSavedViews=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-4 space-y-3 text-sm">
+        <div class="flex items-center justify-between p-3 border border-slate-200 dark:border-slate-700 rounded">
+          <div>
+            <div class="font-medium">Default View</div>
+            <div class="text-slate-500">All providers · Comfortable</div>
+          </div>
+          <button class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700" @click="toast('Loaded view: Default View'); showSavedViews=false">Load</button>
+        </div>
+      </div>
+      <div class="p-3 border-t border-slate-200 dark:border-slate-800 text-right">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="showSavedViews=false">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notifications Modal (simple) -->
+  <div x-show="showNotifications" x-cloak @keydown.escape.window="showNotifications=false" class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="showNotifications=false"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg">
+      <div class="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800">
+        <h3 class="font-semibold">Notifications</h3>
+        <button @click="showNotifications=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-4 space-y-2 text-sm max-h-80 overflow-y-auto">
+        <template x-if="notifications.length===0">
+          <div class="text-slate-500">No notifications</div>
+        </template>
+        <template x-for="n in notifications" :key="n.id">
+          <div class="flex items-center justify-between p-2 rounded border border-slate-200 dark:border-slate-800">
+            <div>
+              <div class="font-medium" x-text="n.title"></div>
+              <div class="text-xs text-slate-500" x-text="n.ts"></div>
+            </div>
+            <span class="w-2.5 h-2.5 rounded-full" :class="n.read ? 'bg-slate-300' : 'bg-red-500'"></span>
+          </div>
+        </template>
+      </div>
+      <div class="p-3 border-t border-slate-200 dark:border-slate-800 text-right">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="showNotifications=false">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Send Test Modal (Demo) -->
+  <div x-show="showSendTestModal" x-cloak @keydown.escape.window="showSendTestModal=false" class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="showSendTestModal=false"></div>
+    <div class="absolute inset-x-0 top-24 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Send Test (Demo)</h3><button @click="showSendTestModal=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div><label class="block text-slate-500 mb-1">Endpoint URL</label><input value="https://example.com/webhook" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" readonly /></div>
+        <div><label class="block text-slate-500 mb-1">Payload</label><textarea rows="4" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">{"event":"test","status":"ok"}</textarea></div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="showSendTestModal=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-slate-900 text-white" @click="showSendTestModal=false; toast('Test sent (demo)')">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rotate Verify Token Modal (Demo) -->
+  <div x-show="showRotateTokenModal" x-cloak @keydown.escape.window="showRotateTokenModal=false" class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="showRotateTokenModal=false"></div>
+    <div class="absolute inset-x-0 top-24 mx-auto w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Rotate Verify Token (Demo)</h3><button @click="showRotateTokenModal=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div><label class="block text-slate-500 mb-1">Current Token</label><input value="xxxx-xxxx-OLD" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" readonly /></div>
+        <div><label class="block text-slate-500 mb-1">New Token</label><input value="xxxx-xxxx-NEW" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" readonly /></div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="showRotateTokenModal=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-slate-900 text-white" @click="showRotateTokenModal=false; toast('Verify token rotated (demo)')">Rotate</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Incident Modal (Demo) -->
+  <div x-show="showIncidentModal" x-cloak @keydown.escape.window="showIncidentModal=false" class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="showIncidentModal=false"></div>
+    <div class="absolute inset-x-0 top-24 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Open Incident (Demo)</h3><button @click="showIncidentModal=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div><label class="block text-slate-500 mb-1">Severity</label><select class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>P1</option><option>P2</option><option>P0</option></select></div>
+        <div><label class="block text-slate-500 mb-1">Title</label><input class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="Example incident" /></div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="showIncidentModal=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-red-600 text-white" @click="showIncidentModal=false; toast('Incident created (demo)')">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Changelog Modal (Demo) -->
+  <div x-show="showChangelogModal" x-cloak @keydown.escape.window="showChangelogModal=false" class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="showChangelogModal=false"></div>
+    <div class="absolute inset-x-0 top-24 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Add Changelog Entry (Demo)</h3><button @click="showChangelogModal=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div><label class="block text-slate-500 mb-1">Version</label><input class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="v1.2.3" /></div>
+        <div><label class="block text-slate-500 mb-1">Changes</label><textarea rows="4" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="Describe changes..."></textarea></div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="showChangelogModal=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-slate-900 text-white" @click="showChangelogModal=false; toast('Changelog saved (demo)')">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Schema Validate Modal (Demo) -->
+  <div x-show="showSchemaValidate" x-cloak @keydown.escape.window="showSchemaValidate=false" class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="showSchemaValidate=false"></div>
+    <div class="absolute inset-x-0 top-24 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Schema Validation (Demo)</h3><button @click="showSchemaValidate=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 text-sm space-y-2">
+        <template x-for="r in schemaValidationResults" :key="r.label">
+          <div class="flex items-center justify-between p-2 rounded border border-slate-200 dark:border-slate-800">
+            <span class="font-medium" x-text="r.label"></span>
+            <span class="text-slate-600 dark:text-slate-300" x-text="r.detail"></span>
+          </div>
+        </template>
+      </div>
+      <div class="mt-4 flex justify-end">
+        <button class="px-3 py-2 text-sm rounded bg-slate-900 text-white" @click="showSchemaValidate=false">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Schema Publish Modal (Demo) -->
+  <div x-show="showSchemaPublish" x-cloak @keydown.escape.window="showSchemaPublish=false" class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="showSchemaPublish=false"></div>
+    <div class="absolute inset-x-0 top-24 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Publish Schema (Demo)</h3><button @click="showSchemaPublish=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div><label class="block text-slate-500 mb-1">Version</label><input x-model="schemaPublishForm.version" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+        <div><label class="block text-slate-500 mb-1">Release Notes</label><textarea x-model="schemaPublishForm.note" rows="3" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="Describe this release..."></textarea></div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="showSchemaPublish=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-slate-900 text-white" @click="confirmSchemaPublish()">Publish</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rate Limit Editor Modal (Demo) -->
+  <div x-show="showRateLimitModal" x-cloak @keydown.escape.window="showRateLimitModal=false" class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="showRateLimitModal=false"></div>
+    <div class="absolute inset-x-0 top-24 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Rate Limit Profile (Demo)</h3><button @click="showRateLimitModal=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div><label class="block text-slate-500 mb-1">Profile Name</label><input x-model="rateLimitForm.profile" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-slate-500 mb-1">Max RPS</label><input type="number" x-model.number="rateLimitForm.maxRps" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+          <div><label class="block text-slate-500 mb-1">Burst</label><input type="number" x-model.number="rateLimitForm.burst" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-slate-500 mb-1">Backoff Strategy</label><select x-model="rateLimitForm.backoff" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>exponential</option><option>linear</option><option>none</option></select></div>
+          <div><label class="block text-slate-500 mb-1">Retry-After</label><input x-model="rateLimitForm.retryAfter" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="2s" /></div>
+        </div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="showRateLimitModal=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-slate-900 text-white" @click="saveRateLimit()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Failover Policy Modal (Demo) -->
+  <div x-show="showFailoverPolicy" x-cloak @keydown.escape.window="showFailoverPolicy=false" class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="showFailoverPolicy=false"></div>
+    <div class="absolute inset-x-0 top-24 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Failover Policy (Demo)</h3><button @click="showFailoverPolicy=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-slate-500 mb-1">Channel</label><input x-model="failoverPolicyForm.channel" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+          <div><label class="block text-slate-500 mb-1">Region</label><input x-model="failoverPolicyForm.region" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-slate-500 mb-1">Primary</label><input x-model="failoverPolicyForm.primary" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+          <div><label class="block text-slate-500 mb-1">Secondary</label><input x-model="failoverPolicyForm.secondary" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-slate-500 mb-1">Trigger Threshold</label><input x-model="failoverPolicyForm.threshold" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="p95>500ms" /></div>
+          <div class="flex items-center gap-2 pt-6"><input type="checkbox" x-model="failoverPolicyForm.autoFailback" /><span>Auto-failback</span></div>
+        </div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="showFailoverPolicy=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-slate-900 text-white" @click="saveFailoverPolicy()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Routing Modal (Demo) -->
+  <div x-show="showRoutingModal" x-cloak @keydown.escape.window="showRoutingModal=false" class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="showRoutingModal=false"></div>
+    <div class="absolute inset-x-0 top-24 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Edit Routing (Demo)</h3><button @click="showRoutingModal=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-slate-500 mb-1">Channel</label><input x-model="routingForm.channel" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+          <div><label class="block text-slate-500 mb-1">Region</label><input x-model="routingForm.region" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-slate-500 mb-1">Primary</label><input x-model="routingForm.primary" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+          <div><label class="block text-slate-500 mb-1">Secondary</label><input x-model="routingForm.secondary" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+        </div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="showRoutingModal=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-slate-900 text-white" @click="saveRouting()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Simulate Failover Drawer (Demo) -->
+  <div x-show="showFailoverDrawer" x-cloak @keydown.escape.window="showFailoverDrawer=false" class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="showFailoverDrawer=false"></div>
+    <aside class="absolute right-0 top-0 bottom-0 w-full sm:w-[520px] bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-lg">
+      <div class="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800">
+        <div class="flex items-center gap-2"><i data-lucide="git-pull-request" class="w-5 h-5"></i><h3 class="font-semibold">Failover Simulation</h3></div>
+        <button @click="showFailoverDrawer=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Close"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-4 text-sm space-y-2">
+        <div class="text-slate-500">Live (demo) logs</div>
+        <div class="rounded border border-slate-200 dark:border-slate-800 p-3 font-mono text-xs space-y-1 max-h-[320px] overflow-auto">
+          <template x-for="(l,i) in failoverLogs" :key="i">
+            <div x-text="l"></div>
+          </template>
+        </div>
+        <div class="pt-2 flex justify-end">
+          <button class="px-3 py-2 text-sm rounded bg-emerald-600 text-white" @click="showFailoverDrawer=false">Done</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Publish Policies Modal (Demo) -->
+  <div x-show="showPublishPolicies" x-cloak @keydown.escape.window="showPublishPolicies=false" class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="showPublishPolicies=false"></div>
+    <div class="absolute inset-x-0 top-24 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-semibold">Publish Policies (Demo)</h3>
+        <button @click="showPublishPolicies=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-slate-500 mb-1">Scope</label><select x-model="publishPoliciesForm.scope" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="global">Global</option><option value="channel">Channel</option><option value="region">Region</option></select></div>
+          <div><label class="block text-slate-500 mb-1">Target</label><select x-model="publishPoliciesForm.target" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="all-tenants">All Tenants</option><option value="resellers">Resellers</option><option value="single-tenant">Single Tenant</option></select></div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-slate-500 mb-1">Version</label><input x-model="publishPoliciesForm.version" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+          <div><label class="block text-slate-500 mb-1">Change Note</label><input x-model="publishPoliciesForm.changeNote" placeholder="Summary of changes" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+        </div>
+        <div class="text-xs text-slate-500">This is a demo form. No backend calls are made.</div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="showPublishPolicies=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-brand-600 text-white" @click="confirmPublishPolicies()">Publish</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toasts -->
+  <div class="fixed bottom-4 right-4 space-y-2 z-50" x-data="{ items: [], addToast(m){ this.items.push(m); setTimeout(()=>this.items.shift(), 2500); } }" x-ref="toasts">
+    <template x-for="(t,i) in items" :key="i">
+      <div class="px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow animate-in slide-in-from-right-2 fade-in duration-300">
+        <span x-text="t"></span>
+      </div>
+    </template>
+  </div>
+
+</body>
+</html>
+

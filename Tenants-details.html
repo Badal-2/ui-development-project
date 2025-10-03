@@ -1,0 +1,2062 @@
+<!DOCTYPE html>
+<html lang="en" x-data="tenantsApp()" x-init="init()" :class="theme==='dark' ? 'dark' : ''">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin — Tenants Details</title>
+  <!-- Inter font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- TailwindCSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui'] },
+          colors: {
+            brand: {
+              50: '#eef2ff', 100: '#e0e7ff', 200: '#c7d2fe', 300: '#a5b4fc',
+              400: '#818cf8', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca',
+              800: '#3730a3', 900: '#312e81'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Alpine.js -->
+  <script>
+    function tenantsApp() {
+      return {
+        theme: 'light',
+        env: 'Prod',
+        user: { name: 'Admin User', email: 'admin@example.com', avatar: '' },
+        currentTab: 'overview',
+        mobileSidebar: false,
+        filters: {
+          range: '24h',
+          tz: 'UTC',
+          reseller: '*',
+          status: '*',
+          plan: '*',
+          region: '*',
+          channels: '*',
+          search: '',
+          density: 'comfortable'
+        },
+        tenantSort: 'messages',
+        selectedTenant: null,
+        showTenantDrawer: false,
+        showNewTenantModal: false,
+        showBulkImportModal: false,
+        showSendNoticeModal: false,
+        showIncidentModal: false,
+        showSavedViewsModal: false,
+        showPauseTenantModal: false,
+        showAdjustPlanModal: false,
+        showRotateSecretsModal: false,
+        showReprocessDLQModal: false,
+        showAssignPolicyModal: false,
+        showImpersonateModal: false,
+        showDeleteTenantModal: false,
+
+        // Additional missing modal states
+        showForceMfaModal: false,
+        showRevokeKeysModal: false,
+        showExportReportModal: false,
+        showRetentionModal: false,
+
+        // New modal states
+        showProfileModal: false,
+        showSettingsModal: false,
+        showNoMessagesModal: false,
+        showSavedModal: false,
+        showExportReportModal: false,
+        showRetentionModal: false,
+        showUsageReportModal: false,
+        showPerformanceReportModal: false,
+        showSecurityReportModal: false,
+
+        // Mock data
+        kpis: {
+          total: 642,
+          active: 589,
+          trial: 31,
+          paused: 14,
+          incidents: 6,
+          domains: '571/642',
+          channels: 630
+        },
+
+        tenants: [
+          {
+            id: 't1',
+            name: 'BlueApps',
+            slug: 'blueapps',
+            reseller: 'TechCorp',
+            status: 'Active',
+            plan: 'Pro',
+            region: 'us',
+            channels: ['wa', 'sms', 'email'],
+            messages: 124000,
+            errors: 18,
+            domains: '2/2',
+            webhooks: 'ok',
+            owner: 'john@blueapps.com',
+            created: '2023-01-15',
+            incidents: 0,
+            spend: 2412.12
+          },
+          {
+            id: 't2',
+            name: 'Sunrise Co',
+            slug: 'sunrise',
+            reseller: 'GlobalSys',
+            status: 'Paused',
+            plan: 'Basic',
+            region: 'eu',
+            channels: ['wa', 'email'],
+            messages: 98000,
+            errors: 42,
+            domains: '1/1',
+            webhooks: 'ok',
+            owner: 'sarah@sunrise.com',
+            created: '2023-02-20',
+            incidents: 1,
+            spend: 1833.50
+          },
+          {
+            id: 't3',
+            name: 'Krypton',
+            slug: 'krypton',
+            reseller: 'TechCorp',
+            status: 'Trial',
+            plan: 'Starter',
+            region: 'apac',
+            channels: ['sms'],
+            messages: 30210,
+            errors: 9,
+            domains: '0/1',
+            webhooks: 'warn',
+            owner: 'mike@krypton.com',
+            created: '2023-03-10',
+            incidents: 0,
+            spend: 612.02
+          }
+        ],
+
+        resellers: ['TechCorp', 'GlobalSys', 'DataFlow', 'CloudNet', 'WebHub'],
+        plans: ['Starter', 'Basic', 'Pro', 'Enterprise'],
+
+        init() {
+          const saved = localStorage.getItem('theme');
+          this.theme = saved || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+          window.lucide && window.lucide.createIcons();
+        },
+
+        setActive(label) { this.active = label; this.toast('Opened ' + label); },
+        setTab(tabId) { this.currentTab = tabId; this.toast('Switched to ' + tabId); },
+        toggleTheme() { this.theme = this.theme === 'dark' ? 'light' : 'dark'; localStorage.setItem('theme', this.theme); },
+
+        openTenant(tenant) {
+          this.selectedTenant = tenant;
+          this.showTenantDrawer = true;
+        },
+
+        closeTenantDrawer() {
+          this.showTenantDrawer = false;
+          this.selectedTenant = null;
+        },
+
+        openNewTenant() { this.showNewTenantModal = true; },
+        closeNewTenantModal() { this.showNewTenantModal = false; },
+
+        openBulkImport() { this.showBulkImportModal = true; },
+        closeBulkImportModal() { this.showBulkImportModal = false; },
+
+        openSendNotice() { this.showSendNoticeModal = true; },
+        closeSendNoticeModal() { this.showSendNoticeModal = false; },
+
+        openIncident() { this.showIncidentModal = true; },
+        closeIncidentModal() { this.showIncidentModal = false; },
+
+        openSavedViews() { this.showSavedViewsModal = true; },
+        closeSavedViewsModal() { this.showSavedViewsModal = false; },
+
+        pauseTenant(tenant) {
+          this.selectedTenant = tenant;
+          this.showPauseTenantModal = true;
+        },
+
+        closePauseTenantModal() { this.showPauseTenantModal = false; },
+
+        adjustPlan(tenant) {
+          this.selectedTenant = tenant;
+          this.showAdjustPlanModal = true;
+        },
+
+        closeAdjustPlanModal() { this.showAdjustPlanModal = false; },
+
+        rotateSecrets(tenant) {
+          this.selectedTenant = tenant;
+          this.showRotateSecretsModal = true;
+        },
+
+        closeRotateSecretsModal() { this.showRotateSecretsModal = false; },
+
+        reprocessDLQ(tenant) {
+          this.selectedTenant = tenant;
+          this.showReprocessDLQModal = true;
+        },
+
+        closeReprocessDLQModal() { this.showReprocessDLQModal = false; },
+
+        assignPolicy(tenant) {
+          this.selectedTenant = tenant;
+          this.showAssignPolicyModal = true;
+        },
+
+        closeAssignPolicyModal() { this.showAssignPolicyModal = false; },
+
+        impersonateTenant(tenant) {
+          this.selectedTenant = tenant;
+          this.showImpersonateModal = true;
+        },
+
+        closeImpersonateModal() { this.showImpersonateModal = false; },
+
+        deleteTenant(tenant) {
+          this.selectedTenant = tenant;
+          this.showDeleteTenantModal = true;
+        },
+
+        closeDeleteTenantModal() { this.showDeleteTenantModal = false; },
+
+        // Additional modal functions
+        openForceMfaModal() { this.showForceMfaModal = true; },
+        closeForceMfaModal() { this.showForceMfaModal = false; },
+
+        openRevokeKeysModal() { this.showRevokeKeysModal = true; },
+        closeRevokeKeysModal() { this.showRevokeKeysModal = false; },
+
+        openExportReportModal() { this.showExportReportModal = true; },
+        closeExportReportModal() { this.showExportReportModal = false; },
+
+        openRetentionModal() { this.showRetentionModal = true; },
+        closeRetentionModal() { this.showRetentionModal = false; },
+
+        // New modal functions
+        openProfileModal() { this.showProfileModal = true; },
+        closeProfileModal() { this.showProfileModal = false; },
+
+        openSettingsModal() { this.showSettingsModal = true; },
+        closeSettingsModal() { this.showSettingsModal = false; },
+
+        openNoMessagesModal() { this.showNoMessagesModal = true; },
+        closeNoMessagesModal() { this.showNoMessagesModal = false; },
+
+        openSavedModal() { this.showSavedModal = true; },
+        closeSavedModal() { this.showSavedModal = false; },
+
+        openExportReportModal() { this.showExportReportModal = true; },
+        closeExportReportModal() { this.showExportReportModal = false; },
+
+        openRetentionModal() { this.showRetentionModal = true; },
+        closeRetentionModal() { this.showRetentionModal = false; },
+
+        openUsageReportModal() { this.showUsageReportModal = true; },
+        closeUsageReportModal() { this.showUsageReportModal = false; },
+
+        openPerformanceReportModal() { this.showPerformanceReportModal = true; },
+        closePerformanceReportModal() { this.showPerformanceReportModal = false; },
+
+        openSecurityReportModal() { this.showSecurityReportModal = true; },
+        closeSecurityReportModal() { this.showSecurityReportModal = false; },
+
+        sortedTenants() {
+          const key = this.tenantSort;
+          return [...this.tenants].sort((a, b) => (b[key] || 0) - (a[key] || 0));
+        },
+
+        statusPill(status) {
+          return status === 'Active' ? 'bg-emerald-100 text-emerald-700' :
+                 status === 'Paused' ? 'bg-amber-100 text-amber-700' :
+                 'bg-slate-100 text-slate-700';
+        },
+
+        channelBadges(channels) {
+          return channels.map(ch =>
+            ch === 'wa' ? 'bg-green-100 text-green-700' :
+            ch === 'sms' ? 'bg-blue-100 text-blue-700' :
+            ch === 'email' ? 'bg-purple-100 text-purple-700' :
+            'bg-gray-100 text-gray-700'
+          );
+        },
+
+        formatNumber(n) { return Intl.NumberFormat().format(n); },
+
+        toast(msg) {
+          const toastEl = document.querySelector('[x-ref="toasts"]');
+          if (toastEl && toastEl.__x) {
+            toastEl.__x.$data.addToast(msg);
+          } else {
+            const toast = document.createElement('div');
+            toast.className = 'fixed bottom-4 right-4 px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow z-50';
+            toast.textContent = msg;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+          }
+        },
+
+        // Header functions
+        openNotifications() {
+          this.openNoMessagesModal();
+        },
+
+        openHelp() {
+          this.toast('Opening help & documentation...');
+          setTimeout(() => {
+            window.open('/help', '_blank');
+          }, 500);
+        },
+
+        openProfile() {
+          this.openProfileModal();
+        },
+
+        openSettings() {
+          this.openSettingsModal();
+        },
+
+        signOut() {
+          this.toast('Signing out...');
+          setTimeout(() => {
+            window.location.href = '/login';
+          }, 1000);
+        },
+
+        refreshTenants() {
+          this.toast('Refreshing tenant data...');
+          setTimeout(() => {
+            this.toast('Tenant data refreshed successfully');
+            // In a real app, this would reload data from the server
+          }, 1000);
+        },
+
+        exportTenants() {
+          this.toast('Preparing export...');
+          setTimeout(() => {
+            this.toast('Export completed - download starting...');
+            // Generate CSV data
+            const headers = ['Name', 'Slug', 'Reseller', 'Status', 'Plan', 'Region', 'Messages', 'Errors'];
+            const csvData = [
+              headers.join(','),
+              ...this.tenants.map(t => [
+                t.name,
+                t.slug,
+                t.reseller,
+                t.status,
+                t.plan,
+                t.region,
+                t.messages,
+                t.errors
+              ].join(','))
+            ].join('\\n');
+
+            // Create and download file
+            const blob = new Blob([csvData], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'tenants-export.csv';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+          }, 1500);
+        },
+
+        // Global keyboard handlers
+        handleKeydown(event) {
+          if (event.key === 'Escape') {
+            // Close any open modals/drawers
+            if (this.showTenantDrawer) this.closeTenantDrawer();
+            if (this.showNewTenantModal) this.closeNewTenantModal();
+            if (this.showBulkImportModal) this.closeBulkImportModal();
+            if (this.showSendNoticeModal) this.closeSendNoticeModal();
+            if (this.showIncidentModal) this.closeIncidentModal();
+            if (this.showSavedViewsModal) this.closeSavedViewsModal();
+            if (this.showPauseTenantModal) this.closePauseTenantModal();
+            if (this.showAdjustPlanModal) this.closeAdjustPlanModal();
+            if (this.showRotateSecretsModal) this.closeRotateSecretsModal();
+            if (this.showReprocessDLQModal) this.closeReprocessDLQModal();
+            if (this.showAssignPolicyModal) this.closeAssignPolicyModal();
+            if (this.showImpersonateModal) this.closeImpersonateModal();
+            if (this.showDeleteTenantModal) this.closeDeleteTenantModal();
+            if (this.showForceMfaModal) this.closeForceMfaModal();
+            if (this.showRevokeKeysModal) this.closeRevokeKeysModal();
+            if (this.showExportReportModal) this.closeExportReportModal();
+            if (this.showRetentionModal) this.closeRetentionModal();
+            if (this.showProfileModal) this.closeProfileModal();
+            if (this.showSettingsModal) this.closeSettingsModal();
+            if (this.showNoMessagesModal) this.closeNoMessagesModal();
+            if (this.showSavedModal) this.closeSavedModal();
+            if (this.showExportReportModal) this.closeExportReportModal();
+            if (this.showRetentionModal) this.closeRetentionModal();
+            if (this.showUsageReportModal) this.closeUsageReportModal();
+            if (this.showPerformanceReportModal) this.closePerformanceReportModal();
+            if (this.showSecurityReportModal) this.closeSecurityReportModal();
+          }
+        }
+      },
+
+      sidebar: [
+        {label:'Dashboard', href: 'index.html'},
+        {label:'Tenants', href: 'tenants-all-clients.html'},
+        {label:'Resellers', href: 'reseller-details.html'},
+        {label:'Plans & Packages',href: 'plans-packages.html'},
+        {label:'Global Channels Registry'},
+        {label:'Global Catalog ', href: 'global-catalog.html'},
+        {label:'Templates & Catalog'},
+        {label:'Compliance & Policies'},
+        {label:'Security & Platform Keys'},
+        {label:'Domains & Routing'},
+        {label:'Deliverability'},
+        {label:'Message Trace & DLQ'},
+        {label:'Webhooks'},
+        {label:'System Health & Queues'},
+        {label:'Reports & Analytics'},
+        {label:'Audit Log'},
+        {label:'Admin Users & Roles'},
+        {label:'Access Control & SSO'},
+        {label:'Settings'}
+      ],
+      active: 'Tenants',
+
+      setActive(label){ this.active = label; this.toast('Opened '+label); }
+    }
+  </script>
+  <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <!-- Lucide icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    html, body { height: 100%; overflow-x: hidden; }
+    [x-cloak] { display: none !important; }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-thumb { background: #c7d2fe; border-radius: 9999px; }
+    .dark ::-webkit-scrollbar-thumb { background: #4f46e5; }
+    .main-content { overflow-x: hidden; }
+    .tenant-drawer { width: 600px; }
+    @media (max-width: 768px) { .tenant-drawer { width: 100vw; } }
+
+    /* Hide scrollbars for tab navigation */
+    .scrollbar-hide {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .scrollbar-hide::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Custom scrollbar for main content */
+    .main-content::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    .main-content::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    .main-content::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    .dark .main-content::-webkit-scrollbar-thumb {
+      background: #475569;
+    }
+    .dark .main-content::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+    }
+
+    /* Tab hover effects */
+    .tab-button {
+      transition: all 0.2s ease-in-out;
+    }
+    .tab-button:hover {
+      background-color: rgb(248 250 252 / 0.8);
+    }
+    .dark .tab-button:hover {
+      background-color: rgb(51 65 85 / 0.5);
+    }
+
+    /* Active tab styling */
+    .tab-active {
+      background-color: rgb(239 246 255 / 0.8);
+      border-color: rgb(59 130 246);
+      color: rgb(59 130 246);
+    }
+    .dark .tab-active {
+      background-color: rgb(30 58 138 / 0.2);
+      border-color: rgb(96 165 250);
+      color: rgb(96 165 250);
+    }
+  </style>
+</head>
+<body class="bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased" @keydown="handleKeydown($event)">
+  <!-- Sidebar -->
+  <aside class="hidden lg:flex fixed left-0 top-0 bottom-0 w-72 flex-col border-r border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 backdrop-blur z-50">
+    <div class="h-16 flex items-center gap-3 px-5 border-b border-slate-200 dark:border-slate-800">
+      <div class="w-8 h-8 rounded bg-brand-600 text-white grid place-content-center font-bold">A</div>
+      <div>
+        <div class="text-sm font-semibold">Admin</div>
+        <div class="text-xs text-slate-500">Environment: <span class="font-medium" x-text="env"></span></div>
+      </div>
+    </div>
+    <nav class="flex-1 overflow-y-auto py-3">
+      <ul class="text-sm space-y-1 px-3">
+        <template x-for="item in sidebar" :key="item.label">
+          <li>
+            <a :href="item.href || '#'"
+               @click="item.href ? null : setActive(item.label)"
+               :class="active===item.label ? 'bg-brand-50 dark:bg-slate-800 text-brand-700 dark:text-white' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'"
+               class="flex items-center gap-3 px-3 py-2 rounded transition">
+              <span x-text="item.label"></span>
+            </a>
+          </li>
+        </template>
+      </ul>
+    </nav>
+    <div class="p-3 border-t border-slate-200 dark:border-slate-800">
+      <button @click="toggleTheme()" class="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">
+        <i data-lucide="moon" class="w-4 h-4" x-show="$data.theme==='light'"></i>
+        <i data-lucide="sun" class="w-4 h-4" x-show="$data.theme==='dark'"></i>
+        <span>Toggle Theme</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="lg:pl-72 flex flex-col min-w-0 h-screen">
+    <!-- Topbar -->
+    <header class="h-16 flex items-center gap-3 px-4 border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 backdrop-blur sticky top-0 z-40">
+      <button class="lg:hidden inline-flex items-center justify-center p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="mobileSidebar=true"><i data-lucide="menu" class="w-5 h-5"></i></button>
+      <div class="hidden lg:flex items-center gap-2 text-slate-500">
+        <i data-lucide="home" class="w-4 h-4"></i>
+        <span class="text-xs">Home</span>
+        <span class="text-xs">›</span>
+        <span class="text-xs">Admin</span>
+        <span class="text-xs">›</span>
+        <a href="tenants-all-clients.html" class="text-xs hover:text-slate-700 dark:hover:text-slate-300">Tenants</a>
+        <span class="text-xs">›</span>
+        <span class="text-xs font-medium">Details</span>
+      </div>
+      <div class="flex-1 min-w-0 flex items-center justify-center">
+        <div class="w-full max-w-2xl relative">
+          <input x-model.debounce.300ms="filters.search" @keydown.slash.window.prevent="$el.focus()" type="text" placeholder="Search tenants (press /)" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded pl-9 pr-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button class="relative p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="openNotifications()" x-tooltip="Notifications">
+          <i data-lucide="bell" class="w-5 h-5"></i>
+          <span class="absolute -top-0.5 -right-0.5 w-2 h-2 bg-red-500 rounded-full" x-show="kpis.incidents>0" aria-live="polite"></span>
+        </button>
+        <button class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="openHelp()"><i data-lucide="help-circle" class="w-5 h-5"></i></button>
+        <div class="relative" x-data="{open:false}" @keydown.escape.window="open=false">
+          <button @click="open=!open" class="inline-flex items-center gap-2 px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
+            <img :src="user.avatar || 'https://i.pravatar.cc/28'" alt="avatar" class="w-7 h-7 rounded-full object-cover" />
+            <i data-lucide="chevron-down" class="w-4 h-4"></i>
+          </button>
+          <div x-show="open" x-transition @click.outside="open=false" class="absolute right-0 mt-2 w-52 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded shadow-lg overflow-hidden z-50">
+            <button @click="open=false; openProfile()" class="w-full text-left flex items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="user" class="w-4 h-4"></i> Profile</button>
+            <button @click="open=false; openSettings()" class="w-full text-left flex items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="settings" class="w-4 h-4"></i> Settings</button>
+            <button @click="signOut()" class="w-full text-left flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40"><i data-lucide="log-out" class="w-4 h-4"></i> Sign out</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Scroll container -->
+    <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden main-content">
+      <!-- Header with KPIs -->
+      <div class="sticky top-0 z-30 bg-white/95 dark:bg-slate-950/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+        <div class="px-4 py-3">
+          <div class="flex items-center justify-between mb-4">
+            <h1 class="text-xl font-semibold">Tenants (All Clients)</h1>
+            <div class="flex items-center gap-2">
+              <button @click="openNewTenant()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-brand-600 text-white"><i data-lucide="users" class="w-4 h-4"></i> New Tenant</button>
+              <button @click="openBulkImport()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"><i data-lucide="upload" class="w-4 h-4"></i> Bulk Import</button>
+              <button @click="openSendNotice()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-emerald-600 text-white"><i data-lucide="megaphone" class="w-4 h-4"></i> Send Notice</button>
+              <button @click="openIncident()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-red-600 text-white"><i data-lucide="siren" class="w-4 h-4"></i> Open Incident</button>
+              <button @click="openSavedModal()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="bookmark" class="w-4 h-4"></i> Saved Views</button>
+            </div>
+          </div>
+
+          <!-- KPI Chips -->
+          <div class="flex flex-wrap gap-3">
+            <div class="px-3 py-1 bg-slate-100 dark:bg-slate-800 rounded text-sm">
+              <span class="font-medium">Total:</span> <span x-text="formatNumber(kpis.total)"></span>
+            </div>
+            <div class="px-3 py-1 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 rounded text-sm">
+              <span class="font-medium">Active:</span> <span x-text="formatNumber(kpis.active)"></span>
+            </div>
+            <div class="px-3 py-1 bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 rounded text-sm">
+              <span class="font-medium">Trial:</span> <span x-text="formatNumber(kpis.trial)"></span>
+            </div>
+            <div class="px-3 py-1 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded text-sm">
+              <span class="font-medium">Paused:</span> <span x-text="formatNumber(kpis.paused)"></span>
+            </div>
+            <div class="px-3 py-1 bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 rounded text-sm">
+              <span class="font-medium">Incidents:</span> <span x-text="kpis.incidents"></span>
+            </div>
+            <div class="px-3 py-1 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded text-sm">
+              <span class="font-medium">Domains:</span> <span x-text="kpis.domains"></span>
+            </div>
+            <div class="px-3 py-1 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded text-sm">
+              <span class="font-medium">Channels:</span> <span x-text="kpis.channels"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Filter Bar -->
+        <div class="px-4 pb-3 flex flex-wrap gap-2">
+          <select x-model="filters.range" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+            <option>24h</option><option>7d</option><option>30d</option><option>90d</option><option>ytd</option>
+          </select>
+          <select x-model="filters.reseller" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+            <option value="*">All Resellers</option>
+            <template x-for="r in resellers" :key="r">
+              <option x-text="r"></option>
+            </template>
+          </select>
+          <select x-model="filters.status" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+            <option value="*">Any Status</option><option>Active</option><option>Paused</option><option>Trial</option><option>Suspended</option>
+          </select>
+          <select x-model="filters.plan" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+            <option value="*">All Plans</option>
+            <template x-for="p in plans" :key="p">
+              <option x-text="p"></option>
+            </template>
+          </select>
+          <select x-model="filters.region" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+            <option value="*">All Regions</option><option>us</option><option>eu</option><option>apac</option>
+          </select>
+          <button class="px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800" @click="refreshTenants()">Refresh</button>
+          <button class="px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900" @click="exportTenants()">Export</button>
+        </div>
+      </div>
+
+      <!-- Content -->
+      <main class="p-4 space-y-6">
+        <!-- Tabs -->
+        <div class="border-b border-slate-200 dark:border-slate-800">
+          <div class="relative">
+            <nav class="-mb-px flex overflow-x-auto scrollbar-hide" style="scrollbar-width: none; -ms-overflow-style: none;">
+              <div class="flex space-x-1 min-w-max">
+                <button @click="setTab('overview')" :class="currentTab==='overview' ? 'tab-active' : 'tab-button'" class="whitespace-nowrap py-3 px-4 border-b-2 font-medium text-sm flex-shrink-0">Overview</button>
+                <button @click="setTab('catalog')" :class="currentTab==='catalog' ? 'tab-active' : 'tab-button'" class="whitespace-nowrap py-3 px-4 border-b-2 font-medium text-sm flex-shrink-0">Catalog (All Tenants)</button>
+                <button @click="setTab('onboarding')" :class="currentTab==='onboarding' ? 'tab-active' : 'tab-button'" class="whitespace-nowrap py-3 px-4 border-b-2 font-medium text-sm flex-shrink-0">Onboarding & Tasks</button>
+                <button @click="setTab('usage')" :class="currentTab==='usage' ? 'tab-active' : 'tab-button'" class="whitespace-nowrap py-3 px-4 border-b-2 font-medium text-sm flex-shrink-0">Usage & Quotas</button>
+                <button @click="setTab('health')" :class="currentTab==='health' ? 'tab-active' : 'tab-button'" class="whitespace-nowrap py-3 px-4 border-b-2 font-medium text-sm flex-shrink-0">Health & Incidents</button>
+                <button @click="setTab('deliverability')" :class="currentTab==='deliverability' ? 'tab-active' : 'tab-button'" class="whitespace-nowrap py-3 px-4 border-b-2 font-medium text-sm flex-shrink-0">Deliverability</button>
+                <button @click="setTab('security')" :class="currentTab==='security' ? 'tab-active' : 'tab-button'" class="whitespace-nowrap py-3 px-4 border-b-2 font-medium text-sm flex-shrink-0">Security Posture</button>
+                <button @click="setTab('compliance')" :class="currentTab==='compliance' ? 'tab-active' : 'tab-button'" class="whitespace-nowrap py-3 px-4 border-b-2 font-medium text-sm flex-shrink-0">Compliance & Policies</button>
+                <button @click="setTab('sla')" :class="currentTab==='sla' ? 'tab-active' : 'tab-button'" class="whitespace-nowrap py-3 px-4 border-b-2 font-medium text-sm flex-shrink-0">SLA & Contacts</button>
+                <button @click="setTab('notifications')" :class="currentTab==='notifications' ? 'tab-active' : 'tab-button'" class="whitespace-nowrap py-3 px-4 border-b-2 font-medium text-sm flex-shrink-0">Notifications</button>
+                <button @click="setTab('reports')" :class="currentTab==='reports' ? 'tab-active' : 'tab-button'" class="whitespace-nowrap py-3 px-4 border-b-2 font-medium text-sm flex-shrink-0">Reports</button>
+                <button @click="setTab('logs')" :class="currentTab==='logs' ? 'tab-active' : 'tab-button'" class="whitespace-nowrap py-3 px-4 border-b-2 font-medium text-sm flex-shrink-0">Logs</button>
+                <button @click="setTab('audit')" :class="currentTab==='audit' ? 'tab-active' : 'tab-button'" class="whitespace-nowrap py-3 px-4 border-b-2 font-medium text-sm flex-shrink-0">Audit</button>
+                <button @click="setTab('settings')" :class="currentTab==='settings' ? 'tab-active' : 'tab-button'" class="whitespace-nowrap py-3 px-4 border-b-2 font-medium text-sm flex-shrink-0">Settings</button>
+              </div>
+            </nav>
+            <!-- Scroll indicators -->
+            <div class="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-white dark:from-slate-950 to-transparent pointer-events-none opacity-0 lg:opacity-100" x-show="true"></div>
+            <div class="absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-white dark:from-slate-950 to-transparent pointer-events-none opacity-0 lg:opacity-100" x-show="true"></div>
+          </div>
+        </div>
+
+        <!-- Tab Content -->
+        <div x-show="currentTab==='overview'" x-transition>
+          <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+              <div class="flex items-center gap-2 mb-2"><i data-lucide="users" class="w-4 h-4"></i><h3 class="font-medium">Tenant Posture</h3></div>
+              <div class="space-y-2 text-sm">
+                <div class="flex justify-between"><span>Active:</span><span class="font-medium text-emerald-600" x-text="kpis.active"></span></div>
+                <div class="flex justify-between"><span>Trial:</span><span class="font-medium text-amber-600" x-text="kpis.trial"></span></div>
+                <div class="flex justify-between"><span>Paused:</span><span class="font-medium text-slate-600" x-text="kpis.paused"></span></div>
+              </div>
+            </div>
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+              <div class="flex items-center gap-2 mb-2"><i data-lucide="network" class="w-4 h-4"></i><h3 class="font-medium">Channels Connected</h3></div>
+              <div class="space-y-2 text-sm">
+                <div class="flex justify-between"><span>WhatsApp:</span><span class="font-medium text-green-600">85%</span></div>
+                <div class="flex justify-between"><span>SMS:</span><span class="font-medium text-blue-600">92%</span></div>
+                <div class="flex justify-between"><span>Email:</span><span class="font-medium text-purple-600">78%</span></div>
+              </div>
+            </div>
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+              <div class="flex items-center gap-2 mb-2"><i data-lucide="globe" class="w-4 h-4"></i><h3 class="font-medium">Domains & Webhooks</h3></div>
+              <div class="space-y-2 text-sm">
+                <div class="flex justify-between"><span>Domains Verified:</span><span class="font-medium text-blue-600" x-text="kpis.domains"></span></div>
+                <div class="flex justify-between"><span>Webhooks OK:</span><span class="font-medium text-emerald-600">94%</span></div>
+              </div>
+            </div>
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+              <div class="flex items-center gap-2 mb-2"><i data-lucide="trending-up" class="w-4 h-4"></i><h3 class="font-medium">Deliverability</h3></div>
+              <div class="space-y-2 text-sm">
+                <div class="flex justify-between"><span>WA Templates:</span><span class="font-medium text-green-600">Approved</span></div>
+                <div class="flex justify-between"><span>Email Bounce:</span><span class="font-medium text-amber-600">2.1%</span></div>
+              </div>
+            </div>
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+              <div class="flex items-center gap-2 mb-2"><i data-lucide="clipboard-list" class="w-4 h-4"></i><h3 class="font-medium">Onboarding Completion</h3></div>
+              <div class="space-y-2 text-sm">
+                <div class="flex justify-between"><span>Connected:</span><span class="font-medium text-emerald-600">89%</span></div>
+                <div class="flex justify-between"><span>Domains:</span><span class="font-medium text-blue-600">89%</span></div>
+                <div class="flex justify-between"><span>Live Bots:</span><span class="font-medium text-purple-600">76%</span></div>
+              </div>
+            </div>
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+              <div class="flex items-center gap-2 mb-2"><i data-lucide="alert-triangle" class="w-4 h-4"></i><h3 class="font-medium">Incidents & DLQ</h3></div>
+              <div class="space-y-2 text-sm">
+                <div class="flex justify-between"><span>Open Incidents:</span><span class="font-medium text-red-600" x-text="kpis.incidents"></span></div>
+                <div class="flex justify-between"><span>DLQ Items:</span><span class="font-medium text-amber-600">24</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Catalog Tab -->
+        <div x-show="currentTab==='catalog'" x-transition>
+          <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+            <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <h3 class="font-medium">All Tenants</h3>
+              <div class="flex items-center gap-2 text-xs">
+                <button @click="tenantSort='messages'" :class="tenantSort==='messages' ? 'underline' : ''">Messages</button>
+                <button @click="tenantSort='errors'" :class="tenantSort==='errors' ? 'underline' : ''">Errors</button>
+                <button @click="tenantSort='spend'" :class="tenantSort==='spend' ? 'underline' : ''">Spend</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead class="text-left text-slate-500 bg-slate-50 dark:bg-slate-800">
+                  <tr>
+                    <th class="py-3 px-4">Tenant</th>
+                    <th class="py-3 px-4">Slug</th>
+                    <th class="py-3 px-4">Reseller</th>
+                    <th class="py-3 px-4">Status</th>
+                    <th class="py-3 px-4">Plan</th>
+                    <th class="py-3 px-4">Region</th>
+                    <th class="py-3 px-4">Channels</th>
+                    <th class="py-3 px-4">Messages</th>
+                    <th class="py-3 px-4">Errors</th>
+                    <th class="py-3 px-4">Domains</th>
+                    <th class="py-3 px-4">Webhooks</th>
+                    <th class="py-3 px-4">Owner</th>
+                    <th class="py-3 px-4">Created</th>
+                    <th class="py-3 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <template x-for="tenant in sortedTenants()" :key="tenant.id">
+                    <tr class="border-t border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                      <td class="py-3 px-4 font-medium" x-text="tenant.name"></td>
+                      <td class="py-3 px-4 text-slate-500" x-text="tenant.slug"></td>
+                      <td class="py-3 px-4" x-text="tenant.reseller"></td>
+                      <td class="py-3 px-4">
+                        <span class="text-xs px-2 py-1 rounded" :class="statusPill(tenant.status)" x-text="tenant.status"></span>
+                      </td>
+                      <td class="py-3 px-4" x-text="tenant.plan"></td>
+                      <td class="py-3 px-4" x-text="tenant.region"></td>
+                      <td class="py-3 px-4">
+                        <div class="flex gap-1">
+                          <template x-for="channel in tenant.channels" :key="channel">
+                            <span class="text-xs px-1.5 py-0.5 rounded text-white"
+                                  :class="channel==='wa' ? 'bg-green-500' : channel==='sms' ? 'bg-blue-500' : 'bg-purple-500'">
+                              <span x-text="channel.toUpperCase()"></span>
+                            </span>
+                          </template>
+                        </div>
+                      </td>
+                      <td class="py-3 px-4" x-text="formatNumber(tenant.messages)"></td>
+                      <td class="py-3 px-4" x-text="tenant.errors"></td>
+                      <td class="py-3 px-4" x-text="tenant.domains"></td>
+                      <td class="py-3 px-4">
+                        <span class="text-xs px-2 py-1 rounded" :class="tenant.webhooks==='ok' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'" x-text="tenant.webhooks"></span>
+                      </td>
+                      <td class="py-3 px-4 text-slate-500" x-text="tenant.owner"></td>
+                      <td class="py-3 px-4 text-slate-500" x-text="tenant.created"></td>
+                      <td class="py-3 px-4">
+                        <div class="flex items-center gap-2 justify-end">
+                          <button @click="openTenant(tenant)" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Open</button>
+                          <button @click="pauseTenant(tenant)" class="text-xs px-2 py-1 rounded bg-amber-600 text-white">Pause</button>
+                          <button @click="impersonateTenant(tenant)" class="text-xs px-2 py-1 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">Impersonate</button>
+                        </div>
+                      </td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Onboarding & Tasks Tab -->
+        <div x-show="currentTab==='onboarding'" x-transition>
+          <div class="space-y-6">
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+              <h3 class="font-medium mb-4">Onboarding Pipeline</h3>
+              <div class="space-y-4">
+                <div class="flex items-center gap-4">
+                  <div class="w-8 h-8 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm font-medium">1</div>
+                  <span>Invited</span>
+                  <div class="flex-1 h-2 bg-emerald-200 rounded"><div class="h-full bg-emerald-600 rounded" style="width: 85%"></div></div>
+                  <span class="text-sm text-slate-500">85%</span>
+                </div>
+                <div class="flex items-center gap-4">
+                  <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-sm font-medium">2</div>
+                  <span>Connected Channels</span>
+                  <div class="flex-1 h-2 bg-blue-200 rounded"><div class="h-full bg-blue-600 rounded" style="width: 78%"></div></div>
+                  <span class="text-sm text-slate-500">78%</span>
+                </div>
+                <div class="flex items-center gap-4">
+                  <div class="w-8 h-8 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center text-sm font-medium">3</div>
+                  <span>Verified Domain</span>
+                  <div class="flex-1 h-2 bg-amber-200 rounded"><div class="h-full bg-amber-600 rounded" style="width: 89%"></div></div>
+                  <span class="text-sm text-slate-500">89%</span>
+                </div>
+                <div class="flex items-center gap-4">
+                  <div class="w-8 h-8 rounded-full bg-purple-100 text-purple-700 flex items-center justify-center text-sm font-medium">4</div>
+                  <span>First Bot Live</span>
+                  <div class="flex-1 h-2 bg-purple-200 rounded"><div class="h-full bg-purple-600 rounded" style="width: 76%"></div></div>
+                  <span class="text-sm text-slate-500">76%</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+              <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                <h3 class="font-medium">Pending Tasks</h3>
+              </div>
+              <div class="p-4">
+                <table class="w-full text-sm">
+                  <thead class="text-left text-slate-500">
+                    <tr>
+                      <th class="py-2 px-4">Tenant</th>
+                      <th class="py-2 px-4">Step</th>
+                      <th class="py-2 px-4">Status</th>
+                      <th class="py-2 px-4">Owner</th>
+                      <th class="py-2 px-4">Due</th>
+                      <th class="py-2 px-4">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <template x-for="task in [
+                      {tenant: 'BlueApps', step: 'Verify Domain', status: 'Pending', owner: 'john@blueapps.com', due: '2023-12-15'},
+                      {tenant: 'Sunrise Co', step: 'Connect WhatsApp', status: 'Overdue', owner: 'sarah@sunrise.com', due: '2023-12-10'},
+                      {tenant: 'Krypton', step: 'First Bot Publish', status: 'In Progress', owner: 'mike@krypton.com', due: '2023-12-20'}
+                    ]" :key="task.tenant">
+                      <tr class="border-t border-slate-100 dark:border-slate-800">
+                        <td class="py-2 px-4" x-text="task.tenant"></td>
+                        <td class="py-2 px-4" x-text="task.step"></td>
+                        <td class="py-2 px-4">
+                          <span class="text-xs px-2 py-1 rounded" :class="task.status==='Pending' ? 'bg-amber-100 text-amber-700' : task.status==='Overdue' ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700'" x-text="task.status"></span>
+                        </td>
+                        <td class="py-2 px-4" x-text="task.owner"></td>
+                        <td class="py-2 px-4" x-text="task.due"></td>
+                        <td class="py-2 px-4">
+                          <button @click="toast('Task assigned to current user')" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Assign</button>
+                        </td>
+                      </tr>
+                    </template>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Usage & Quotas Tab -->
+        <div x-show="currentTab==='usage'" x-transition>
+          <div class="grid gap-6 md:grid-cols-2">
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+              <h3 class="font-medium mb-4">Usage by Channel (30d)</h3>
+              <div class="space-y-3">
+                <div class="flex justify-between items-center"><span>WhatsApp</span><span class="font-medium">124,000</span></div>
+                <div class="flex justify-between items-center"><span>SMS</span><span class="font-medium">98,000</span></div>
+                <div class="flex justify-between items-center"><span>Email</span><span class="font-medium">85,000</span></div>
+                <div class="flex justify-between items-center"><span>Voice</span><span class="font-medium">12,000</span></div>
+              </div>
+            </div>
+
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+              <h3 class="font-medium mb-4">Top Tenants</h3>
+              <div class="space-y-2">
+                <template x-for="tenant in tenants.slice(0,5)" :key="tenant.id">
+                  <div class="flex justify-between">
+                    <span x-text="tenant.name"></span>
+                    <span class="font-medium" x-text="formatNumber(tenant.messages)"></span>
+                  </div>
+                </template>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Health & Incidents Tab -->
+        <div x-show="currentTab==='health'" x-transition>
+          <div class="space-y-6">
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+              <h3 class="font-medium mb-4">System Status</h3>
+              <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div class="text-center">
+                  <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto mb-2"><i data-lucide="check-circle" class="w-6 h-6"></i></div>
+                  <div class="text-sm">WhatsApp</div>
+                </div>
+                <div class="text-center">
+                  <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto mb-2"><i data-lucide="check-circle" class="w-6 h-6"></i></div>
+                  <div class="text-sm">SMS</div>
+                </div>
+                <div class="text-center">
+                  <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center mx-auto mb-2"><i data-lucide="alert-circle" class="w-6 h-6"></i></div>
+                  <div class="text-sm">Webhooks</div>
+                </div>
+                <div class="text-center">
+                  <div class="w-12 h-12 rounded-full bg-red-100 text-red-700 flex items-center justify-center mx-auto mb-2"><i data-lucide="x-circle" class="w-6 h-6"></i></div>
+                  <div class="text-sm">DLQ</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+              <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex justify-between">
+                <h3 class="font-medium">Open Incidents</h3>
+                <button @click="openIncident()" class="px-3 py-1 text-sm rounded bg-red-600 text-white">Open Incident</button>
+              </div>
+              <div class="p-4">
+                <div class="space-y-3">
+                  <div class="flex items-center justify-between p-3 rounded border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/20">
+                    <div>
+                      <div class="font-medium">WhatsApp Template Rejection</div>
+                      <div class="text-sm text-slate-500">BlueApps - High Priority</div>
+                    </div>
+                    <button @click="toast('Incident resolved successfully')" class="px-3 py-1 text-sm rounded bg-red-600 text-white">Resolve</button>
+                  </div>
+                  <div class="flex items-center justify-between p-3 rounded border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/20">
+                    <div>
+                      <div class="font-medium">Webhook Timeout</div>
+                      <div class="text-sm text-slate-500">Sunrise Co - Medium Priority</div>
+                    </div>
+                    <button @click="toast('Incident acknowledged')" class="px-3 py-1 text-sm rounded bg-amber-600 text-white">Acknowledge</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Deliverability Tab -->
+        <div x-show="currentTab==='deliverability'" x-transition>
+          <div class="space-y-6">
+            <div class="grid gap-6 md:grid-cols-2">
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <h3 class="font-medium mb-4">WhatsApp Template Status</h3>
+                <div class="space-y-3">
+                  <div class="flex justify-between"><span>Approved:</span><span class="font-medium text-emerald-600">85%</span></div>
+                  <div class="flex justify-between"><span>Rejected:</span><span class="font-medium text-red-600">12%</span></div>
+                  <div class="flex justify-between"><span>Pending:</span><span class="font-medium text-amber-600">3%</span></div>
+                </div>
+              </div>
+
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <h3 class="font-medium mb-4">Recent Rejections</h3>
+                <div class="space-y-2 text-sm">
+                  <div class="flex justify-between">
+                    <span>Policy Violation</span>
+                    <span class="text-red-600">BlueApps</span>
+                  </div>
+                  <div class="flex justify-between">
+                    <span>Format Error</span>
+                    <span class="text-red-600">Sunrise Co</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Security Tab -->
+        <div x-show="currentTab==='security'" x-transition>
+          <div class="space-y-6">
+            <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <h3 class="font-medium mb-4">Security Overview</h3>
+                <div class="space-y-3">
+                  <div class="flex justify-between items-center">
+                    <span class="text-sm">API Keys Active:</span>
+                    <span class="font-medium text-emerald-600">24</span>
+                  </div>
+                  <div class="flex justify-between items-center">
+                    <span class="text-sm">Secrets Rotated:</span>
+                    <span class="font-medium text-blue-600">18</span>
+                  </div>
+                  <div class="flex justify-between items-center">
+                    <span class="text-sm">MFA Enabled:</span>
+                    <span class="font-medium text-amber-600">67%</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <h3 class="font-medium mb-4">Recent Security Events</h3>
+                <div class="space-y-2 text-sm">
+                  <div class="flex justify-between">
+                    <span>Secret rotation</span>
+                    <span class="text-slate-500">2h ago</span>
+                  </div>
+                  <div class="flex justify-between">
+                    <span>API key created</span>
+                    <span class="text-slate-500">4h ago</span>
+                  </div>
+                  <div class="flex justify-between">
+                    <span>Failed login attempt</span>
+                    <span class="text-slate-500">6h ago</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <h3 class="font-medium mb-4">Security Actions</h3>
+                <div class="space-y-2">
+                  <button @click="rotateSecrets(null)" class="w-full text-left px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
+                    <i data-lucide="key" class="w-4 h-4 inline mr-2"></i> Rotate All Secrets
+                  </button>
+                  <button @click="openForceMfaModal()" class="w-full text-left px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
+                    <i data-lucide="shield" class="w-4 h-4 inline mr-2"></i> Force MFA Reset
+                  </button>
+                  <button @click="openRevokeKeysModal()" class="w-full text-left px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
+                    <i data-lucide="lock" class="w-4 h-4 inline mr-2"></i> Revoke API Keys
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Compliance Tab -->
+        <div x-show="currentTab==='compliance'" x-transition>
+          <div class="space-y-6">
+            <div class="grid gap-6 md:grid-cols-2">
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <h3 class="font-medium mb-4">Policy Compliance</h3>
+                <div class="space-y-3">
+                  <div class="flex justify-between items-center">
+                    <span class="text-sm">GDPR Compliant:</span>
+                    <span class="font-medium text-emerald-600">✓</span>
+                  </div>
+                  <div class="flex justify-between items-center">
+                    <span class="text-sm">Data Retention:</span>
+                    <span class="font-medium text-blue-600">7 years</span>
+                  </div>
+                  <div class="flex justify-between items-center">
+                    <span class="text-sm">Consent Required:</span>
+                    <span class="font-medium text-amber-600">Yes</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <h3 class="font-medium mb-4">Policy Actions</h3>
+                <div class="space-y-2">
+                  <button @click="assignPolicy(null)" class="w-full text-left px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
+                    <i data-lucide="file-text" class="w-4 h-4 inline mr-2"></i> Assign Policy Set
+                  </button>
+                  <button @click="openExportReportModal()" class="w-full text-left px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
+                    <i data-lucide="download" class="w-4 h-4 inline mr-2"></i> Export Policy Report
+                  </button>
+                  <button @click="openRetentionModal()" class="w-full text-left px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
+                    <i data-lucide="settings" class="w-4 h-4 inline mr-2"></i> Configure Retention
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SLA Tab -->
+        <div x-show="currentTab==='sla'" x-transition>
+          <div class="space-y-6">
+            <div class="grid gap-6 md:grid-cols-2">
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <h3 class="font-medium mb-4">SLA Metrics</h3>
+                <div class="space-y-3">
+                  <div class="flex justify-between items-center">
+                    <span class="text-sm">Response Time:</span>
+                    <span class="font-medium text-emerald-600">2.3h avg</span>
+                  </div>
+                  <div class="flex justify-between items-center">
+                    <span class="text-sm">Resolution Time:</span>
+                    <span class="font-medium text-blue-600">18.5h avg</span>
+                  </div>
+                  <div class="flex justify-between items-center">
+                    <span class="text-sm">SLA Compliance:</span>
+                    <span class="font-medium text-amber-600">94.2%</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <h3 class="font-medium mb-4">Escalation Contacts</h3>
+                <div class="space-y-3 text-sm">
+                  <div>
+                    <div class="font-medium">Primary Contact</div>
+                    <div class="text-slate-500">support@company.com</div>
+                  </div>
+                  <div>
+                    <div class="font-medium">Secondary Contact</div>
+                    <div class="text-slate-500">+1 (555) 123-4567</div>
+                  </div>
+                  <div>
+                    <div class="font-medium">Emergency</div>
+                    <div class="text-slate-500">emergency@company.com</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Notifications Tab -->
+        <div x-show="currentTab==='notifications'" x-transition>
+          <div class="space-y-6">
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+              <h3 class="font-medium mb-4">Notification Settings</h3>
+              <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <div class="font-medium text-sm">Incident Alerts</div>
+                    <div class="text-xs text-slate-500">Get notified when incidents occur</div>
+                  </div>
+                  <input type="checkbox" checked />
+                </div>
+                <div class="flex items-center justify-between">
+                  <div>
+                    <div class="font-medium text-sm">Usage Warnings</div>
+                    <div class="text-xs text-slate-500">Alert when approaching limits</div>
+                  </div>
+                  <input type="checkbox" checked />
+                </div>
+                <div class="flex items-center justify-between">
+                  <div>
+                    <div class="font-medium text-sm">Security Events</div>
+                    <div class="text-xs text-slate-500">Important security notifications</div>
+                  </div>
+                  <input type="checkbox" checked />
+                </div>
+                <div class="flex items-center justify-between">
+                  <div>
+                    <div class="font-medium text-sm">Weekly Digest</div>
+                    <div class="text-xs text-slate-500">Summary of platform activity</div>
+                  </div>
+                  <input type="checkbox" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Reports Tab -->
+        <div x-show="currentTab==='reports'" x-transition>
+          <div class="space-y-6">
+            <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              <div @click="openUsageReportModal()" class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                <div class="flex items-center gap-3 mb-3">
+                  <i data-lucide="bar-chart-3" class="w-5 h-5 text-brand-600"></i>
+                  <h4 class="font-medium">Usage Report</h4>
+                </div>
+                <p class="text-sm text-slate-500">Channel usage and consumption metrics</p>
+              </div>
+
+              <div @click="openPerformanceReportModal()" class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                <div class="flex items-center gap-3 mb-3">
+                  <i data-lucide="trending-up" class="w-5 h-5 text-emerald-600"></i>
+                  <h4 class="font-medium">Performance Report</h4>
+                </div>
+                <p class="text-sm text-slate-500">Delivery rates and response times</p>
+              </div>
+
+              <div @click="openSecurityReportModal()" class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                <div class="flex items-center gap-3 mb-3">
+                  <i data-lucide="shield" class="w-5 h-5 text-blue-600"></i>
+                  <h4 class="font-medium">Security Report</h4>
+                </div>
+                <p class="text-sm text-slate-500">Security events and compliance status</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Logs Tab -->
+        <div x-show="currentTab==='logs'" x-transition>
+          <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+            <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+              <h3 class="font-medium">Recent Logs</h3>
+            </div>
+            <div class="p-4">
+              <table class="w-full text-sm">
+                <thead class="text-left text-slate-500">
+                  <tr>
+                    <th class="py-2 px-4">Timestamp</th>
+                    <th class="py-2 px-4">Level</th>
+                    <th class="py-2 px-4">Message</th>
+                    <th class="py-2 px-4">Source</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="border-t border-slate-100 dark:border-slate-800">
+                    <td class="py-2 px-4 text-slate-500">2023-12-15 14:32:11</td>
+                    <td class="py-2 px-4"><span class="text-xs px-2 py-1 rounded bg-red-100 text-red-700">ERROR</span></td>
+                    <td class="py-2 px-4">Webhook delivery failed</td>
+                    <td class="py-2 px-4">BlueApps</td>
+                  </tr>
+                  <tr class="border-t border-slate-100 dark:border-slate-800">
+                    <td class="py-2 px-4 text-slate-500">2023-12-15 14:28:45</td>
+                    <td class="py-2 px-4"><span class="text-xs px-2 py-1 rounded bg-amber-100 text-amber-700">WARN</span></td>
+                    <td class="py-2 px-4">High latency detected</td>
+                    <td class="py-2 px-4">Sunrise Co</td>
+                  </tr>
+                  <tr class="border-t border-slate-100 dark:border-slate-800">
+                    <td class="py-2 px-4 text-slate-500">2023-12-15 14:25:12</td>
+                    <td class="py-2 px-4"><span class="text-xs px-2 py-1 rounded bg-emerald-100 text-emerald-700">INFO</span></td>
+                    <td class="py-2 px-4">Tenant created successfully</td>
+                    <td class="py-2 px-4">System</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Audit Tab -->
+        <div x-show="currentTab==='audit'" x-transition>
+          <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+            <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+              <h3 class="font-medium">Audit Trail</h3>
+            </div>
+            <div class="p-4">
+              <table class="w-full text-sm">
+                <thead class="text-left text-slate-500">
+                  <tr>
+                    <th class="py-2 px-4">Timestamp</th>
+                    <th class="py-2 px-4">User</th>
+                    <th class="py-2 px-4">Action</th>
+                    <th class="py-2 px-4">Resource</th>
+                    <th class="py-2 px-4">Details</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="border-t border-slate-100 dark:border-slate-800">
+                    <td class="py-2 px-4 text-slate-500">2023-12-15 14:30:22</td>
+                    <td class="py-2 px-4">admin@example.com</td>
+                    <td class="py-2 px-4">tenant.pause</td>
+                    <td class="py-2 px-4">Sunrise Co</td>
+                    <td class="py-2 px-4">Maintenance window</td>
+                  </tr>
+                  <tr class="border-t border-slate-100 dark:border-slate-800">
+                    <td class="py-2 px-4 text-slate-500">2023-12-15 14:15:33</td>
+                    <td class="py-2 px-4">admin@example.com</td>
+                    <td class="py-2 px-4">tenant.create</td>
+                    <td class="py-2 px-4">Krypton</td>
+                    <td class="py-2 px-4">New tenant onboarding</td>
+                  </tr>
+                  <tr class="border-t border-slate-100 dark:border-slate-800">
+                    <td class="py-2 px-4 text-slate-500">2023-12-15 13:45:11</td>
+                    <td class="py-2 px-4">admin@example.com</td>
+                    <td class="py-2 px-4">secrets.rotate</td>
+                    <td class="py-2 px-4">All Tenants</td>
+                    <td class="py-2 px-4">Scheduled rotation</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Settings Tab -->
+        <div x-show="currentTab==='settings'" x-transition>
+          <div class="space-y-6">
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+              <h3 class="font-medium mb-4">Tenant Settings</h3>
+              <div class="space-y-4">
+                <div>
+                  <label class="block text-sm font-medium mb-2">Default Plan for New Tenants</label>
+                  <select class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+                    <option>Starter</option>
+                    <option>Basic</option>
+                    <option>Pro</option>
+                    <option>Enterprise</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block text-sm font-medium mb-2">Auto-pause Threshold (Errors/hour)</label>
+                  <input type="number" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" value="100" />
+                </div>
+
+                <div>
+                  <label class="block text-sm font-medium mb-2">Domain Verification Grace Period (days)</label>
+                  <input type="number" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" value="7" />
+                </div>
+
+                <div>
+                  <label class="block text-sm font-medium mb-2">Maximum Tenants per Reseller</label>
+                  <input type="number" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" value="50" />
+                </div>
+
+                <div class="flex items-center gap-2">
+                  <input type="checkbox" id="require-approval" />
+                  <label for="require-approval" class="text-sm">Require approval for new tenants</label>
+                </div>
+
+                <button @click="toast('Settings saved successfully')" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Save Settings</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Tenant Drawer -->
+  <div x-show="showTenantDrawer" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="closeTenantDrawer()"></div>
+    <div class="absolute right-0 top-0 bottom-0 tenant-drawer bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 overflow-y-auto">
+      <div class="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800">
+        <h3 class="font-semibold" x-text="selectedTenant ? selectedTenant.name : 'Tenant Details'"></h3>
+        <button @click="closeTenantDrawer()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <div class="p-4 space-y-6" x-show="selectedTenant">
+        <!-- Overview -->
+        <div>
+          <h4 class="font-medium mb-3">Overview</h4>
+          <div class="space-y-2 text-sm">
+            <div class="flex justify-between"><span>ID:</span><span class="font-mono text-xs" x-text="selectedTenant.id"></span></div>
+            <div class="flex justify-between"><span>Slug:</span><span x-text="selectedTenant.slug"></span></div>
+            <div class="flex justify-between"><span>Reseller:</span><span x-text="selectedTenant.reseller"></span></div>
+            <div class="flex justify-between"><span>Status:</span><span :class="statusPill(selectedTenant.status)" class="text-xs px-2 py-1 rounded" x-text="selectedTenant.status"></span></div>
+            <div class="flex justify-between"><span>Plan:</span><span x-text="selectedTenant.plan"></span></div>
+            <div class="flex justify-between"><span>Region:</span><span x-text="selectedTenant.region"></span></div>
+            <div class="flex justify-between"><span>Owner:</span><span x-text="selectedTenant.owner"></span></div>
+            <div class="flex justify-between"><span>Created:</span><span x-text="selectedTenant.created"></span></div>
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div>
+          <h4 class="font-medium mb-3">Quick Actions</h4>
+          <div class="space-y-2">
+            <button @click="impersonateTenant(selectedTenant)" class="w-full text-left px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
+              <i data-lucide="user" class="w-4 h-4 inline mr-2"></i> Impersonate Tenant
+            </button>
+            <button @click="adjustPlan(selectedTenant)" class="w-full text-left px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
+              <i data-lucide="settings" class="w-4 h-4 inline mr-2"></i> Adjust Plan/Quotas
+            </button>
+            <button @click="rotateSecrets(selectedTenant)" class="w-full text-left px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
+              <i data-lucide="key" class="w-4 h-4 inline mr-2"></i> Rotate Secrets
+            </button>
+            <button @click="reprocessDLQ(selectedTenant)" class="w-full text-left px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
+              <i data-lucide="play" class="w-4 h-4 inline mr-2"></i> Reprocess DLQ
+            </button>
+            <button @click="deleteTenant(selectedTenant)" class="w-full text-left px-3 py-2 text-sm rounded border border-red-300 text-red-600 hover:bg-red-50">
+              <i data-lucide="trash-2" class="w-4 h-4 inline mr-2"></i> Delete Tenant
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modals -->
+  <!-- New Tenant Modal -->
+  <div x-show="showNewTenantModal" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="closeNewTenantModal()"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold">New Tenant</h3>
+        <button @click="closeNewTenantModal()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-4">
+        <div><label class="block text-sm font-medium mb-2">Name</label><input type="text" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+        <div><label class="block text-sm font-medium mb-2">Slug</label><input type="text" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-sm font-medium mb-2">Region</label><select class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>us</option><option>eu</option><option>apac</option></select></div>
+          <div><label class="block text-sm font-medium mb-2">Reseller</label><select class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><template x-for="r in resellers" :key="r"><option x-text="r"></option></template></select></div>
+        </div>
+        <div><label class="block text-sm font-medium mb-2">Owner Email</label><input type="email" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button @click="closeNewTenantModal()" class="px-4 py-2 text-sm rounded border border-slate-300 dark:border-slate-700">Cancel</button>
+        <button @click="toast('Tenant created successfully'); closeNewTenantModal()" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Create Tenant</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bulk Import Modal -->
+  <div x-show="showBulkImportModal" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="closeBulkImportModal()"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold">Bulk Import Tenants</h3>
+        <button @click="closeBulkImportModal()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-4">
+        <div class="border-2 border-dashed border-slate-300 dark:border-slate-600 rounded-lg p-6 text-center">
+          <i data-lucide="upload" class="w-8 h-8 mx-auto text-slate-400 mb-2"></i>
+          <p class="text-sm text-slate-500">Drop CSV or JSON file here or click to browse</p>
+          <input type="file" accept=".csv,.json" class="hidden" />
+          <button class="mt-2 px-4 py-2 text-sm bg-brand-600 text-white rounded">Choose File</button>
+        </div>
+        <div class="text-sm text-slate-500">
+          <p>Expected format: name, slug, region, reseller, owner_email</p>
+          <p>Maximum file size: 10MB</p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button @click="closeBulkImportModal()" class="px-4 py-2 text-sm rounded border border-slate-300 dark:border-slate-700">Cancel</button>
+        <button @click="toast('Bulk import started - check email for results'); closeBulkImportModal()" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Start Import</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Send Notice Modal -->
+  <div x-show="showSendNoticeModal" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="closeSendNoticeModal()"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold">Send Notice</h3>
+        <button @click="closeSendNoticeModal()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-4">
+        <div><label class="block text-sm font-medium mb-2">Target</label><select class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>All tenants</option><option>Active tenants</option><option>Trial tenants</option><option>Specific tenant</option></select></div>
+        <div><label class="block text-sm font-medium mb-2">Subject</label><input type="text" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+        <div><label class="block text-sm font-medium mb-2">Message</label><textarea rows="4" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"></textarea></div>
+        <div class="flex items-center gap-4">
+          <label class="flex items-center gap-2"><input type="checkbox" checked /> <span class="text-sm">In-app notification</span></label>
+          <label class="flex items-center gap-2"><input type="checkbox" /> <span class="text-sm">Email</span></label>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button @click="closeSendNoticeModal()" class="px-4 py-2 text-sm rounded border border-slate-300 dark:border-slate-700">Cancel</button>
+        <button @click="toast('Notice sent successfully'); closeSendNoticeModal()" class="px-4 py-2 text-sm rounded bg-emerald-600 text-white">Send Notice</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Open Incident Modal -->
+  <div x-show="showIncidentModal" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="closeIncidentModal()"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold">Open Incident</h3>
+        <button @click="closeIncidentModal()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-4">
+        <div><label class="block text-sm font-medium mb-2">Severity</label><select class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>Low</option><option>Medium</option><option>High</option><option>Critical</option></select></div>
+        <div><label class="block text-sm font-medium mb-2">Scope</label><select class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>All Tenants</option><option>Specific Tenant</option><option>Channel</option><option>Region</option></select></div>
+        <div><label class="block text-sm font-medium mb-2">Description</label><textarea rows="3" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="Describe the incident..."></textarea></div>
+        <div><label class="block text-sm font-medium mb-2">Runbook Link</label><input type="url" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="https://..." /></div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button @click="closeIncidentModal()" class="px-4 py-2 text-sm rounded border border-slate-300 dark:border-slate-700">Cancel</button>
+        <button @click="toast('Incident created and notifications sent'); closeIncidentModal()" class="px-4 py-2 text-sm rounded bg-red-600 text-white">Create Incident</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause Tenant Modal -->
+  <div x-show="showPauseTenantModal" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="closePauseTenantModal()"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold">Pause Tenant</h3>
+        <button @click="closePauseTenantModal()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-4">
+        <div class="p-4 rounded bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800">
+          <div class="flex items-start gap-3">
+            <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-600 mt-0.5"></i>
+            <div class="text-sm">
+              <p class="font-medium text-amber-800 dark:text-amber-200">This will pause all outbound messaging and scheduled jobs.</p>
+              <p class="text-amber-700 dark:text-amber-300 mt-1">Existing conversations will continue until completion.</p>
+            </div>
+          </div>
+        </div>
+        <div><label class="block text-sm font-medium mb-2">Reason</label><input type="text" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="Maintenance, billing issue, etc." /></div>
+        <div><label class="block text-sm font-medium mb-2">Duration</label><select class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>Until resumed manually</option><option>1 hour</option><option>24 hours</option><option>7 days</option></select></div>
+        <div class="flex items-center gap-2">
+          <input type="checkbox" id="notify-contacts" checked />
+          <label for="notify-contacts" class="text-sm">Notify tenant contacts</label>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button @click="closePauseTenantModal()" class="px-4 py-2 text-sm rounded border border-slate-300 dark:border-slate-700">Cancel</button>
+        <button @click="toast('Tenant paused successfully'); closePauseTenantModal()" class="px-4 py-2 text-sm rounded bg-amber-600 text-white">Pause Tenant</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Adjust Plan Modal -->
+  <div x-show="showAdjustPlanModal" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="closeAdjustPlanModal()"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold">Adjust Plan & Quotas</h3>
+        <button @click="closeAdjustPlanModal()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-sm font-medium mb-2">Plan SKU</label><select class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><template x-for="p in plans" :key="p"><option x-text="p"></option></template></select></div>
+          <div><label class="block text-sm font-medium mb-2">Monthly Messages</label><input type="number" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" value="100000" /></div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div><label class="block text-sm font-medium mb-2">WhatsApp</label><input type="number" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" value="50000" /></div>
+          <div><label class="block text-sm font-medium mb-2">SMS</label><input type="number" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" value="30000" /></div>
+          <div><label class="block text-sm font-medium mb-2">Email</label><input type="number" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" value="20000" /></div>
+        </div>
+        <div class="flex items-center gap-2">
+          <input type="checkbox" id="overage-allowed" />
+          <label for="overage-allowed" class="text-sm">Allow overage (additional charges apply)</label>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button @click="closeAdjustPlanModal()" class="px-4 py-2 text-sm rounded border border-slate-300 dark:border-slate-700">Cancel</button>
+        <button @click="toast('Plan updated successfully'); closeAdjustPlanModal()" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Update Plan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rotate Secrets Modal -->
+  <div x-show="showRotateSecretsModal" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="closeRotateSecretsModal()"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold">Rotate Secrets</h3>
+        <button @click="closeRotateSecretsModal()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-4">
+        <div class="p-4 rounded bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800">
+          <div class="flex items-start gap-3">
+            <i data-lucide="info" class="w-5 h-5 text-blue-600 mt-0.5"></i>
+            <div class="text-sm">
+              <p class="font-medium text-blue-800 dark:text-blue-200">Secret rotation will update the following:</p>
+              <ul class="text-blue-700 dark:text-blue-300 mt-1 ml-4 list-disc">
+                <li>Webhook signing keys</li>
+                <li>API authentication tokens</li>
+                <li>Channel provider credentials</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-sm">Webhook Secrets</span>
+            <input type="checkbox" checked />
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-sm">API Keys</span>
+            <input type="checkbox" checked />
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-sm">Provider Credentials</span>
+            <input type="checkbox" />
+          </div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button @click="closeRotateSecretsModal()" class="px-4 py-2 text-sm rounded border border-slate-300 dark:border-slate-700">Cancel</button>
+        <button @click="toast('Secret rotation initiated - tenant will be notified'); closeRotateSecretsModal()" class="px-4 py-2 text-sm rounded bg-purple-600 text-white">Rotate Secrets</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reprocess DLQ Modal -->
+  <div x-show="showReprocessDLQModal" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="closeReprocessDLQModal()"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold">Reprocess DLQ</h3>
+        <button @click="closeReprocessDLQModal()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-4">
+        <div><label class="block text-sm font-medium mb-2">Module</label><select class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>WhatsApp</option><option>SMS</option><option>Email</option><option>All</option></select></div>
+        <div><label class="block text-sm font-medium mb-2">Time Window</label><select class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>Last 1 hour</option><option>Last 24 hours</option><option>Last 7 days</option><option>Custom range</option></select></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-sm font-medium mb-2">Rate Limit</label><input type="number" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" value="100" /></div>
+          <div><label class="block text-sm font-medium mb-2">Max Retries</label><input type="number" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" value="3" /></div>
+        </div>
+        <div class="flex items-center gap-2">
+          <input type="checkbox" id="notify-completion" checked />
+          <label for="notify-completion" class="text-sm">Notify on completion</label>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button @click="closeReprocessDLQModal()" class="px-4 py-2 text-sm rounded border border-slate-300 dark:border-slate-700">Cancel</button>
+        <button @click="toast('DLQ reprocessing started - will notify on completion'); closeReprocessDLQModal()" class="px-4 py-2 text-sm rounded bg-amber-600 text-white">Start Reprocessing</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Assign Policy Modal -->
+  <div x-show="showAssignPolicyModal" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="closeAssignPolicyModal()"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold">Assign Policy Set</h3>
+        <button @click="closeAssignPolicyModal()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-4">
+        <div><label class="block text-sm font-medium mb-2">Policy Set</label><select class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>Standard Compliance</option><option>GDPR Enhanced</option><option>Healthcare HIPAA</option><option>Financial Services</option></select></div>
+        <div class="p-4 rounded bg-slate-50 dark:bg-slate-800">
+          <h4 class="text-sm font-medium mb-2">Policy Preview</h4>
+          <div class="text-xs space-y-1">
+            <div>• Data retention: 7 years</div>
+            <div>• Consent required for marketing</div>
+            <div>• AI training data excluded</div>
+            <div>• DSAR response: 30 days</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <input type="checkbox" id="dry-run" checked />
+          <label for="dry-run" class="text-sm">Perform dry-run first</label>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button @click="closeAssignPolicyModal()" class="px-4 py-2 text-sm rounded border border-slate-300 dark:border-slate-700">Cancel</button>
+        <button @click="toast('Policy assignment completed'); closeAssignPolicyModal()" class="px-4 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">Assign Policy</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Impersonate Modal -->
+  <div x-show="showImpersonateModal" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="closeImpersonateModal()"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold">Impersonate Tenant</h3>
+        <button @click="closeImpersonateModal()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-4">
+        <div class="p-4 rounded bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800">
+          <div class="flex items-start gap-3">
+            <i data-lucide="shield" class="w-5 h-5 text-amber-600 mt-0.5"></i>
+            <div class="text-sm">
+              <p class="font-medium text-amber-800 dark:text-amber-200">Read-only access to tenant workspace.</p>
+              <p class="text-amber-700 dark:text-amber-300 mt-1">All actions will be logged and audited.</p>
+            </div>
+          </div>
+        </div>
+        <div><label class="block text-sm font-medium mb-2">Session Duration</label><select class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>1 hour</option><option>4 hours</option><option>24 hours</option><option>Until logout</option></select></div>
+        <div><label class="block text-sm font-medium mb-2">Reason</label><input type="text" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="Support investigation, troubleshooting, etc." /></div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button @click="closeImpersonateModal()" class="px-4 py-2 text-sm rounded border border-slate-300 dark:border-slate-700">Cancel</button>
+        <button @click="toast('Impersonation session started'); closeImpersonateModal()" class="px-4 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">Start Session</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Tenant Modal -->
+  <div x-show="showDeleteTenantModal" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="closeDeleteTenantModal()"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold text-red-600">Delete Tenant</h3>
+        <button @click="closeDeleteTenantModal()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-4">
+        <div class="p-4 rounded bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800">
+          <div class="flex items-start gap-3">
+            <i data-lucide="alert-triangle" class="w-5 h-5 text-red-600 mt-0.5"></i>
+            <div class="text-sm">
+              <p class="font-medium text-red-800 dark:text-red-200">This action cannot be undone.</p>
+              <p class="text-red-700 dark:text-red-300 mt-1">All data will be soft-deleted and retained according to policy.</p>
+            </div>
+          </div>
+        </div>
+        <div><label class="block text-sm font-medium mb-2">Confirm Tenant Slug</label><input type="text" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="Type tenant slug to confirm" /></div>
+        <div><label class="block text-sm font-medium mb-2">Reason</label><textarea rows="2" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="Reason for deletion..."></textarea></div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button @click="closeDeleteTenantModal()" class="px-4 py-2 text-sm rounded border border-slate-300 dark:border-slate-700">Cancel</button>
+        <button @click="toast('Tenant deletion initiated - confirmation sent to admin team'); closeDeleteTenantModal()" class="px-4 py-2 text-sm rounded bg-red-600 text-white">Delete Tenant</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Force MFA Modal -->
+  <div x-show="showForceMfaModal" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="closeForceMfaModal()"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold">Force MFA Reset</h3>
+        <button @click="closeForceMfaModal()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-4">
+        <div class="p-4 rounded bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800">
+          <div class="flex items-start gap-3">
+            <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-600 mt-0.5"></i>
+            <div class="text-sm">
+              <p class="font-medium text-amber-800 dark:text-amber-200">This will force all users to reset their MFA settings.</p>
+              <p class="text-amber-700 dark:text-amber-300 mt-1">Users will need to reconfigure their authenticator apps.</p>
+            </div>
+          </div>
+        </div>
+        <div><label class="block text-sm font-medium mb-2">Reason</label><input type="text" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="Security incident, policy change, etc." /></div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button @click="closeForceMfaModal()" class="px-4 py-2 text-sm rounded border border-slate-300 dark:border-slate-700">Cancel</button>
+        <button @click="toast('MFA reset initiated for all users'); closeForceMfaModal()" class="px-4 py-2 text-sm rounded bg-amber-600 text-white">Force Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Revoke API Keys Modal -->
+  <div x-show="showRevokeKeysModal" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="closeRevokeKeysModal()"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold">Revoke API Keys</h3>
+        <button @click="closeRevokeKeysModal()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-4">
+        <div class="p-4 rounded bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800">
+          <div class="flex items-start gap-3">
+            <i data-lucide="alert-triangle" class="w-5 h-5 text-red-600 mt-0.5"></i>
+            <div class="text-sm">
+              <p class="font-medium text-red-800 dark:text-red-200">This will revoke all active API keys.</p>
+              <p class="text-red-700 dark:text-red-300 mt-1">Applications using these keys will stop working immediately.</p>
+            </div>
+          </div>
+        </div>
+        <div><label class="block text-sm font-medium mb-2">Reason</label><input type="text" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="Security breach, key compromise, etc." /></div>
+        <div class="flex items-center gap-2">
+          <input type="checkbox" id="notify-developers" checked />
+          <label for="notify-developers" class="text-sm">Notify developers</label>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button @click="closeRevokeKeysModal()" class="px-4 py-2 text-sm rounded border border-slate-300 dark:border-slate-700">Cancel</button>
+        <button @click="toast('API key revocation initiated'); closeRevokeKeysModal()" class="px-4 py-2 text-sm rounded bg-red-600 text-white">Revoke Keys</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Profile Modal -->
+  <div x-show="showProfileModal" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="closeProfileModal()"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold">Update Profile</h3>
+        <button @click="closeProfileModal()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-4">
+        <div><label class="block text-sm font-medium mb-2">Name</label><input type="text" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" :value="user.name" /></div>
+        <div><label class="block text-sm font-medium mb-2">Email</label><input type="email" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" :value="user.email" /></div>
+        <div><label class="block text-sm font-medium mb-2">Avatar URL</label><input type="url" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" :value="user.avatar" placeholder="https://..." /></div>
+        <div><label class="block text-sm font-medium mb-2">Timezone</label><select class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>UTC</option><option>EST</option><option>PST</option><option>GMT</option></select></div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button @click="closeProfileModal()" class="px-4 py-2 text-sm rounded border border-slate-300 dark:border-slate-700">Cancel</button>
+        <button @click="toast('Profile updated successfully'); closeProfileModal()" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div x-show="showSettingsModal" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="closeSettingsModal()"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold">Admin Settings</h3>
+        <button @click="closeSettingsModal()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-4">
+        <div><label class="block text-sm font-medium mb-2">Default Theme</label><select class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>Auto</option><option>Light</option><option>Dark</option></select></div>
+        <div><label class="block text-sm font-medium mb-2">Session Timeout (minutes)</label><input type="number" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" value="60" /></div>
+        <div><label class="block text-sm font-medium mb-2">Items per page</label><select class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>25</option><option>50</option><option>100</option></select></div>
+        <div class="flex items-center gap-2">
+          <input type="checkbox" id="auto-refresh" checked />
+          <label for="auto-refresh" class="text-sm">Auto-refresh data every 5 minutes</label>
+        </div>
+        <div class="flex items-center gap-2">
+          <input type="checkbox" id="email-notifications" />
+          <label for="email-notifications" class="text-sm">Email notifications for critical alerts</label>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button @click="closeSettingsModal()" class="px-4 py-2 text-sm rounded border border-slate-300 dark:border-slate-700">Cancel</button>
+        <button @click="toast('Settings saved successfully'); closeSettingsModal()" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- No Messages Modal -->
+  <div x-show="showNoMessagesModal" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="closeNoMessagesModal()"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold">Notifications</h3>
+        <button @click="closeNoMessagesModal()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="text-center py-8">
+        <i data-lucide="inbox" class="w-12 h-12 mx-auto text-slate-400 mb-4"></i>
+        <h4 class="text-lg font-medium mb-2">No messages found</h4>
+        <p class="text-slate-500">You don't have any notifications at the moment.</p>
+      </div>
+      <div class="flex justify-end mt-6">
+        <button @click="closeNoMessagesModal()" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export Report Modal -->
+  <div x-show="showExportReportModal" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="closeExportReportModal()"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold">Export Policy Report</h3>
+        <button @click="closeExportReportModal()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-4">
+        <div><label class="block text-sm font-medium mb-2">Report Type</label><select class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>Compliance Summary</option><option>GDPR Report</option><option>Data Retention Report</option><option>Full Audit</option></select></div>
+        <div><label class="block text-sm font-medium mb-2">Date Range</label><select class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>Last 30 days</option><option>Last 90 days</option><option>Last 6 months</option><option>Last year</option></select></div>
+        <div><label class="block text-sm font-medium mb-2">Format</label><select class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>PDF</option><option>Excel</option><option>CSV</option></select></div>
+        <div class="flex items-center gap-2">
+          <input type="checkbox" id="include-details" checked />
+          <label for="include-details" class="text-sm">Include detailed findings</label>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button @click="closeExportReportModal()" class="px-4 py-2 text-sm rounded border border-slate-300 dark:border-slate-700">Cancel</button>
+        <button @click="toast('Policy report export started - check downloads'); closeExportReportModal()" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Export Report</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Retention Modal -->
+  <div x-show="showRetentionModal" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="closeRetentionModal()"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold">Configure Data Retention</h3>
+        <button @click="closeRetentionModal()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-4">
+        <div><label class="block text-sm font-medium mb-2">Message Data Retention</label><select class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>30 days</option><option>90 days</option><option>6 months</option><option>1 year</option><option>2 years</option><option>7 years</option></select></div>
+        <div><label class="block text-sm font-medium mb-2">Log Data Retention</label><select class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>7 days</option><option>30 days</option><option>90 days</option><option>6 months</option><option>1 year</option></select></div>
+        <div><label class="block text-sm font-medium mb-2">Analytics Data Retention</label><select class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>1 year</option><option>2 years</option><option>5 years</option><option>10 years</option></select></div>
+        <div class="flex items-center gap-2">
+          <input type="checkbox" id="auto-delete" checked />
+          <label for="auto-delete" class="text-sm">Automatically delete expired data</label>
+        </div>
+        <div class="flex items-center gap-2">
+          <input type="checkbox" id="backup-before-delete" />
+          <label for="backup-before-delete" class="text-sm">Create backup before deletion</label>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button @click="closeRetentionModal()" class="px-4 py-2 text-sm rounded border border-slate-300 dark:border-slate-700">Cancel</button>
+        <button @click="toast('Retention settings saved successfully'); closeRetentionModal()" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Usage Report Modal -->
+  <div x-show="showUsageReportModal" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="closeUsageReportModal()"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold">Usage Report</h3>
+        <button @click="closeUsageReportModal()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-4">
+        <div class="grid grid-cols-2 gap-4">
+          <div class="p-4 rounded bg-slate-50 dark:bg-slate-800">
+            <div class="text-2xl font-bold text-brand-600">124,000</div>
+            <div class="text-sm text-slate-500">Total Messages</div>
+          </div>
+          <div class="p-4 rounded bg-slate-50 dark:bg-slate-800">
+            <div class="text-2xl font-bold text-emerald-600">98,000</div>
+            <div class="text-sm text-slate-500">Active Users</div>
+          </div>
+        </div>
+        <div class="space-y-3">
+          <div class="flex justify-between items-center"><span>WhatsApp</span><span class="font-medium">45,000 (36%)</span></div>
+          <div class="flex justify-between items-center"><span>SMS</span><span class="font-medium">35,000 (28%)</span></div>
+          <div class="flex justify-between items-center"><span>Email</span><span class="font-medium">30,000 (24%)</span></div>
+          <div class="flex justify-between items-center"><span>Voice</span><span class="font-medium">14,000 (12%)</span></div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button @click="closeUsageReportModal()" class="px-4 py-2 text-sm rounded border border-slate-300 dark:border-slate-700">Close</button>
+        <button @click="toast('Report exported to downloads')" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Export</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Performance Report Modal -->
+  <div x-show="showPerformanceReportModal" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="closePerformanceReportModal()"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold">Performance Report</h3>
+        <button @click="closePerformanceReportModal()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-4">
+        <div class="grid grid-cols-3 gap-4">
+          <div class="p-4 rounded bg-slate-50 dark:bg-slate-800">
+            <div class="text-2xl font-bold text-emerald-600">98.5%</div>
+            <div class="text-sm text-slate-500">Delivery Rate</div>
+          </div>
+          <div class="p-4 rounded bg-slate-50 dark:bg-slate-800">
+            <div class="text-2xl font-bold text-blue-600">2.3s</div>
+            <div class="text-sm text-slate-500">Avg Response</div>
+          </div>
+          <div class="p-4 rounded bg-slate-50 dark:bg-slate-800">
+            <div class="text-2xl font-bold text-purple-600">99.2%</div>
+            <div class="text-sm text-slate-500">Uptime</div>
+          </div>
+        </div>
+        <div class="space-y-3">
+          <div class="flex justify-between items-center"><span>WhatsApp Delivery</span><span class="font-medium text-emerald-600">✓ 99.1%</span></div>
+          <div class="flex justify-between items-center"><span>SMS Delivery</span><span class="font-medium text-emerald-600">✓ 97.8%</span></div>
+          <div class="flex justify-between items-center"><span>Email Delivery</span><span class="font-medium text-amber-600">⚠ 94.5%</span></div>
+          <div class="flex justify-between items-center"><span>Webhook Response</span><span class="font-medium text-emerald-600">✓ 1.8s avg</span></div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button @click="closePerformanceReportModal()" class="px-4 py-2 text-sm rounded border border-slate-300 dark:border-slate-700">Close</button>
+        <button @click="toast('Performance report exported')" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Export</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Security Report Modal -->
+  <div x-show="showSecurityReportModal" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="closeSecurityReportModal()"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold">Security Report</h3>
+        <button @click="closeSecurityReportModal()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-4">
+        <div class="grid grid-cols-2 gap-4">
+          <div class="p-4 rounded bg-slate-50 dark:bg-slate-800">
+            <div class="text-2xl font-bold text-emerald-600">24</div>
+            <div class="text-sm text-slate-500">Active API Keys</div>
+          </div>
+          <div class="p-4 rounded bg-slate-50 dark:bg-slate-800">
+            <div class="text-2xl font-bold text-blue-600">67%</div>
+            <div class="text-sm text-slate-500">MFA Enabled</div>
+          </div>
+        </div>
+        <div class="space-y-3">
+          <div class="flex justify-between items-center"><span>Failed Login Attempts</span><span class="font-medium text-red-600">3</span></div>
+          <div class="flex justify-between items-center"><span>Secret Rotations</span><span class="font-medium text-emerald-600">18</span></div>
+          <div class="flex justify-between items-center"><span>Security Events</span><span class="font-medium text-amber-600">7</span></div>
+          <div class="flex justify-between items-center"><span>Last Security Audit</span><span class="font-medium text-slate-600">2023-12-01</span></div>
+        </div>
+        <div class="p-4 rounded bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800">
+          <div class="flex items-center gap-2">
+            <i data-lucide="check-circle" class="w-5 h-5 text-emerald-600"></i>
+            <span class="text-sm font-medium">Security Status: Good</span>
+          </div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button @click="closeSecurityReportModal()" class="px-4 py-2 text-sm rounded border border-slate-300 dark:border-slate-700">Close</button>
+        <button @click="toast('Security report exported')" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Export</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Saved Modal -->
+  <div x-show="showSavedModal" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="closeSavedModal()"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold">Saved Views</h3>
+        <button @click="closeSavedModal()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-3">
+        <div class="p-3 rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">
+          <div class="font-medium">Active Tenants Only</div>
+          <div class="text-sm text-slate-500">Shows only tenants with Active status</div>
+        </div>
+        <div class="p-3 rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">
+          <div class="font-medium">High Usage Tenants</div>
+          <div class="text-sm text-slate-500">Tenants with over 50k messages</div>
+        </div>
+        <div class="p-3 rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">
+          <div class="font-medium">Trial Expiring Soon</div>
+          <div class="text-sm text-slate-500">Trial tenants expiring within 7 days</div>
+        </div>
+        <div class="p-3 rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">
+          <div class="font-medium">Error-Prone Tenants</div>
+          <div class="text-sm text-slate-500">Tenants with high error rates</div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button @click="closeSavedModal()" class="px-4 py-2 text-sm rounded border border-slate-300 dark:border-slate-700">Close</button>
+        <button @click="toast('View applied successfully'); closeSavedModal()" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Apply Selected</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile sidebar drawer -->
+  <div class="fixed inset-0 z-50 lg:hidden" x-show="mobileSidebar" x-transition x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="mobileSidebar=false"></div>
+    <aside class="absolute left-0 top-0 bottom-0 w-72 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 p-3 overflow-y-auto">
+      <div class="flex items-center justify-between h-12">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded bg-brand-600 text-white grid place-content-center font-bold">A</div>
+          <div class="text-sm font-semibold">Admin</div>
+        </div>
+        <button @click="mobileSidebar=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <nav class="py-3">
+        <ul class="text-sm space-y-1">
+          <li><a href="index.html" class="flex items-center gap-3 px-3 py-2 rounded hover:bg-slate-50 dark:hover:bg-slate-800">Dashboard</a></li>
+          <li><a href="reseller.html" class="flex items-center gap-3 px-3 py-2 rounded hover:bg-slate-50 dark:hover:bg-slate-800">Resellers</a></li>
+          <li><a href="#" class="flex items-center gap-3 px-3 py-2 rounded hover:bg-slate-50 dark:hover:bg-slate-800">Plans & Packages</a></li>
+        </ul>
+      </nav>
+      <div class="p-2">
+        <button @click="toggleTheme()" class="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"><i data-lucide="sun" class="w-4 h-4"></i> Toggle Theme</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Toasts -->
+  <div class="fixed bottom-4 right-4 space-y-2 z-50" x-data="{
+    items: [],
+    addToast(message) {
+      this.items.push(message);
+      setTimeout(() => {
+        this.items.shift();
+      }, 3000);
+    }
+  }" x-ref="toasts">
+    <template x-for="(t,idx) in items" :key="idx">
+      <div class="px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow animate-in slide-in-from-right-2 fade-in duration-300">
+        <span x-text="t"></span>
+      </div>
+    </template>
+  </div>
+</body>
+</html>

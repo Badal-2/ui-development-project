@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="en" x-data="adminApp()" x-init="init()" :class="theme==='dark' ? 'dark' : ''">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin — Dashboard</title>
+  <!-- Inter font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- TailwindCSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui'] },
+          colors: {
+            brand: {
+              50: '#eef2ff', 100: '#e0e7ff', 200: '#c7d2fe', 300: '#a5b4fc',
+              400: '#818cf8', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca',
+              800: '#3730a3', 900: '#312e81'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Alpine.js -->
+  <!-- App state BEFORE Alpine so x-data is available -->
+  <script>
+    function adminApp() {
+      return {
+        theme: 'light',
+        env: 'Prod',
+        user: { name: 'Admin User', email: 'admin@example.com', avatar: '' },
+        notifications: [
+          { id: 1, title: 'Welcome to Admin', ts: '10:20' },
+          { id: 2, title: 'No new alerts', ts: '10:00' }
+        ],
+        mobileSidebar: false,
+        active: 'Dashboard',
+        currentTab: 'overview',
+        refreshing: false,
+        tabs: [
+          { id: 'overview', label: 'Overview', icon: 'eye' },
+          { id: 'analytics', label: 'Analytics', icon: 'bar-chart-3' },
+          { id: 'tenants', label: 'Tenants', icon: 'users' },
+          { id: 'resellers', label: 'Resellers', icon: 'building-2' },
+          { id: 'health', label: 'System Health', icon: 'activity' },
+          { id: 'incidents', label: 'Incidents', icon: 'alert-triangle' },
+          { id: 'usage', label: 'Usage & Billing', icon: 'trending-up' },
+          { id: 'reports', label: 'Reports', icon: 'file-text' }
+        ],
+        filters: { range: '24h', tz: 'UTC', reseller: '*', tenant: '*', channel: '*', region: '*', status: '*', search: '', density: 'comfortable' },
+        sidebar: [
+          {label:'Dashboard', icon:'layout-dashboard', href: 'index.html'},
+          {label:'Resellers', icon:'users', href: 'reseller.html'},
+          {label:'Tenants', icon:'users', href: 'Tenants.html'},
+          {label:'Global Catalog', icon:'package', href: 'GlobalChannelsRegistry.html'},
+          {label:'Plans & Packages', icon:'database', href: 'Plansandpcakges.html'},
+          {label:'Billing & Finance', icon:'database', href: 'BillingandFinance.html'},
+          {label:'Usage Quotas', icon:'database', href: 'usage-and-quotas1.html'},
+          {label:'Channels Provider', icon:'network', href: 'Provider−Registry−detailed.html'},
+          {label:'Content Templates', icon:'network', href: 'content-Template-catalog.html'},
+          {label:'Campaign BluePrints', icon:'network', href: 'Campaign-Blueprints.html'},
+          {label:'Bot Flow', icon:'network', href: 'Bot-flow-Blueprints.html'},
+          {label:'Orchestration', icon:'network', href: 'orchestration-policies.html'},
+          {label:'Compliance & Policies', icon:'shield', href: 'compliance-Audit-Detailed.html'},
+          {label:'Security & Platform Keys', icon:'key', href: 'security-&-secrets.html'},
+          {label:'Data and Privacy', icon:'key', href: 'Data-privacy.html'},
+          {label:'Domains & Whitelabel', icon:'globe', href: 'Dominandwhitelabel.html'},
+          {label:'Branding & Theme', icon:'globe', href: 'Brandingthemedetasils.html'},
+          {label:'User & roles', icon:'globe', href: 'Userandroles.html'},
+          {label:'Access Control', icon:'globe', href: 'Acesscontrol.html'},
+          {label:'Notification details', icon:'globe', href: 'Notifictiondetails.html'},
+          {label:'Api Keys', icon:'globe', href: 'APIkeys.html'},
+          {label:'Webhooks and integration', icon:'globe', href: 'Webhooks.html'},
+          {label:'Deliverability', icon:'trending-up', href: 'Deliverablility.html'},
+          {label:'Message Trace & DLQ', icon:'webhook', href: 'Messagetrace.html'},
+          {label:'Reports & Analytics', icon:'bar-chart-3', href: 'reportanlyasis.html'},
+          {label:'System Health & Queues', icon:'activity', href: 'system.health.html'},
+          {label:'Support and helpcenter', icon:'activity', href: 'supportandhelp.html'},
+          {label:'Change log and release', icon:'activity', href: 'changelog.release.html'},
+          {label:'Environments', icon:'activity', href: 'Environments.html'},
+          {label:'Admin Tools', icon:'activity', href: 'AdminTools.html'}
+        ],
+        kpis: { incidents: 0 },
+        resellers: ['R1','R2','R3','R4','R5'],
+        topResellers: [
+          { name: 'TechCorp', messages: 520, tenants: 12, revenue: 12500, data: [480, 500, 490, 520, 510, 530, 520] },
+          { name: 'GlobalSys', messages: 410, tenants: 8, revenue: 8900, data: [380, 390, 400, 410, 405, 415, 410] },
+          { name: 'DataFlow', messages: 380, tenants: 6, revenue: 7200, data: [350, 360, 370, 375, 380, 385, 380] },
+          { name: 'CloudNet', messages: 260, tenants: 4, revenue: 5100, data: [240, 250, 255, 260, 265, 258, 260] },
+          { name: 'WebHub', messages: 190, tenants: 3, revenue: 3800, data: [180, 185, 190, 195, 188, 192, 190] }
+        ],
+        demoResellers: [
+          { name: 'TechCorp', messages: 520, tenants: 12, revenue: 12500, data: [480, 500, 490, 520, 510, 530, 520] },
+          { name: 'GlobalSys', messages: 410, tenants: 8, revenue: 8900, data: [380, 390, 400, 410, 405, 415, 410] },
+          { name: 'DataFlow', messages: 380, tenants: 6, revenue: 7200, data: [350, 360, 370, 375, 380, 385, 380] },
+          { name: 'CloudNet', messages: 260, tenants: 4, revenue: 5100, data: [240, 250, 255, 260, 265, 258, 260] },
+          { name: 'WebHub', messages: 190, tenants: 3, revenue: 3800, data: [180, 185, 190, 195, 188, 192, 190] }
+        ],
+        kpiCards: [
+          { key:'tenants', label:'Active Tenants', value: 138, delta: 3.2 },
+          { key:'resellers', label:'Active Resellers', value: 12, delta: 0.0 },
+          { key:'messages', label:'Messages Sent', value: 845210, delta: 5.4 },
+          { key:'delivery', label:'Delivery Success', value: 97.8, delta: 1.1 },
+          { key:'incidents', label:'Incidents (Open)', value: 1, delta: -1.0 },
+          { key:'queue', label:'Queue Depth p95', value: 321, delta: -8.3 },
+          { key:'dlq', label:'DLQ Items', value: 24, delta: -12.0 },
+          { key:'usage', label:'Usage (Aggregate)', value: 72300, delta: 4.2 },
+        ],
+        health: { apiP95: 182, errorRate: 0.8, webhookSuccess: 99.2, workersOnline: 18, utilization: 63 },
+        providers: [
+          { name:'WA', regions: [{status:'bg-emerald-500'},{status:'bg-emerald-500'},{status:'bg-amber-500'}] },
+          { name:'SMS', regions: [{status:'bg-emerald-500'},{status:'bg-amber-500'},{status:'bg-emerald-500'}] },
+          { name:'Email', regions: [{status:'bg-emerald-500'},{status:'bg-emerald-500'},{status:'bg-emerald-500'}] },
+          { name:'Voice', regions: [{status:'bg-emerald-500'},{status:'bg-red-500'},{status:'bg-emerald-500'}] },
+        ],
+        incidents: [ { id: 1, severity: 'p1', title: 'SMS provider latency in EU', status: 'open' } ],
+        onboarding: { invited: 7, connected: 5, firstCampaign: 3, liveBot: 2 },
+        dlq: { webhooks: 12, messages: 8, exports: 4 },
+        tenants: [
+          { id: 't1', name: 'BlueApps', reseller: 'R1', messages: 124000, errors: 18, spend: 2412.12, status: 'Active' },
+          { id: 't2', name: 'Sunrise Co', reseller: 'R2', messages: 98000, errors: 42, spend: 1833.50, status: 'Paused' },
+          { id: 't3', name: 'Krypton', reseller: 'R1', messages: 30210, errors: 9, spend: 612.02, status: 'Trial' },
+        ],
+        adminActions: [
+          { id: 1, ts: '10:01', text: 'Paused tenant Sunrise Co (reason: maintenance)' },
+          { id: 2, ts: '09:40', text: 'Created incident P1 (EU SMS latency)' },
+          { id: 3, ts: '09:15', text: 'Sent announcement to Reseller admins' },
+        ],
+        tenantSort: 'messages',
+
+        init() {
+          const saved = localStorage.getItem('theme');
+          this.theme = saved || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+          window.lucide && window.lucide.createIcons();
+          const params = new URLSearchParams(location.search);
+          ['range','tz','reseller','tenant','channel','region','status'].forEach(k=>{ if (params.get(k)) this.filters[k] = params.get(k); });
+          // Persist filter changes (deep watch workaround for Alpine)
+          this.$watch(() => JSON.stringify(this.filters), () => this.persistFilters());
+          // Central modal open dispatcher -> broadcast specific events each modal listens for
+          window.addEventListener('open-modal', (e)=>{
+            const m = e.detail && e.detail.modal; if(!m) return;
+            const events = {
+              'new-tenant': 'open-tenant',
+              'new-reseller': 'open-reseller',
+              'incident': 'open-incident',
+              'announcement': 'open-announcement',
+              'dlq': 'open-dlq',
+              'profile': 'open-profile',
+              'settings': 'open-settings'
+            };
+            const ev = events[m]; if(!ev) return;
+            window.dispatchEvent(new CustomEvent(ev));
+          });
+          queueMicrotask(()=>{ this.renderSparks(); this.renderCharts(); });
+          window.addEventListener('load', ()=>{ try { this.renderSparks(); this.renderCharts(); } catch(_){} });
+          setInterval(()=>{
+            const jitter = Math.floor(Math.random()*20 - 10);
+            const card = this.kpiCards.find(c=>c.key==='queue'); if (card) card.value = Math.max(10, card.value + jitter);
+            const dlqCard = this.kpiCards.find(c=>c.key==='dlq'); if (dlqCard) dlqCard.value = Math.max(0, dlqCard.value + Math.floor(Math.random()*6-3));
+          }, 3000);
+        },
+        // Helpers
+        setActive(label){ this.active = label; this.toast('Opened '+label); },
+        setTab(tabId){ this.currentTab = tabId; this.toast('Switched to '+tabId); },
+        toggleTheme(){ this.theme = this.theme==='dark' ? 'light' : 'dark'; localStorage.setItem('theme', this.theme); },
+        persistFilters(){ const p = new URLSearchParams(); Object.entries(this.filters).forEach(([k,v])=>p.set(k,v)); window.history.replaceState({}, '', `${location.pathname}?${p.toString()}`); },
+        refresh(){
+          if (this.refreshing) return; // Prevent multiple clicks
+          this.refreshing = true;
+          this.toast('Refreshing dashboard data...');
+          // Simulate API call delay
+          setTimeout(() => {
+            // Update some demo data to show refresh worked
+            this.kpiCards.forEach(card => {
+              if (card.key === 'queue') {
+                card.value = Math.max(10, card.value + Math.floor(Math.random() * 20 - 10));
+              }
+            });
+            this.renderCharts(true);
+            this.refreshing = false;
+            this.toast('Dashboard data refreshed successfully!');
+          }, 1000);
+        },
+        exportData(){ const rows = [['Tenant','Reseller','Messages','Errors','Spend','Status'], ...this.tenants.map(t=>[t.name,t.reseller,t.messages,t.errors,t.spend,t.status])]; const csv = rows.map(r=>r.map(v=>`"${String(v).replaceAll('"','""')}"`).join(',')).join('\n'); const blob = new Blob([csv], {type:'text/csv'}); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'tenants.csv'; a.click(); URL.revokeObjectURL(a.href); this.toast('Exported tenants.csv'); },
+        // Modal helpers using $refs
+        modal(title, html, action){
+          console.log('Modal called with:', title, html);
+          try {
+            window.dispatchEvent(new CustomEvent('open-simple-modal', { detail: { title, content: html, action: action||null } }));
+          } catch (error) {
+            console.error('Modal dispatch error:', error);
+            alert('Modal dispatch failed: ' + error.message);
+          }
+        },
+        openSavedViews(){ window.dispatchEvent(new CustomEvent('open-saved-views')); },
+        openNewTenant(){ window.dispatchEvent(new CustomEvent('open-modal', { detail: { modal: 'new-tenant' } })); },
+        openNewReseller(){ window.dispatchEvent(new CustomEvent('open-modal', { detail: { modal: 'new-reseller' } })); },
+        openIncident(){ window.dispatchEvent(new CustomEvent('open-modal', { detail: { modal: 'incident' } })); },
+        openAnnouncement(){ window.dispatchEvent(new CustomEvent('open-modal', { detail: { modal: 'announcement' } })); },
+        openReprocessDLQ(){
+          console.log('openReprocessDLQ called');
+          this.toast('DLQ Reprocess initiated');
+          // Dispatch event to open DLQ modal
+          window.dispatchEvent(new CustomEvent('open-dlq'));
+          // Also try direct method as fallback
+          setTimeout(() => {
+            const dlqModal = document.querySelector('[x-ref="dlqModal"]');
+            if (dlqModal && dlqModal.__x && !dlqModal.__x.$data.open) {
+              console.log('Opening DLQ modal via direct method');
+              dlqModal.__x.$data.open = true;
+            }
+          }, 10);
+        },
+        openScaleWorkers(){ this.modal('Scale Workers', '<p>Set desired replicas.</p>'); },
+        openNotifications(){
+          if(!Array.isArray(this.notifications) || this.notifications.length===0){
+            this.modal('Notifications', '<p>No messages</p>');
+            return;
+          }
+          const items = this.notifications.map(n=>`<li class=\"flex items-center justify-between\"><span>${n.title}</span><span class=\"text-xs text-slate-500\">${n.ts}</span></li>`).join('');
+          const html = `<ul class=\"space-y-2 text-sm\">${items}</ul>`;
+          this.modal('Notifications', html);
+        },
+        openHelp(){ this.toast('Opening docs'); },
+        openProfile(){ window.dispatchEvent(new CustomEvent('open-modal', { detail: { modal: 'profile' } })); },
+        openSettings(){ window.dispatchEvent(new CustomEvent('open-modal', { detail: { modal: 'settings' } })); },
+        signOut(){ this.toast('Signed out'); },
+        openTenant(t){
+          console.log('openTenant called with:', t);
+          // Test if modal function works
+          try {
+            this.modal('Tenant: '+t.name, '<p>Overview · Usage · Channels · Health · Billing · Actions</p><br><br><strong>Tenant Details:</strong><br>• Name: '+t.name+'<br>• Reseller: '+t.reseller+'<br>• Messages: '+this.formatNumber(t.messages)+'<br>• Status: '+t.status);
+            console.log('Modal function called successfully');
+          } catch (error) {
+            console.error('Modal error:', error);
+            alert('Modal function failed: ' + error.message);
+          }
+        },
+        pauseTenant(t){ this.modal('Pause Tenant', `<p>Pause <strong>${t.name}</strong>?</p>`, ()=>this.toast('Tenant paused')); },
+        impersonateTenant(t){ this.modal('Impersonate Tenant', `<p>Start read-only session for <strong>${t.name}</strong>?</p>`, ()=>this.toast('Impersonation started')); },
+        ackIncident(id){ this.toast('Incident '+id+' acknowledged'); },
+        resolveIncident(id){ this.toast('Incident '+id+' resolved'); this.incidents = this.incidents.filter(x=>x.id!==id); },
+        severityBadge(sev){ return sev==='p0'?'bg-red-100 text-red-700 px-2 py-0.5 rounded': sev==='p1'?'bg-amber-100 text-amber-700 px-2 py-0.5 rounded':'bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded'; },
+        statusPill(s){ return s==='Active'?'bg-emerald-100 text-emerald-700': s==='Paused'?'bg-amber-100 text-amber-700':'bg-slate-100 text-slate-700'; },
+        sortedTenants(){ const key = this.tenantSort; return [...this.tenants].sort((a,b)=> (b[key]||0)-(a[key]||0)); },
+        deltaText(v){ const sign = v>0?'+':''; return `${sign}${v}% vs prev`; },
+        formatNumber(n){ return Intl.NumberFormat().format(n); },
+        toast(msg){
+          // Use the toast component's addToast method
+          const toastEl = document.querySelector('[x-ref="toasts"]');
+          if (toastEl && toastEl.__x) {
+            toastEl.__x.$data.addToast(msg);
+          } else {
+            // Fallback: create a simple toast
+            const toast = document.createElement('div');
+            toast.className = 'fixed bottom-4 right-4 px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow z-50';
+            toast.textContent = msg;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+          }
+        },
+        addTenant({name,slug,region,owner}){ const id = 't'+(this.tenants.length+1); this.tenants.unshift({ id, name, reseller: this.resellers[0]||'R1', messages: 0, errors: 0, spend: 0, status: 'Trial' }); this.toast('Tenant '+name+' created'); },
+        addReseller(name){ if(!this.resellers.includes(name)) this.resellers.push(name); this.toast('Reseller '+name+' created'); },
+        createIncident({severity,title,regions,channels}){ this.incidents.unshift({ id: Date.now(), severity, title, status:'open' }); this.kpis.incidents = this.incidents.length; this.toast('Incident created'); },
+        sendAnnouncement({target,channels,subject,body}){ this.toast('Announcement sent'); },
+        reprocessDLQ(params){
+          try {
+            const {module, window, rate, retries} = params || {};
+            if (!module || !window) {
+              this.toast('❌ Missing required parameters');
+              return;
+            }
+            this.toast(`🚀 Starting DLQ reprocess for ${module} (${window})`);
+            // Simulate the reprocess operation
+            setTimeout(() => {
+              this.toast(`✅ DLQ reprocess completed for ${module}`);
+            }, 2000);
+          } catch (error) {
+            this.toast('❌ Error in DLQ reprocess');
+          }
+        },
+        openNoMessages(){ this.modal('Messages', '<p>No messages available in this demo range.</p>'); },
+        openKpiDetails(card){
+          const details = {
+            tenants: '<p>Detailed breakdown of active tenants by region and status.</p><ul class="mt-2 space-y-1"><li>• US Region: 85 tenants</li><li>• EU Region: 42 tenants</li><li>• APAC Region: 23 tenants</li></ul>',
+            resellers: '<p>Active reseller partnerships and performance metrics.</p><ul class="mt-2 space-y-1"><li>• 12 active resellers</li><li>• Average revenue: $8,400/month</li><li>• Top performer: TechCorp ($12,500)</li></ul>',
+            messages: '<p>Message delivery statistics and channel performance.</p><ul class="mt-2 space-y-1"><li>• WhatsApp: 420K messages</li><li>• SMS: 380K messages</li><li>• Email: 245K messages</li></ul>',
+            delivery: '<p>Delivery success rates by channel and region.</p><ul class="mt-2 space-y-1"><li>• Overall: 97.8%</li><li>• WhatsApp: 99.2%</li><li>• SMS: 96.1%</li></ul>',
+            incidents: '<p>Current system incidents and resolution status.</p><ul class="mt-2 space-y-1"><li>• P1 SMS latency in EU</li><li>• Status: Investigating</li><li>• ETA: 30 minutes</li></ul>',
+            queue: '<p>Message queue depth and processing metrics.</p><ul class="mt-2 space-y-1"><li>• P95 depth: 321 messages</li><li>• Processing rate: 1,200/min</li><li>• Queue utilization: 63%</li></ul>',
+            dlq: '<p>Dead letter queue items requiring attention.</p><ul class="mt-2 space-y-1"><li>• Webhooks: 12 items</li><li>• Messages: 8 items</li><li>• Exports: 4 items</li></ul>',
+            usage: '<p>Overall system usage and resource consumption.</p><ul class="mt-2 space-y-1"><li>• API calls: 723K</li><li>• Bandwidth: 2.1TB</li><li>• Storage: 45GB</li></ul>'
+          };
+          this.modal(card.label + ' Details', details[card.key] || '<p>Detailed information for ' + card.label + '</p>');
+        },
+        openResellerDetails(){
+          window.dispatchEvent(new CustomEvent('open-reseller-details'));
+        },
+
+        sparkCharts: {},
+        charts: {},
+        chartRetry: 0,
+        renderSparks(){
+          if (typeof Chart === 'undefined') { if (this.chartRetry < 20) { this.chartRetry++; setTimeout(()=>this.renderSparks(), 150); } return; }
+          this.kpiCards.forEach(c=>{ const el = document.getElementById('spark_'+c.key); if(!el) return; const data = Array.from({length: 16}, ()=> Math.max(1, c.value * (0.9 + Math.random()*0.2))); const isDark = document.documentElement.classList.contains('dark'); this.sparkCharts[c.key]?.destroy?.(); this.sparkCharts[c.key] = new window.Chart(el.getContext('2d'), { type: 'line', data: { labels: data.map((_,i)=>i), datasets: [{ data, borderColor: isDark?'#a5b4fc':'#6366f1', tension: 0.3, pointRadius: 0, borderWidth: 2 }] }, options: { responsive: true, plugins: { legend: { display:false }, tooltip: { enabled:false } }, scales: { x: { display:false }, y: { display:false } } } }); });
+        },
+        renderCharts(){
+          if (typeof Chart === 'undefined') { if (this.chartRetry < 20) { this.chartRetry++; setTimeout(()=>this.renderCharts(), 150); } return; }
+          const isDark = document.documentElement.classList.contains('dark');
+          const grid = isDark ? '#1f2937' : '#e5e7eb';
+          const text = isDark ? '#e5e7eb' : '#334155';
+
+          const el1 = document.getElementById('chartMessages');
+          if (el1) {
+            const ctx1 = el1.getContext('2d');
+            if (this.charts.msg && this.charts.msg.destroy) this.charts.msg.destroy();
+            const labels = ['01:00','03:00','05:00','07:00','09:00','11:00','13:00','15:00','17:00','19:00','21:00','23:00'];
+            const dsWA =    [120, 140, 130, 180, 210, 260, 300, 280, 240, 220, 190, 170];
+            const dsSMS =   [ 90, 100, 110, 120, 140, 160, 180, 170, 150, 140, 120, 110];
+            const dsEmail = [150, 160, 170, 190, 220, 240, 260, 250, 230, 210, 200, 190];
+            this.charts.msg = new window.Chart(ctx1, {
+              type: 'line',
+              data: {
+                labels: labels,
+                datasets: [
+                  { label: 'WA', data: dsWA, borderColor: '#22c55e', backgroundColor: 'rgba(34,197,94,0.2)', borderWidth: 3, pointRadius: 2, tension: 0.35, fill: true },
+                  { label: 'SMS', data: dsSMS, borderColor: '#f59e0b', backgroundColor: 'rgba(245,158,11,0.2)', borderWidth: 3, pointRadius: 2, tension: 0.35, fill: true },
+                  { label: 'Email', data: dsEmail, borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,0.2)', borderWidth: 3, pointRadius: 2, tension: 0.35, fill: true }
+                ]
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { labels: { color: text } } },
+                scales: {
+                  x: { grid: { color: grid }, ticks: { color: text } },
+                  y: { grid: { color: grid }, ticks: { color: text } }
+                }
+              }
+            });
+            this.charts.msg.update();
+          }
+
+          const el2 = document.getElementById('chartResellers');
+          if (el2) {
+            const ctx2 = el2.getContext('2d');
+            if (this.charts.res && this.charts.res.destroy) this.charts.res.destroy();
+
+            // Always use demo data to ensure chart works
+            const demoData = [
+              { name: 'TechCorp', data: [480, 500, 490, 520, 510, 530, 520] },
+              { name: 'GlobalSys', data: [380, 390, 400, 410, 405, 415, 410] },
+              { name: 'DataFlow', data: [350, 360, 370, 375, 380, 385, 380] },
+              { name: 'CloudNet', data: [240, 250, 255, 260, 265, 258, 260] },
+              { name: 'WebHub', data: [180, 185, 190, 195, 188, 192, 190] }
+            ];
+
+            const chartData = this.topResellers && this.topResellers.length > 0 ? this.topResellers : demoData;
+
+            this.charts.res = new window.Chart(ctx2, {
+              type: 'line',
+              data: {
+                labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                datasets: chartData.map((r, index) => ({
+                  label: r.name,
+                  data: r.data,
+                  borderColor: ['#6366f1', '#22c55e', '#f59e0b', '#06b6d4', '#a855f7'][index],
+                  backgroundColor: ['rgba(99, 102, 241, 0.1)', 'rgba(34, 197, 94, 0.1)', 'rgba(245, 158, 11, 0.1)', 'rgba(6, 182, 212, 0.1)', 'rgba(168, 85, 247, 0.1)'][index],
+                  borderWidth: 2,
+                  pointRadius: 4,
+                  pointBackgroundColor: ['#6366f1', '#22c55e', '#f59e0b', '#06b6d4', '#a855f7'][index],
+                  pointBorderColor: '#ffffff',
+                  pointBorderWidth: 2,
+                  tension: 0.3,
+                  fill: false
+                }))
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                  legend: {
+                    labels: { color: text },
+                    display: true
+                  }
+                },
+                scales: {
+                  x: {
+                    grid: { color: grid },
+                    ticks: { color: text }
+                  },
+                  y: {
+                    grid: { color: grid },
+                    ticks: { color: text },
+                    beginAtZero: true
+                  }
+                }
+              }
+            });
+          }
+        },
+      }
+    }
+
+    // Re-render charts on theme change
+    document.addEventListener('alpine:init', () => {
+      const observer = new MutationObserver(() => {
+        const root = document.querySelector('[x-data]');
+        if (!root || !root.__x) return;
+        const state = root.__x.$data;
+        queueMicrotask(()=>{ state.renderSparks(); state.renderCharts(true); window.lucide && window.lucide.createIcons(); });
+      });
+      observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+
+      // Create global function for DLQ reprocess
+      const createGlobalFunction = () => {
+        const root = document.querySelector('[x-data]');
+        if (root && root.__x) {
+          window.globalReprocessDLQ = (params) => {
+            console.log('Global DLQ function called with:', params);
+            root.__x.$data.reprocessDLQ(params);
+          };
+        }
+      };
+
+      // Create immediately and also after a delay to ensure Alpine is ready
+      createGlobalFunction();
+      setTimeout(createGlobalFunction, 100);
+      setTimeout(createGlobalFunction, 500);
+    });
+  </script>
+  <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <!-- Lucide icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script>
+    // Suppress Tailwind CDN production warning banner by overriding console.warn once
+    const _warn = console.warn; console.warn = function(msg){ if(String(msg||'').includes('cdn.tailwindcss.com should not be used in production')) return; _warn.apply(console, arguments); };
+  </script>
+  <style>
+    html, body { height: 100%; overflow-x: hidden; }
+    /* Hide cloaked elements until Alpine is ready */
+    [x-cloak] { display: none !important; }
+    /* Scrollbar subtle */
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-thumb { background: #c7d2fe; border-radius: 9999px; }
+    .dark ::-webkit-scrollbar-thumb { background: #4f46e5; }
+    /* Prevent horizontal overflow */
+    .main-content { overflow-x: hidden; }
+  </style>
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#111827" />
+</head>
+<body class="bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased">
+  <!-- App wrapper -->
+  <div class="w-full h-screen">
+    <!-- Sidebar -->
+    <aside class="hidden lg:flex fixed left-0 top-0 bottom-0 w-72 flex-col border-r border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 backdrop-blur z-50">
+      <div class="h-16 flex items-center gap-3 px-5 border-b border-slate-200 dark:border-slate-800">
+        <div class="w-8 h-8 rounded bg-brand-600 text-white grid place-content-center font-bold">A</div>
+        <div>
+          <div class="text-sm font-semibold">Admin</div>
+          <div class="text-xs text-slate-500">Environment: <span class="font-medium" x-text="env"></span></div>
+        </div>
+      </div>
+      <nav class="flex-1 overflow-y-auto py-3">
+        <ul class="text-sm space-y-1 px-3">
+          <template x-for="item in sidebar" :key="item.label">
+            <li>
+              <a :href="item.href || '#'"
+                 @click="item.href ? null : setActive(item.label)"
+                 :class="active===item.label ? 'bg-brand-50 dark:bg-slate-800 text-brand-700 dark:text-white' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'"
+                 class="flex items-center gap-3 px-3 py-2 rounded transition">
+                <i :data-lucide="item.icon" class="w-4 h-4"></i>
+                <span x-text="item.label"></span>
+              </a>
+            </li>
+          </template>
+        </ul>
+      </nav>
+      <div class="p-3 border-t border-slate-200 dark:border-slate-800">
+        <button @click="toggleTheme()" class="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">
+          <i data-lucide="moon" class="w-4 h-4" x-show="$data.theme==='light'"></i>
+          <i data-lucide="sun" class="w-4 h-4" x-show="$data.theme==='dark'"></i>
+          <span>Toggle Theme</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <div class="lg:pl-72 flex flex-col min-w-0 h-screen">
+      <!-- Topbar -->
+      <header class="h-16 flex items-center gap-3 px-4 border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 backdrop-blur sticky top-0 z-40">
+        <button class="lg:hidden inline-flex items-center justify-center p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="mobileSidebar=true"><i data-lucide="menu" class="w-5 h-5"></i></button>
+        <div class="hidden lg:flex items-center gap-2 text-slate-500">
+          <i data-lucide="home" class="w-4 h-4"></i>
+          <span class="text-xs">Home</span>
+          <span class="text-xs">›</span>
+          <span class="text-xs">Admin</span>
+          <span class="text-xs">›</span>
+          <span class="text-xs font-medium">Dashboard</span>
+        </div>
+        <div class="flex-1 min-w-0 flex items-center justify-center">
+          <div class="w-full max-w-2xl relative">
+            <input x-model.debounce.300ms="filters.search" @keydown.slash.window.prevent="$el.focus()" type="text" placeholder="Search (press /)" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded pl-9 pr-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button class="relative p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="openNotifications()">
+            <i data-lucide="bell" class="w-5 h-5"></i>
+            <span class="absolute -top-0.5 -right-0.5 w-2 h-2 bg-red-500 rounded-full" x-show="kpis.incidents>0" aria-live="polite"></span>
+          </button>
+       
+          <button class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="openHelp()"><i data-lucide="help-circle" class="w-5 h-5"></i></button>
+          <div class="relative" x-data="{open:false}" @keydown.escape.window="open=false">
+            <button @click="open=!open" class="inline-flex items-center gap-2 px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
+              <img :src="user.avatar || 'https://i.pravatar.cc/28'" alt="avatar" class="w-7 h-7 rounded-full object-cover" />
+              <i data-lucide="chevron-down" class="w-4 h-4"></i>
+            </button>
+            <div x-show="open" x-transition @click.outside="open=false" class="absolute right-0 mt-2 w-52 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded shadow-lg overflow-hidden z-50">
+              <button @click="open=false; openProfile()" class="w-full text-left flex items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="user" class="w-4 h-4"></i> Profile</button>
+              <button @click="open=false; openSettings()" class="w-full text-left flex items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="settings" class="w-4 h-4"></i> Settings</button>
+              <button @click="signOut()" class="w-full text-left flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40"><i data-lucide="log-out" class="w-4 h-4"></i> Sign out</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Scroll container: only content scrolls -->
+      <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden main-content">
+      <!-- Filter bar + Quick actions -->
+      <div class="sticky top-0 z-30 bg-white/95 dark:bg-slate-950/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+        <div class="px-4 py-3 grid grid-cols-1 gap-3 xl:grid-cols-12">
+          <div class="xl:col-span-9 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-2">
+            <select x-model="filters.range" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>24h</option><option>7d</option><option>30d</option><option>90d</option><option>ytd</option></select>
+            <select x-model="filters.tz" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>UTC</option><option>Asia/Kolkata</option><option>America/New_York</option></select>
+            <select x-model="filters.reseller" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+              <option value="*">All Resellers</option>
+              <template x-for="r in resellers" :key="r">
+                <option x-text="r"></option>
+              </template>
+            </select>
+            <select x-model="filters.tenant" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="*">All Tenants</option><option>T1</option><option>T2</option></select>
+            <select x-model="filters.channel" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="*">All Channels</option><option value="wa">WhatsApp</option><option value="sms">SMS</option><option value="email">Email</option><option value="voice">Voice</option></select>
+            <select x-model="filters.region" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="*">All Regions</option><option>us</option><option>eu</option><option>apac</option></select>
+            <select x-model="filters.status" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="*">Any Status</option><option>ok</option><option>warn</option><option>p0</option><option>p1</option></select>
+          </div>
+          <div class="xl:col-span-3 flex flex-wrap gap-2 items-center justify-end">
+            <button @click="refresh()" :disabled="refreshing" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed">
+              <i data-lucide="refresh-cw" :class="refreshing ? 'animate-spin' : ''" class="w-4 h-4"></i>
+              <span x-text="refreshing ? 'Refreshing...' : 'Refresh'"></span>
+            </button>
+            <button @click="exportData()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"><i data-lucide="download" class="w-4 h-4"></i> Export</button>
+            <button @click="openSavedViews()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="bookmark" class="w-4 h-4"></i> Saved Views</button>
+          </div>
+        </div>
+        <div class="px-4 pb-3 flex flex-wrap gap-2">
+          <button @click="$dispatch('open-modal', {modal:'new-tenant'})" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-brand-600 text-white"><i data-lucide="users" class="w-4 h-4"></i> New Tenant</button>
+          <button @click="$dispatch('open-modal', {modal:'new-reseller'})" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-brand-100 text-brand-700 dark:bg-brand-800/30 dark:text-brand-200"><i data-lucide="users" class="w-4 h-4"></i> New Reseller</button>
+          <button @click="$dispatch('open-modal', {modal:'incident'})" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-red-600 text-white"><i data-lucide="siren" class="w-4 h-4"></i> Open Incident</button>
+          <button @click="$dispatch('open-modal', {modal:'announcement'})" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-emerald-600 text-white"><i data-lucide="megaphone" class="w-4 h-4"></i> Send Announcement</button>
+          <button @click="openReprocessDLQ()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-amber-600 text-white"><i data-lucide="play" class="w-4 h-4"></i> Reprocess DLQ</button>
+        </div>
+      </div>
+
+      <!-- Content -->
+      <main class="p-4 space-y-6">
+        <!-- KPI Banner -->
+        <section class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-4">
+          <template x-for="card in kpiCards" :key="card.key">
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900 cursor-pointer" @click="card.key==='messages' ? openNoMessages() : null">
+              <div class="flex items-center justify-between">
+                <div class="text-xs text-slate-500" x-text="card.label"></div>
+                <button class="text-xs text-brand-600 hover:underline" @click="openKpiDetails(card)">View</button>
+              </div>
+              <div class="mt-2 flex items-end justify-between">
+                <div class="text-2xl font-semibold" x-text="formatNumber(card.value)"></div>
+                <div :class="card.delta>=0 ? 'text-emerald-600' : 'text-red-600'" class="text-xs font-medium" x-text="deltaText(card.delta)"></div>
+              </div>
+              <div class="mt-2 h-10">
+                <canvas :id="'spark_'+card.key" class="w-full h-10"></canvas>
+              </div>
+            </div>
+          </template>
+        </section>
+
+        <!-- Health & Incidents Row -->
+        <section class="grid gap-3 lg:grid-cols-3">
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center gap-2 mb-2"><i data-lucide="activity" class="w-4 h-4"></i><h3 class="font-medium">System Status</h3></div>
+            <dl class="grid grid-cols-2 gap-3 text-sm">
+              <div><dt class="text-slate-500">API p95</dt><dd class="font-medium" x-text="health.apiP95+' ms'"></dd></div>
+              <div><dt class="text-slate-500">Error rate</dt><dd class="font-medium" x-text="health.errorRate+'%'"></dd></div>
+              <div><dt class="text-slate-500">Webhook success</dt><dd class="font-medium" x-text="health.webhookSuccess+'%'"></dd></div>
+              <div><dt class="text-slate-500">Workers online</dt><dd class="font-medium" x-text="health.workersOnline"></dd></div>
+            </dl>
+          </div>
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center justify-between mb-2"><div class="flex items-center gap-2"><i data-lucide="alert-triangle" class="w-4 h-4"></i><h3 class="font-medium">Incidents</h3></div><button @click="openIncident()" class="text-xs px-2 py-1 rounded bg-red-600 text-white">Open</button></div>
+            <ul class="space-y-2 max-h-40 overflow-auto" aria-live="polite">
+              <template x-if="incidents.length===0"><li class="text-sm text-slate-500">No open incidents</li></template>
+              <template x-for="inc in incidents" :key="inc.id">
+                <li class="text-sm flex items-center justify-between">
+                  <div>
+                    <span class="font-medium" x-text="inc.title"></span>
+                    <span class="ml-2 text-xs" :class="severityBadge(inc.severity)">
+                      <span x-text="inc.severity.toUpperCase()"></span>
+                    </span>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <button class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700" @click="ackIncident(inc.id)">Ack</button>
+                    <button class="text-xs px-2 py-1 rounded bg-emerald-600 text-white" @click="resolveIncident(inc.id)">Resolve</button>
+                  </div>
+                </li>
+              </template>
+            </ul>
+          </div>
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center gap-2 mb-2"><i data-lucide="network" class="w-4 h-4"></i><h3 class="font-medium">Provider Connectivity</h3></div>
+            <div class="grid grid-cols-4 gap-2 text-xs">
+              <template x-for="provider in providers" :key="provider.name">
+                <div class="col-span-2 sm:col-span-1">
+                  <div class="font-medium mb-1" x-text="provider.name"></div>
+                  <div class="flex gap-1">
+                    <template x-for="region in provider.regions">
+                      <span class="w-2.5 h-2.5 rounded-full" :class="region.status"></span>
+                    </template>
+                  </div>
+                </div>
+              </template>
+            </div>
+          </div>
+        </section>
+
+        <!-- Usage & Deliverability Row -->
+        <section class="grid gap-3 lg:grid-cols-3">
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900 lg:col-span-2">
+            <div class="flex items-center gap-2 mb-2"><i data-lucide="message-square" class="w-4 h-4"></i><h3 class="font-medium">Messages by Channel</h3></div>
+            <canvas id="chartMessages" class="w-full h-64"></canvas>
+          </div>
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center gap-2 mb-2">
+              <i data-lucide="trending-up" class="w-4 h-4"></i>
+              <h3 class="font-medium">Top Resellers</h3>
+            </div>
+          
+            <!-- Direct List Instead of Chart -->
+            <ul class="space-y-2 text-sm">
+              <li class="flex justify-between border-b pb-1">
+                <span>Reseller A</span>
+                <span class="font-medium">$12,500</span>
+              </li>
+              <li class="flex justify-between border-b pb-1">
+                <span>Reseller B</span>
+                <span class="font-medium">$9,800</span>
+              </li>
+              <li class="flex justify-between border-b pb-1">
+                <span>Reseller C</span>
+                <span class="font-medium">$7,600</span>
+              </li>
+              <li class="flex justify-between border-b pb-1">
+                <span>Reseller D</span>
+                <span class="font-medium">$5,300</span>
+              </li>
+              <li class="flex justify-between">
+                <span>Reseller E</span>
+                <span class="font-medium">$4,200</span>
+              </li>
+            </ul>
+          </div>
+          
+        </section>
+
+        <!-- Tenants & Onboarding Row -->
+        <section class="grid gap-3 lg:grid-cols-3">
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900 lg:col-span-2">
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-2"><i data-lucide="users" class="w-4 h-4"></i><h3 class="font-medium">Top Tenants</h3></div>
+              <div class="flex items-center gap-2 text-xs">
+                <button @click="tenantSort='messages'" :class="tenantSort==='messages' ? 'underline' : ''">Messages</button>
+                <button @click="tenantSort='errors'" :class="tenantSort==='errors' ? 'underline' : ''">Errors</button>
+                <button @click="tenantSort='spend'" :class="tenantSort==='spend' ? 'underline' : ''">Spend</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead class="text-left text-slate-500">
+                  <tr>
+                    <th class="py-2">Tenant</th>
+                    <th class="py-2">Reseller</th>
+                    <th class="py-2">Messages</th>
+                    <th class="py-2">Errors</th>
+                    <th class="py-2">Spend</th>
+                    <th class="py-2">Status</th>
+                    <th class="py-2 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <template x-for="t in sortedTenants()" :key="t.id">
+                    <tr class="border-t border-slate-100 dark:border-slate-800">
+                      <td class="py-2 font-medium" x-text="t.name"></td>
+                      <td class="py-2" x-text="t.reseller"></td>
+                      <td class="py-2" x-text="formatNumber(t.messages)"></td>
+                      <td class="py-2" x-text="t.errors"></td>
+                      <td class="py-2" x-text="'$'+t.spend.toFixed(2)"></td>
+                      <td class="py-2"><span class="text-xs px-2 py-1 rounded" :class="statusPill(t.status)" x-text="t.status"></span></td>
+                      <td class="py-2">
+                        <div class="flex items-center gap-2 justify-end">
+                          <button class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700" @click="openTenant(t)">Open</button>
+          <button class="text-xs px-2 py-1 rounded bg-blue-600 text-white ml-1" @click="alert('Test modal for ' + t.name)">Test</button>
+                          <button class="text-xs px-2 py-1 rounded bg-amber-600 text-white" @click="pauseTenant(t)">Pause</button>
+                          <button class="text-xs px-2 py-1 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900" @click="impersonateTenant(t)">Impersonate</button>
+                        </div>
+                      </td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center gap-2 mb-2"><i data-lucide="clipboard-list" class="w-4 h-4"></i><h3 class="font-medium">Onboarding Pipeline</h3></div>
+            <ul class="space-y-2 text-sm">
+              <li class="flex justify-between"><span>Invited</span><span x-text="onboarding.invited"></span></li>
+              <li class="flex justify-between"><span>Connected Channels</span><span x-text="onboarding.connected"></span></li>
+              <li class="flex justify-between"><span>First Campaign</span><span x-text="onboarding.firstCampaign"></span></li>
+              <li class="flex justify-between"><span>Live Bot</span><span x-text="onboarding.liveBot"></span></li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- Operations Row -->
+        <section class="grid gap-3 lg:grid-cols-3">
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center gap-2 mb-2"><i data-lucide="webhook" class="w-4 h-4"></i><h3 class="font-medium">DLQ Summary</h3></div>
+            <ul class="text-sm space-y-1">
+              <li class="flex justify-between"><span>Webhooks</span><span x-text="dlq.webhooks"></span></li>
+              <li class="flex justify-between"><span>Messages</span><span x-text="dlq.messages"></span></li>
+              <li class="flex justify-between"><span>Exports</span><span x-text="dlq.exports"></span></li>
+            </ul>
+            <div class="mt-3"><button @click="openReprocessDLQ()" class="text-xs px-3 py-1.5 rounded bg-amber-600 text-white">Reprocess</button></div>
+          </div>
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center gap-2 mb-2"><i data-lucide="scale" class="w-4 h-4"></i><h3 class="font-medium">Queue Workers</h3></div>
+            <div class="text-sm">Online: <span class="font-medium" x-text="health.workersOnline"></span> · Utilization: <span class="font-medium" x-text="health.utilization+'%'"></span></div>
+            <div class="mt-3"><button @click="openScaleWorkers()" class="text-xs px-3 py-1.5 rounded border border-slate-300 dark:border-slate-700">Scale</button></div>
+          </div>
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center gap-2 mb-2"><i data-lucide="list" class="w-4 h-4"></i><h3 class="font-medium">Recent Admin Actions</h3></div>
+            <ul class="text-sm space-y-1 max-h-32 overflow-auto">
+              <template x-for="a in adminActions" :key="a.id">
+                <li><span class="text-slate-500" x-text="a.ts"></span> — <span x-text="a.text"></span></li>
+              </template>
+            </ul>
+          </div>
+        </section>
+      </main>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile sidebar drawer -->
+  <div class="fixed inset-0 z-50 lg:hidden" x-show="mobileSidebar" x-transition x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="mobileSidebar=false"></div>
+    <aside class="absolute left-0 top-0 bottom-0 w-72 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 p-3 overflow-y-auto">
+      <div class="flex items-center justify-between h-12">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded bg-brand-600 text-white grid place-content-center font-bold">A</div>
+          <div class="text-sm font-semibold">Admin</div>
+        </div>
+        <button @click="mobileSidebar=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <nav class="py-3">
+        <ul class="text-sm space-y-1">
+          <template x-for="item in sidebar" :key="item.label">
+            <li>
+              <a :href="item.href || '#'"
+                 @click="item.href ? mobileSidebar=false : setActive(item.label)"
+                 :class="active===item.label ? 'bg-brand-50 dark:bg-slate-800 text-brand-700 dark:text-white' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'"
+                 class="flex items-center gap-3 px-3 py-2 rounded transition">
+                <i :data-lucide="item.icon" class="w-4 h-4"></i>
+                <span x-text="item.label"></span>
+              </a>
+            </li>
+          </template>
+        </ul>
+      </nav>
+      <div class="p-2">
+        <button @click="toggleTheme()" class="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"><i data-lucide="sun" class="w-4 h-4"></i> Toggle Theme</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- All Modals / Drawers -->
+  <div x-data="{open:false, title:'', content:'', action:null}"
+       x-init="console.log('Simple modal initialized'); window.addEventListener('open-simple-modal', (e) => { console.log('Simple modal event received:', e.detail); title=e.detail.title; content=e.detail.content; action=e.detail.action||null; open=true; })"
+       x-ref="simpleModal" x-show="open" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="open=false"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-semibold" x-text="title"></h3>
+        <button @click="open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="mt-2 text-sm" x-html="content"></div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="open=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900" @click="action ? action() : open=false">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Tenant Modal -->
+  <div x-data="{open:false, name:'', slug:'', region:'us', owner:'', error:''}"
+       x-init="window.addEventListener('open-tenant', ()=>{ name=''; slug=''; region='us'; owner=''; error=''; open=true; })"
+       x-ref="tenantModal" x-show="open" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="open=false"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">New Tenant</h3><button @click="open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div><label class="block text-slate-500 mb-1">Name</label><input x-model="name" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+        <div><label class="block text-slate-500 mb-1">Slug</label><input x-model="slug" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-slate-500 mb-1">Region</label><select x-model="region" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>us</option><option>eu</option><option>apac</option></select></div>
+          <div><label class="block text-slate-500 mb-1">Owner Email</label><input type="email" x-model="owner" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+        </div>
+        <p class="text-xs text-red-600" x-text="error"></p>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="open=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-brand-600 text-white" @click="(()=>{ if(!name||!slug||!owner){ error='All fields required'; return;} const root=document.querySelector('[x-data]'); root && root.__x && root.__x.$data.addTenant({name,slug,region,owner}); open=false; })()">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Reseller Modal -->
+  <div x-data="{open:false, name:'', domain:'', error:''}"
+       x-init="window.addEventListener('open-reseller', ()=>{ name=''; domain=''; error=''; open=true; })"
+       x-ref="resellerModal" x-show="open" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="open=false"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">New Reseller</h3><button @click="open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div><label class="block text-slate-500 mb-1">Name</label><input x-model="name" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+        <div><label class="block text-slate-500 mb-1">Domain</label><input x-model="domain" placeholder="reseller.example" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+        <p class="text-xs text-red-600" x-text="error"></p>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="open=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-brand-600 text-white" @click="(()=>{ if(!name||!domain){ error='All fields required'; return;} const root=document.querySelector('[x-data]'); root && root.__x && root.__x.$data.addReseller(name); open=false; })()">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Open Incident Modal -->
+  <div x-data="{open:false, severity:'p1', title:'', regions:'', channels:'', error:''}"
+       x-init="window.addEventListener('open-incident', ()=>{ severity='p1'; title=''; regions=''; channels=''; error=''; open=true; })"
+       x-ref="incidentModal" x-show="open" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="open=false"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Open Incident</h3><button @click="open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div><label class="block text-slate-500 mb-1">Severity</label><select x-model="severity" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="p0">P0</option><option value="p1">P1</option><option value="p2">P2</option></select></div>
+        <div><label class="block text-slate-500 mb-1">Title</label><input x-model="title" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+        <div class="grid grid-cols-2 gap-3"><div><label class="block text-slate-500 mb-1">Regions</label><input x-model="regions" placeholder="us,eu" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div><div><label class="block text-slate-500 mb-1">Channels</label><input x-model="channels" placeholder="sms,email" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div></div>
+        <p class="text-xs text-red-600" x-text="error"></p>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="open=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-red-600 text-white" @click="(()=>{ if(!title){ error='Title required'; return;} const root=document.querySelector('[x-data]'); root && root.__x && root.__x.$data.createIncident({severity,title,regions,channels}); open=false; })()">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Send Announcement Modal -->
+  <div x-data="{open:false, target:'all', channels:{app:true,email:false}, subject:'', body:'', error:''}"
+       x-init="window.addEventListener('open-announcement', ()=>{ target='all'; channels={app:true,email:false}; subject=''; body=''; error=''; open=true; })"
+       x-ref="announceModal" x-show="open" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="open=false"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Send Announcement</h3><button @click="open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div><label class="block text-slate-500 mb-1">Target</label><select x-model="target" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="all">All admins</option><option value="resellers">Reseller admins</option><option value="tenants">Tenant admins</option></select></div>
+        <div class="flex items-center gap-4"><label class="inline-flex items-center gap-2"><input type="checkbox" x-model="channels.app"/> <span>In-app</span></label><label class="inline-flex items-center gap-2"><input type="checkbox" x-model="channels.email"/> <span>Email</span></label></div>
+        <div><label class="block text-slate-500 mb-1">Subject</label><input x-model="subject" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+        <div><label class="block text-slate-500 mb-1">Body</label><textarea x-model="body" rows="4" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"></textarea></div>
+        <p class="text-xs text-red-600" x-text="error"></p>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="open=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-emerald-600 text-white" @click="(()=>{ if(!subject||!body){ error='Subject and body required'; return;} const root=document.querySelector('[x-data]'); root && root.__x && root.__x.$data.sendAnnouncement({target,channels,subject,body}); open=false; })()">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reprocess DLQ Modal -->
+  <div x-data="{open:false, module:'webhooks', window:'1h', rate:100, retries:3}"
+       x-init="window.addEventListener('open-dlq', (e) => {
+         console.log('DLQ modal opening event received');
+         module='webhooks';
+         window='1h';
+         rate=100;
+         retries=3;
+         open=true;
+       })"
+       x-ref="dlqModal" x-show="open" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="open=false"></div>
+    <div class="absolute inset-x-0 top-24 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Reprocess DLQ</h3><button @click="open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div><label class="block text-slate-500 mb-1">Module</label><select x-model="module" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>webhooks</option><option>messages</option><option>exports</option></select></div>
+        <div class="grid grid-cols-3 gap-3"><div><label class="block text-slate-500 mb-1">Time Window</label><select x-model="window" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="1h">Last 1h</option><option value="6h">Last 6h</option><option value="24h">Last 24h</option></select></div><div><label class="block text-slate-500 mb-1">Rate Limit</label><input type="number" x-model.number="rate" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div><div><label class="block text-slate-500 mb-1">Max Retries</label><input type="number" x-model.number="retries" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div></div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="open=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-amber-600 text-white" @click="(()=>{ if(window.globalReprocessDLQ) { window.globalReprocessDLQ({module, window, rate, retries}); } else { console.error('Global DLQ function not available'); } open=false; })()">Run</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Resellers Details Modal -->
+  <div x-data="{open:false}"
+       x-init="window.addEventListener('open-reseller-details', ()=>{ open=true; })"
+       x-ref="resellerDetailsModal" x-show="open" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="open=false"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg overflow-hidden">
+      <div class="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800">
+        <h3 class="font-semibold">Top Resellers Performance</h3>
+        <button @click="open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-4 space-y-4">
+        <div class="grid gap-4">
+          <template x-for="(reseller, index) in $el.__x?.$data?.topResellers || []" :key="reseller.name">
+            <div class="flex items-center justify-between p-4 border border-slate-200 dark:border-slate-700 rounded-lg">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold"
+                     :style="`background-color: ${['#6366f1', '#22c55e', '#f59e0b', '#06b6d4', '#a855f7'][index]}`">
+                  <span x-text="reseller.name"></span>
+                </div>
+                <div>
+                  <h4 class="font-medium" x-text="reseller.name"></h4>
+                  <p class="text-sm text-slate-500" x-text="reseller.tenants + ' tenants'"></p>
+                </div>
+              </div>
+              <div class="text-right">
+                <div class="font-semibold" x-text="reseller.messages.toLocaleString() + ' messages'"></div>
+                <div class="text-sm text-green-600" x-text="'$' + reseller.revenue.toLocaleString()"></div>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 p-4 border-t border-slate-200 dark:border-slate-800">
+        <button class="px-4 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="open=false">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Saved Views Modal -->
+  <div x-data="{open:false, savedViews: [{name:'Default View', description:'Standard dashboard filters', isDefault:true}, {name:'High Priority', description:'Incidents and critical alerts', isDefault:false}, {name:'Revenue Focus', description:'Top performing resellers and tenants', isDefault:false}], newViewName:'', newViewDesc:'', editing:false}"
+       x-init="window.addEventListener('open-saved-views', ()=>{ open=true; })"
+       x-ref="savedViewsModal" x-show="open" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="open=false"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg overflow-hidden">
+      <div class="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800">
+        <h3 class="font-semibold">Saved Views</h3>
+        <button @click="open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-4 space-y-4 max-h-96 overflow-y-auto">
+        <!-- Existing Views -->
+        <div class="space-y-2">
+          <h4 class="font-medium text-sm text-slate-600 dark:text-slate-400">Your Saved Views</h4>
+          <template x-for="(view, index) in savedViews" :key="index">
+            <div class="flex items-center justify-between p-3 border border-slate-200 dark:border-slate-700 rounded">
+              <div class="flex-1">
+                <div class="flex items-center gap-2">
+                  <span class="font-medium" x-text="view.name"></span>
+                  <span x-show="view.isDefault" class="text-xs px-2 py-0.5 bg-brand-100 text-brand-700 rounded">Default</span>
+                </div>
+                <p class="text-sm text-slate-500" x-text="view.description"></p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800" @click="(()=>{ const root=document.querySelector('[x-data]'); root.__x.$data.toast('Loaded view: '+view.name); open=false; })()">Load</button>
+                <button x-show="!view.isDefault" class="text-xs px-2 py-1 rounded border border-red-300 text-red-600 hover:bg-red-50" @click="(()=>{ savedViews.splice(index, 1); })">Delete</button>
+              </div>
+            </div>
+          </template>
+        </div>
+
+        <!-- Create New View -->
+        <div class="border-t border-slate-200 dark:border-slate-700 pt-4">
+          <h4 class="font-medium text-sm text-slate-600 dark:text-slate-400 mb-3">Create New View</h4>
+          <div class="space-y-3">
+            <div><label class="block text-sm text-slate-600 dark:text-slate-400 mb-1">View Name</label><input x-model="newViewName" class="w-full px-3 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="Enter view name" /></div>
+            <div><label class="block text-sm text-slate-600 dark:text-slate-400 mb-1">Description</label><input x-model="newViewDesc" class="w-full px-3 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="Describe this view" /></div>
+            <button class="inline-flex items-center gap-2 px-4 py-2 text-sm rounded bg-brand-600 text-white hover:bg-brand-700" @click="(()=>{ if(!newViewName.trim()) return; savedViews.push({name: newViewName, description: newViewDesc || 'Custom view', isDefault: false}); newViewName=''; newViewDesc=''; })()">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              Save Current View
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 p-4 border-t border-slate-200 dark:border-slate-800">
+        <button class="px-4 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="open=false">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div x-data="{open:false, density:'comfortable', env:'Prod'}"
+       x-init="window.addEventListener('open-settings', ()=>{ open=true; })"
+       x-ref="settingsModal" x-show="open" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="open=false"></div>
+    <div class="absolute inset-x-0 top-24 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Settings</h3><button @click="open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div><label class="block text-slate-500 mb-1">Density</label><select x-model="density" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></div>
+        <div><label class="block text-slate-500 mb-1">Environment</label><select x-model="env" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>Dev</option><option>Stage</option><option>Prod</option></select></div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="open=false">Close</button>
+        <button class="px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900" @click="(()=>{ const root=document.querySelector('[x-data]'); root.__x.$data.env = env; root.__x.$data.filters.density = density; open=false; })()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Profile Modal -->
+  <div x-data="{open:false, name:'', email:'', fileName:'', avatar:''}"
+       x-init="window.addEventListener('open-profile', ()=>{ const root=document.querySelector('[x-data]'); if(!root||!root.__x) { open=true; return;} const app=root.__x.$data; name=app.user.name; email=app.user.email; avatar=app.user.avatar||''; fileName=''; open=true; })"
+       x-ref="profileModal" x-show="open" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="open=false"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-semibold">Profile</h3>
+        <button @click="open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="mt-3 grid gap-3">
+        <div class="flex items-center gap-3">
+          <img :src="avatar || 'https://i.pravatar.cc/80'" alt="avatar" class="w-14 h-14 rounded-full object-cover border border-slate-200 dark:border-slate-700" />
+          <div>
+            <div class="text-sm text-slate-500">Upload new avatar</div>
+            <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded border border-slate-300 dark:border-slate-700 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800">
+              <i data-lucide="upload" class="w-4 h-4"></i>
+              <span class="text-sm">Choose file</span>
+              <input type="file" class="hidden" @change="e=>{ const f=e.target.files[0]; if(!f) return; fileName=f.name; const r=new FileReader(); r.onload=ev=>avatar=ev.target.result; r.readAsDataURL(f); }" accept="image/*" />
+            </label>
+            <div class="text-xs mt-1" x-text="fileName || 'No file chosen'"></div>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3 text-sm">
+          <div>
+            <label class="block text-slate-500 mb-1">Name</label>
+            <input x-model="name" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" />
+          </div>
+          <div>
+            <label class="block text-slate-500 mb-1">Email</label>
+            <input x-model="email" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" />
+          </div>
+        </div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="open=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900" @click="(()=>{ const root=document.querySelector('[x-data]'); if(!root||!root.__x) return; const app=root.__x.$data; if(name) app.user.name=name; if(email) app.user.email=email; if(avatar) app.user.avatar=avatar; open=false; app.toast('Profile updated successfully!'); })()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toasts -->
+  <div class="fixed bottom-4 right-4 space-y-2 z-50" x-data="{
+    items: [],
+    addToast(message) {
+      this.items.push(message);
+      setTimeout(() => {
+        this.items.shift();
+      }, 3000);
+    }
+  }" x-ref="toasts">
+    <template x-for="(t,idx) in items" :key="idx">
+      <div class="px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow animate-in slide-in-from-right-2 fade-in duration-300">
+        <span x-text="t"></span>
+      </div>
+    </template>
+  </div>
+
+  <!-- Duplicate adminApp script removed to avoid conflicts -->
+</body>
+</html>
+
+

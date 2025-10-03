@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="en" x-data="billingApp()" x-init="init()" :class="theme==='dark' ? 'dark' : ''">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin — Billing & Finance</title>
+  <!-- Inter font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- TailwindCSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui'] },
+          colors: {
+            brand: {
+              50: '#eef2ff', 100: '#e0e7ff', 200: '#c7d2fe', 300: '#a5b4fc',
+              400: '#818cf8', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca',
+              800: '#3730a3', 900: '#312e81'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Alpine.js -->
+  <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <!-- Lucide icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js (optional, used for tiny trends) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script>
+    function billingApp(){
+      return {
+        // UI + State
+        theme: 'light',
+        env: 'Prod',
+        user: { name: 'Admin User', email: 'admin@example.com', avatar: '' },
+        active: 'Billing & Finance',
+        mobileSidebar: false,
+        showNotifications: false,
+        refreshing: false,
+        currentTab: 'overview',
+        tabs: [
+          { id:'overview', label:'Overview', icon:'wallet' },
+          { id:'subscriptions', label:'Subscriptions', icon:'receipt' },
+          { id:'invoices', label:'Invoices', icon:'file-text' },
+          { id:'payments', label:'Payments', icon:'credit-card' },
+          { id:'payouts', label:'Payouts & Revenue', icon:'banknote' },
+          { id:'tax', label:'Tax/VAT/GST', icon:'percent' },
+          { id:'credits', label:'Credits & Adjustments', icon:'piggy-bank' },
+          { id:'dunning', label:'Dunning & Collections', icon:'alarm-clock' },
+          { id:'connectors', label:'Connectors & Methods', icon:'plug' },
+          { id:'exports', label:'Accounting Exports', icon:'file-spreadsheet' },
+          { id:'reports', label:'Reports', icon:'bar-chart-3' },
+          { id:'logs', label:'Logs', icon:'list' },
+          { id:'audit', label:'Audit', icon:'shield-check' },
+          { id:'settings', label:'Settings', icon:'settings' },
+        ],
+        sidebar: [
+          {label:'Dashboard', href:'index.html'},
+          {label:'Resellers'},
+          {label:'Tenants'},
+          {label:'Global Catalog'},
+          {label:'Plans & Packages'},
+          {label:'Billing & Finance', href:'Billing-Finance.html'},
+          {label:'Global Channels Registry'},
+          {label:'Templates & Catalog'},
+          {label:'Compliance & Policies'},
+          {label:'Security & Platform Keys'},
+          {label:'Domains & Routing'},
+          {label:'Deliverability'},
+          {label:'Message Trace & DLQ'},
+          {label:'Webhooks'},
+          {label:'System Health & Queues'},
+          {label:'Reports & Analytics'},
+          {label:'Audit Log'},
+          {label:'Admin Users & Roles'},
+          {label:'Access Control & SSO'},
+          {label:'Settings'},
+        ],
+        // Header KPI chips
+        kpi: {
+          arr: 120000, mrr: 10000, invoicesOpen: 17, pastDue: 5, failed7d: 3,
+          creditsOutstanding: 1240, payoutsPending: 4
+        },
+        // Filters
+        filters: {
+          q:'', scope:'all', status:'active', currency:'USD', region:'global', range:'30d', tz:'UTC', density:'comfortable', page:1
+        },
+        // Submenus state
+        invoiceSub: 'all',
+        paymentSub: 'all',
+        payoutSub: 'all',
+        connectorSub: 'all',
+        // Overview demo form
+        form: { name:'', email:'', errors:{ name:'', email:'' } },
+        users: [
+          { id:1, name:'John Doe', email:'john@example.com', status:'Active' },
+          { id:2, name:'Jane Smith', email:'jane@acme.co', status:'Invited' },
+          { id:3, name:'Ravi Kumar', email:'ravi@contoso.com', status:'Suspended' },
+        ],
+        // Billing domain demo data
+        invoices: [
+          { id:'inv_2025_000121', subject:'BlueApps', period:'Sep 2025', status:'open', currency:'USD', amount:344.00, tax:0, balance:344.00, sent_at:'—', due_at:'2025-09-15' },
+          { id:'inv_2025_000122', subject:'Sunrise Co', period:'Sep 2025', status:'draft', currency:'USD', amount:199.00, tax:0, balance:199.00, sent_at:'—', due_at:'—' },
+          { id:'inv_2025_000123', subject:'Krypton', period:'Sep 2025', status:'paid', currency:'USD', amount:299.00, tax:0, balance:0.00, sent_at:'2025-09-02', due_at:'2025-09-15' },
+        ],
+        payments: [
+          { id:'pay_01', method:'card', connector:'Stripe', currency:'USD', amount:299.00, status:'succeeded', invoice:'inv_2025_000123', received_at:'2025-09-02' },
+          { id:'pay_02', method:'wire', connector:'Manual', currency:'USD', amount:500.00, status:'pending', invoice:'—', received_at:'2025-09-05' },
+          { id:'pay_03', method:'card', connector:'Stripe', currency:'USD', amount:199.00, status:'failed', invoice:'inv_2025_000122', received_at:'2025-09-03' },
+        ],
+        payouts: [
+          { id:'pyt_2025_09_R001', reseller:'TechCorp', period:'Sep 2025', gross:12500.00, share:20, adjustments:-150.00, net:2470.00, status:'approved', scheduled:'2025-10-01' },
+          { id:'pyt_2025_09_R002', reseller:'GlobalSys', period:'Sep 2025', gross:9800.00, share:18, adjustments:0.00, net:1764.00, status:'pending', scheduled:'2025-10-01' },
+        ],
+        connectors: [
+          { id:'stripe', name:'Stripe', status:'connected', accounts:1, webhooks:'ok', last_sync:'5m ago' },
+          { id:'paddle', name:'Paddle', status:'disconnected', accounts:0, webhooks:'—', last_sync:'—' },
+          { id:'chargebee', name:'Chargebee', status:'connected', accounts:1, webhooks:'needs sync', last_sync:'1h ago' },
+          { id:'whmcs', name:'WHMCS', status:'manual', accounts:0, webhooks:'n/a', last_sync:'—' },
+          { id:'manual', name:'Manual/Offline', status:'enabled', accounts:0, webhooks:'n/a', last_sync:'—' },
+        ],
+        // Selected records for drawers/modals
+        selectedUser: null,
+        editUserData: { id:null, name:'', email:'', status:'Active' },
+        selectedInvoice: null,
+        selectedPayment: null,
+        selectedPayout: null,
+        selectedConnector: null,
+        // Jobs
+        payoutJob: { running:false, progress:0, message:'' },
+        exportJob: { running:false, progress:0, message:'' },
+        // Init + helpers
+        init(){
+          const saved = localStorage.getItem('theme');
+          this.theme = saved || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+          const params = new URLSearchParams(location.search);
+          const tabParam = params.get('tab');
+          if (tabParam) this.currentTab = tabParam;
+          ['q','scope','status','currency','region','range','tz','density','page'].forEach(k=>{ if (params.get(k)) this.filters[k] = params.get(k); });
+          queueMicrotask(()=>{ window.lucide && window.lucide.createIcons(); });
+        },
+        toggleTheme(){ this.theme = this.theme==='dark' ? 'light' : 'dark'; localStorage.setItem('theme', this.theme); },
+        setTab(tab){ this.currentTab = tab; this.persistFilters(); this.toast('Switched to '+tab); },
+        persistFilters(){ const p = new URLSearchParams(); p.set('tab', this.currentTab); Object.entries(this.filters).forEach(([k,v])=> p.set(k, v)); if (this.filters.q) p.set('q', this.filters.q); history.replaceState({}, '', `${location.pathname}?${p.toString()}`); },
+        refresh(){ if (this.refreshing) return; this.refreshing = true; this.toast('Refreshing...'); setTimeout(()=>{ this.refreshing=false; this.toast('Refreshed'); }, 900); },
+        openNotifications(){ this.showNotifications = !this.showNotifications; },
+        toast(msg){
+          const t = document.querySelector('[x-ref="toasts"]');
+          if (t && t.__x) {
+            t.__x.$data.addToast(msg);
+          } else {
+            const toast = document.createElement('div');
+            toast.className = 'fixed bottom-4 right-4 px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow z-50';
+            toast.textContent = msg;
+            document.body.appendChild(toast);
+            setTimeout(()=> toast.remove(), 3000);
+          }
+        },
+        openHelp(){ const ev = new CustomEvent('open-help'); window.dispatchEvent(ev); },
+        openProfile(){ window.dispatchEvent(new CustomEvent('open-profile')); },
+        openSettings(){ window.dispatchEvent(new CustomEvent('open-settings')); },
+        signOut(){ this.toast('Signed out'); },
+        openNav(label){
+          try {
+            window.dispatchEvent(new CustomEvent('open-simple-modal', { detail: { title: label, content: `<p class=\"text-sm\">This is a placeholder for <strong>${label}</strong>.<br/>Wire this to routing to open the full page.</p>` } }));
+          } catch(_) { this.toast(label+': opened'); }
+        },
+        // Header primary actions
+        createInvoiceAction(){ this.toast('Create Invoice clicked'); this.openCreateInvoice(); },
+        recordPaymentAction(){ this.toast('Record Payment clicked'); this.openRecordPayment(); },
+        issueCreditAction(){ this.toast('Issue Credit clicked'); this.openIssueCredit(); },
+        runPayoutsAction(){ this.openRunPayouts(); },
+        openSavedViews(){ this.toast('Saved Views'); const ev = new CustomEvent('open-saved-views'); window.dispatchEvent(ev); },
+        // Form logic
+        validateForm(){
+          this.form.errors = { name:'', email:'' };
+          if (!this.form.name.trim()) this.form.errors.name = 'This field is required';
+          if (!this.form.email.trim()) this.form.errors.email = 'This field is required';
+          return !this.form.errors.name && !this.form.errors.email;
+        },
+        submitForm(){
+          if (!this.validateForm()) return;
+          const newUser = { id: Date.now(), name: this.form.name.trim(), email: this.form.email.trim(), status:'Active' };
+          this.users.unshift(newUser);
+          this.toast(`Submitted: Name: ${newUser.name}, Email: ${newUser.email}`);
+          this.form.name=''; this.form.email='';
+        },
+        // Table actions
+        onEditUser(u){ this.toast('Edit button clicked'); this.selectedUser = u; this.editUserData = { id:u.id, name:u.name, email:u.email, status:u.status }; this.openEditItem(); },
+        onDeleteUser(u){ this.toast('Delete button clicked'); const i = this.users.findIndex(x=>x.id===u.id); if (i>-1) this.users.splice(i,1); },
+        saveEditUser(){ const i = this.users.findIndex(x=>x.id===this.editUserData.id); if (i>-1) { this.users[i] = { ...this.editUserData }; this.toast('Saved changes'); } this.closeEditItem(); },
+        // Invoice/Payment/Payout row actions (dummy)
+        openInvoice(inv){ this.selectedInvoice = inv; this.openInvoiceDrawer(); },
+        sendInvoice(inv){ this.toast('Send invoice '+inv.id); },
+        recordPaymentFor(inv){ this.toast('Record payment for '+inv.id); this.openRecordPayment(); },
+        markUncollectible(inv){ this.toast('Marked uncollectible '+inv.id); },
+        voidInvoice(inv){ this.toast('Voided '+inv.id); },
+        refundInvoice(inv){ this.toast('Refund issued for '+inv.id); },
+        openPayment(p){ this.selectedPayment = p; this.openPaymentDrawer(); },
+        refundPayment(p){ this.toast('Refund payment '+p.id); },
+        markPaymentReceived(p){ this.toast('Marked as received '+p.id); },
+        retryPayment(p){ this.toast('Retry payment '+p.id); },
+        openPayout(py){ this.selectedPayout = py; this.openPayoutDrawer(); },
+        approvePayout(py){ this.toast('Approved payout '+py.id); },
+        payPayout(py){ this.toast('Paid payout '+py.id); },
+        exportPayout(py){ this.toast('Export payout '+py.id); },
+        // Connectors
+        configureConnector(c){ this.selectedConnector = c; this.openConnector(); },
+        testConnector(c){ this.toast('Test connection: '+c.name); },
+        syncWebhooks(c){ this.toast('Sync webhooks: '+c.name); },
+        openPortal(c){ this.toast('Open portal: '+c.name); },
+        // Modal open helpers
+        openCreateItem(){ window.dispatchEvent(new CustomEvent('open-create-item')); },
+        openEditItem(){ window.dispatchEvent(new CustomEvent('open-edit-item')); },
+        closeEditItem(){ window.dispatchEvent(new CustomEvent('close-edit-item')); },
+        openCreateInvoice(){ window.dispatchEvent(new CustomEvent('open-create-invoice')); },
+        openRecordPayment(){ window.dispatchEvent(new CustomEvent('open-record-payment')); },
+        openIssueCredit(){ window.dispatchEvent(new CustomEvent('open-issue-credit')); },
+        openRunPayouts(){ window.dispatchEvent(new CustomEvent('open-run-payouts')); },
+        openExport(){ window.dispatchEvent(new CustomEvent('open-export')); },
+        openInvoiceDrawer(){ window.dispatchEvent(new CustomEvent('open-invoice-drawer')); },
+        openPaymentDrawer(){ window.dispatchEvent(new CustomEvent('open-payment-drawer')); },
+        openPayoutDrawer(){ window.dispatchEvent(new CustomEvent('open-payout-drawer')); },
+        openConnector(){ window.dispatchEvent(new CustomEvent('open-connector')); },
+        // Tabs keyboard navigation
+        onTabsKeydown(e){
+          const keys = ['ArrowRight','ArrowLeft','Home','End'];
+          if (!keys.includes(e.key)) return;
+          e.preventDefault();
+          let idx = this.tabs.findIndex(t=>t.id===this.currentTab);
+          if (e.key==='ArrowRight') idx = (idx+1) % this.tabs.length;
+          if (e.key==='ArrowLeft') idx = (idx-1 + this.tabs.length) % this.tabs.length;
+          if (e.key==='Home') idx = 0;
+          if (e.key==='End') idx = this.tabs.length-1;
+          const next = this.tabs[idx]?.id; if (!next) return;
+          this.setTab(next);
+          queueMicrotask(()=>{ const btn = document.querySelector(`[data-tab="${next}"]`); btn && btn.focus(); });
+        },
+      }
+    }
+  </script>
+  <script>
+    // Suppress Tailwind CDN production warning banner by overriding console.warn once
+    const _warn = console.warn; console.warn = function(msg){ if(String(msg||'').includes('cdn.tailwindcss.com should not be used in production')) return; _warn.apply(console, arguments); };
+  </script>
+  <style>
+    html, body { height: 100%; overflow-x: hidden; }
+    [x-cloak] { display: none !important; }
+    /* Scrollbar system (copied for consistency) */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 9999px; border: 1px solid transparent; background-clip: padding-box; transition: all 0.2s ease; }
+    ::-webkit-scrollbar-thumb:hover { background: #64748b; background-clip: padding-box; }
+    ::-webkit-scrollbar-thumb:active { background: #475569; background-clip: padding-box; }
+    ::-webkit-scrollbar-corner { background: transparent; }
+    ::-webkit-scrollbar-button { display: none; }
+    .dark ::-webkit-scrollbar-thumb { background: #64748b; }
+    .dark ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    * { scrollbar-width: thin; scrollbar-color: #94a3b8 transparent; }
+    .dark * { scrollbar-color: #64748b transparent; }
+    .main-content { overflow-y: auto; scrollbar-gutter: stable; min-height: calc(100vh - 160px); overflow-x: hidden; }
+    .scrollbar-tabs::-webkit-scrollbar { width: auto; height: 6px; }
+    .scrollbar-tabs::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .dark .scrollbar-tabs::-webkit-scrollbar-thumb { background: #475569; }
+  </style>
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#111827" />
+</head>
+<body class="bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased">
+  <div class="w-full h-screen">
+    <!-- Sidebar -->
+    <aside class="hidden lg:flex fixed left-0 top-0 bottom-0 w-72 flex-col border-r border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 backdrop-blur z-50">
+      <div class="h-16 flex items-center gap-3 px-5 border-b border-slate-200 dark:border-slate-800">
+        <div class="w-8 h-8 rounded bg-brand-600 text-white grid place-content-center font-bold">A</div>
+        <div>
+          <div class="text-sm font-semibold">Admin</div>
+          <div class="text-xs text-slate-500">Environment: <span class="font-medium" x-text="env"></span></div>
+        </div>
+      </div>
+      <nav class="flex-1 overflow-y-auto py-3">
+        <ul class="text-sm space-y-1 px-3">
+          <template x-for="item in sidebar" :key="item.label">
+            <li>
+              <a :href="item.href || '#'"
+                 @click="item.href ? null : (active=item.label, openNav(item.label))"
+                 :class="active===item.label ? 'bg-brand-50 dark:bg-slate-800 text-brand-700 dark:text-white' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'"
+                 class="flex items-center gap-3 px-3 py-2 rounded transition">
+                <span x-text="item.label"></span>
+              </a>
+            </li>
+          </template>
+        </ul>
+      </nav>
+      <div class="p-3 border-t border-slate-200 dark:border-slate-800">
+        <button @click="toggleTheme()" class="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">
+          <i data-lucide="moon" class="w-4 h-4" x-show="$data.theme==='light'"></i>
+          <i data-lucide="sun" class="w-4 h-4" x-show="$data.theme==='dark'"></i>
+          <span>Toggle Theme</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <div class="lg:pl-72 flex flex-col min-w-0 h-screen">
+      <!-- Topbar -->
+      <header class="h-16 flex items-center gap-3 px-4 border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 backdrop-blur sticky top-0 z-40">
+        <button class="lg:hidden inline-flex items-center justify-center p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="mobileSidebar=true"><i data-lucide="menu" class="w-5 h-5"></i></button>
+        <div class="hidden lg:flex items-center gap-2 text-slate-500">
+          <i data-lucide="home" class="w-4 h-4"></i>
+          <span class="text-xs">Home</span>
+          <span class="text-xs">›</span>
+          <span class="text-xs">Admin</span>
+          <span class="text-xs">›</span>
+          <span class="text-xs font-medium">Billing & Finance</span>
+        </div>
+        <div class="flex-1 min-w-0 flex items-center justify-center">
+          <div class="w-full max-w-2xl relative">
+            <input x-model.debounce.300ms="filters.q" @keydown.slash.window.prevent="$el.focus()" type="text" placeholder="Search invoices, payments, subscriptions (press /)" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded pl-9 pr-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button class="relative p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="openNotifications()" title="Notifications" aria-label="Notifications">
+            <i data-lucide="bell" class="w-5 h-5"></i>
+            <span class="absolute -top-0.5 -right-0.5 w-2 h-2 bg-red-500 rounded-full animate-pulse" aria-hidden="true"></span>
+          </button>
+          <button class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="openSavedViews()" title="Saved Views" aria-label="Saved Views"><i data-lucide="bookmark" class="w-5 h-5"></i></button>
+          <button class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="openHelp()" title="Help" aria-label="Help"><i data-lucide="help-circle" class="w-5 h-5"></i></button>
+          <div class="relative" x-data="{open:false}" @keydown.escape.window="open=false">
+            <button @click="open=!open" class="inline-flex items-center gap-2 px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
+              <img :src="user.avatar || 'https://i.pravatar.cc/28'" alt="avatar" class="w-7 h-7 rounded-full object-cover" />
+              <i data-lucide="chevron-down" class="w-4 h-4"></i>
+            </button>
+            <div x-show="open" x-transition @click.outside="open=false" class="absolute right-0 mt-2 w-52 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded shadow-lg overflow-hidden z-50">
+              <button @click="open=false; openProfile()" class="w-full text-left flex items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="user" class="w-4 h-4"></i> Profile</button>
+              <button @click="open=false; openSettings()" class="w-full text-left flex items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="settings" class="w-4 h-4"></i> Settings</button>
+              <button @click="signOut()" class="w-full text-left flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40"><i data-lucide="log-out" class="w-4 h-4"></i> Sign out</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Scroll container -->
+      <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden main-content">
+        <!-- Billing Header & Global Controls -->
+        <div class="sticky top-0 z-30 bg-white/95 dark:bg-slate-950/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+          <div class="max-w-screen-2xl mx-auto px-4 py-1 flex flex-col gap-2">
+            <div class="flex items-center gap-3">
+              <i data-lucide="wallet" class="w-5 h-5"></i>
+              <h1 class="text-lg font-semibold">Billing & Finance</h1>
+              <span class="text-xs px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700" x-text="env"></span>
+            </div>
+            <!-- Primary actions: horizontally below title -->
+            <div class="flex flex-wrap gap-2 items-center">
+              <button @click="createInvoiceAction()" title="Create Invoice" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-brand-600 text-white"><i data-lucide="file-plus" class="w-4 h-4"></i> Create Invoice</button>
+              <button @click="recordPaymentAction()" title="Record Offline Payment" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="receipt" class="w-4 h-4"></i> Record Payment</button>
+              <button @click="issueCreditAction()" title="Issue Credit" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-emerald-600 text-white"><i data-lucide="arrow-down-circle" class="w-4 h-4"></i> Issue Credit</button>
+              <button @click="runPayoutsAction()" title="Run Payouts" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-amber-600 text-white"><i data-lucide="banknote" class="w-4 h-4"></i> Run Payouts</button>
+            </div>
+            <div class="flex flex-wrap gap-2 items-center justify-start xl:justify-start">
+              <span class="text-xs px-2 py-1 rounded bg-slate-100 dark:bg-slate-800">ARR: $<span x-text="kpi.arr.toLocaleString()"></span> · MRR: $<span x-text="kpi.mrr.toLocaleString()"></span></span>
+              <span class="text-xs px-2 py-1 rounded bg-slate-100 dark:bg-slate-800">Invoices open: <span x-text="kpi.invoicesOpen"></span></span>
+              <span class="text-xs px-2 py-1 rounded bg-slate-100 dark:bg-slate-800">Past due: <span x-text="kpi.pastDue"></span></span>
+              <span class="text-xs px-2 py-1 rounded bg-slate-100 dark:bg-slate-800">Failed (7d): <span x-text="kpi.failed7d"></span></span>
+              <span class="text-xs px-2 py-1 rounded bg-slate-100 dark:bg-slate-800">Credits: $<span x-text="kpi.creditsOutstanding"></span></span>
+              <span class="text-xs px-2 py-1 rounded bg-slate-100 dark:bg-slate-800">Payouts pending: <span x-text="kpi.payoutsPending"></span></span>
+            </div>
+          </div>
+          <!-- Filter bar -->
+          <div class="max-w-screen-2xl mx-auto px-4 pb-3 grid grid-cols-1 gap-3 xl:grid-cols-12">
+            <div class="xl:col-span-9 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-2">
+              <select x-model="filters.scope" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="all">Scope: All</option><option value="reseller:R1">Reseller:R1</option><option value="tenant:T1">Tenant:T1</option></select>
+              <select x-model="filters.status" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="active">Status: active</option><option>past_due</option><option>canceled</option><option>trialing</option><option>draft</option><option>open</option><option>paid</option><option>uncollectible</option></select>
+              <select x-model="filters.currency" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>USD</option><option>EUR</option><option>GBP</option><option>INR</option></select>
+              <select x-model="filters.region" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="global">Global</option><option>us</option><option>eu</option><option>apac</option></select>
+              <select x-model="filters.range" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>30d</option><option>90d</option><option>ytd</option><option>fy</option></select>
+              <select x-model="filters.tz" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>UTC</option><option>Asia/Kolkata</option><option>America/New_York</option></select>
+              <select x-model="filters.density" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="comfortable">Density: Comfortable</option><option value="compact">Compact</option></select>
+            </div>
+            <div class="xl:col-span-3 flex flex-wrap gap-2 items-start justify-end">
+              <button @click="refresh()" :disabled="refreshing" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed"><i data-lucide="refresh-cw" :class="refreshing ? 'animate-spin' : ''" class="w-4 h-4"></i><span x-text="refreshing ? 'Refreshing...' : 'Refresh'"></span></button>
+              <button @click="openExport()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"><i data-lucide="download" class="w-4 h-4"></i> Export</button>
+              <button @click="openSavedViews()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="bookmark" class="w-4 h-4"></i> Saved Views</button>
+            </div>
+          </div>
+          <!-- Tabs -->
+          <div class="max-w-screen-2xl mx-auto px-4 pb-2 overflow-x-auto scrollbar-tabs">
+            <div role="tablist" aria-label="Billing Sections" class="inline-flex gap-2" @keydown="onTabsKeydown($event)">
+              <template x-for="t in tabs" :key="t.id">
+                <button @click="setTab(t.id)" :aria-selected="currentTab===t.id" role="tab" :tabindex="currentTab===t.id?0:-1" :aria-controls="'panel_'+t.id" :id="'tab_'+t.id" :data-tab="t.id" :class="currentTab===t.id ? 'bg-slate-200 dark:bg-slate-800 text-slate-900 dark:text-slate-100' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'" class="inline-flex items-center gap-2 px-3 py-1.5 text-sm rounded">
+                  <i :data-lucide="t.icon" class="w-4 h-4"></i>
+                  <span x-text="t.label"></span>
+                  <template x-if="t.id==='invoices' && kpi.invoicesOpen>0"><span class="text-[10px] ml-1 px-1.5 py-0.5 rounded bg-red-600 text-white" x-text="kpi.invoicesOpen"></span></template>
+                  <template x-if="t.id==='payments' && kpi.failed7d>0"><span class="text-[10px] ml-1 px-1.5 py-0.5 rounded bg-amber-600 text-white" x-text="kpi.failed7d"></span></template>
+                  <template x-if="t.id==='payouts' && kpi.payoutsPending>0"><span class="text-[10px] ml-1 px-1.5 py-0.5 rounded bg-emerald-600 text-white" x-text="kpi.payoutsPending"></span></template>
+                </button>
+              </template>
+            </div>
+          </div>
+          <!-- Submenus for active tab -->
+          <div class="max-w-screen-2xl mx-auto px-4 pb-2">
+            <div class="flex flex-wrap gap-2" x-show="currentTab==='invoices'">
+              <button @click="invoiceSub='all'; toast('Filter: All')" :class="invoiceSub==='all' ? 'bg-slate-200 dark:bg-slate-800' : 'hover:bg-slate-100 dark:hover:bg-slate-800'" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700">All</button>
+              <button @click="invoiceSub='draft'; toast('Filter: Draft')" :class="invoiceSub==='draft' ? 'bg-slate-200 dark:bg-slate-800' : 'hover:bg-slate-100 dark:hover:bg-slate-800'" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700">Draft</button>
+              <button @click="invoiceSub='open'; toast('Filter: Open')" :class="invoiceSub==='open' ? 'bg-slate-200 dark:bg-slate-800' : 'hover:bg-slate-100 dark:hover:bg-slate-800'" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700">Open</button>
+              <button @click="invoiceSub='paid'; toast('Filter: Paid')" :class="invoiceSub==='paid' ? 'bg-slate-200 dark:bg-slate-800' : 'hover:bg-slate-100 dark:hover:bg-slate-800'" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700">Paid</button>
+              <button @click="invoiceSub='uncollectible'; toast('Filter: Uncollectible')" :class="invoiceSub==='uncollectible' ? 'bg-slate-200 dark:bg-slate-800' : 'hover:bg-slate-100 dark:hover:bg-slate-800'" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700">Uncollectible</button>
+            </div>
+            <div class="flex flex-wrap gap-2" x-show="currentTab==='payments'">
+              <button @click="paymentSub='all'; toast('Filter: All')" :class="paymentSub==='all' ? 'bg-slate-200 dark:bg-slate-800' : 'hover:bg-slate-100 dark:hover:bg-slate-800'" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700">All</button>
+              <button @click="paymentSub='succeeded'; toast('Filter: Succeeded')" :class="paymentSub==='succeeded' ? 'bg-slate-200 dark:bg-slate-800' : 'hover:bg-slate-100 dark:hover:bg-slate-800'" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700">Succeeded</button>
+              <button @click="paymentSub='failed'; toast('Filter: Failed')" :class="paymentSub==='failed' ? 'bg-slate-200 dark:bg-slate-800' : 'hover:bg-slate-100 dark:hover:bg-slate-800'" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700">Failed</button>
+              <button @click="paymentSub='pending'; toast('Filter: Pending')" :class="paymentSub==='pending' ? 'bg-slate-200 dark:bg-slate-800' : 'hover:bg-slate-100 dark:hover:bg-slate-800'" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700">Pending</button>
+              <button @click="paymentSub='refunded'; toast('Filter: Refunded')" :class="paymentSub==='refunded' ? 'bg-slate-200 dark:bg-slate-800' : 'hover:bg-slate-100 dark:hover:bg-slate-800'" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700">Refunded</button>
+            </div>
+            <div class="flex flex-wrap gap-2" x-show="currentTab==='payouts'">
+              <button @click="payoutSub='all'; toast('Filter: All')" :class="payoutSub==='all' ? 'bg-slate-200 dark:bg-slate-800' : 'hover:bg-slate-100 dark:hover:bg-slate-800'" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700">All</button>
+              <button @click="payoutSub='pending'; toast('Filter: Pending')" :class="payoutSub==='pending' ? 'bg-slate-200 dark:bg-slate-800' : 'hover:bg-slate-100 dark:hover:bg-slate-800'" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700">Pending</button>
+              <button @click="payoutSub='approved'; toast('Filter: Approved')" :class="payoutSub==='approved' ? 'bg-slate-200 dark:bg-slate-800' : 'hover:bg-slate-100 dark:hover:bg-slate-800'" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700">Approved</button>
+              <button @click="payoutSub='paid'; toast('Filter: Paid')" :class="payoutSub==='paid' ? 'bg-slate-200 dark:bg-slate-800' : 'hover:bg-slate-100 dark:hover:bg-slate-800'" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700">Paid</button>
+              <button @click="payoutSub='failed'; toast('Filter: Failed')" :class="payoutSub==='failed' ? 'bg-slate-200 dark:bg-slate-800' : 'hover:bg-slate-100 dark:hover:bg-slate-800'" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700">Failed</button>
+            </div>
+            <div class="flex flex-wrap gap-2" x-show="currentTab==='connectors'">
+              <button @click="connectorSub='all'; toast('Filter: All')" :class="connectorSub==='all' ? 'bg-slate-200 dark:bg-slate-800' : 'hover:bg-slate-100 dark:hover:bg-slate-800'" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700">All</button>
+              <button @click="connectorSub='connected'; toast('Filter: Connected')" :class="connectorSub==='connected' ? 'bg-slate-200 dark:bg-slate-800' : 'hover:bg-slate-100 dark:hover:bg-slate-800'" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700">Connected</button>
+              <button @click="connectorSub='disconnected'; toast('Filter: Disconnected')" :class="connectorSub==='disconnected' ? 'bg-slate-200 dark:bg-slate-800' : 'hover:bg-slate-100 dark:hover:bg-slate-800'" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700">Disconnected</button>
+              <button @click="connectorSub='manual'; toast('Filter: Manual/Offline')" :class="connectorSub==='manual' ? 'bg-slate-200 dark:bg-slate-800' : 'hover:bg-slate-100 dark:hover:bg-slate-800'" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700">Manual/Offline</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Content -->
+        <main class="py-4">
+          <div class="max-w-screen-2xl mx-auto px-4 space-y-6">
+          <!-- OVERVIEW TAB -->
+          <section x-show="currentTab==='overview'" x-transition role="tabpanel" aria-labelledby="tab_overview" id="panel_overview">
+            <!-- Cards -->
+            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="flex items-center justify-between"><div class="text-xs text-slate-500">MRR/ARR</div><i data-lucide="trending-up" class="w-4 h-4"></i></div>
+                <div class="mt-2 text-2xl font-semibold">$<span x-text="kpi.mrr.toLocaleString()"></span> / $<span x-text="kpi.arr.toLocaleString()"></span></div>
+                <div class="mt-2 h-10"><canvas id="bf_spark_mrr" class="w-full h-10"></canvas></div>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="flex items-center justify-between"><div class="text-xs text-slate-500">Invoice Aging</div><i data-lucide="timer" class="w-4 h-4"></i></div>
+                <dl class="grid grid-cols-4 gap-2 text-sm mt-2">
+                  <div><dt class="text-slate-500">Current</dt><dd class="font-medium">9</dd></div>
+                  <div><dt class="text-slate-500">30</dt><dd class="font-medium">5</dd></div>
+                  <div><dt class="text-slate-500">60</dt><dd class="font-medium">2</dd></div>
+                  <div><dt class="text-slate-500">90+</dt><dd class="font-medium">1</dd></div>
+                </dl>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="flex items-center justify-between"><div class="text-xs text-slate-500">Payment Success (30d)</div><i data-lucide="check-circle" class="w-4 h-4"></i></div>
+                <ul class="mt-2 text-sm space-y-1">
+                  <li class="flex justify-between"><span>Card</span><span class="font-medium">98.2%</span></li>
+                  <li class="flex justify-between"><span>Wire</span><span class="font-medium">100%</span></li>
+                  <li class="flex justify-between"><span>ACH/SEPA</span><span class="font-medium">97.1%</span></li>
+                </ul>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="flex items-center justify-between"><div class="text-xs text-slate-500">Past Due</div><i data-lucide="alert-triangle" class="w-4 h-4"></i></div>
+                <div class="mt-2 text-2xl font-semibold" x-text="kpi.pastDue"></div>
+                <button @click="toast('Open Dunning clicked')" class="mt-2 text-xs px-2 py-1 rounded bg-red-600 text-white">Open Dunning</button>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="flex items-center justify-between"><div class="text-xs text-slate-500">Reseller Payouts</div><i data-lucide="banknote" class="w-4 h-4"></i></div>
+                <div class="mt-2 text-2xl font-semibold" x-text="kpi.payoutsPending + ' pending'"></div>
+                <button @click="runPayoutsAction()" class="mt-2 text-xs px-2 py-1 rounded bg-amber-600 text-white">Run Payouts</button>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="flex items-center justify-between"><div class="text-xs text-slate-500">Tax Registrations</div><i data-lucide="percent" class="w-4 h-4"></i></div>
+                <ul class="mt-2 text-sm space-y-1"><li>US — Registered</li><li>EU — Registered</li><li>APAC — Pending</li></ul>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="flex items-center justify-between"><div class="text-xs text-slate-500">Credits Outstanding</div><i data-lucide="piggy-bank" class="w-4 h-4"></i></div>
+                <div class="mt-2 text-2xl font-semibold">$<span x-text="kpi.creditsOutstanding"></span></div>
+                <button @click="toast('Open Credits clicked')" class="mt-2 text-xs px-2 py-1 rounded bg-emerald-600 text-white">Open Credits</button>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="flex items-center gap-2 mb-2"><i data-lucide="flashlight" class="w-4 h-4"></i><h3 class="font-medium text-sm">Quick Actions</h3></div>
+                <div class="flex flex-wrap gap-2">
+                  <button @click="createInvoiceAction()" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700">Create Invoice</button>
+                  <button @click="recordPaymentAction()" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700">Record Payment</button>
+                  <button @click="issueCreditAction()" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700">Issue Credit</button>
+                  <button @click="openExport()" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700">Export Ledger</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Demo Form with Validation -->
+            <div class="grid gap-3 lg:grid-cols-3">
+              <div class="lg:col-span-1 rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="flex items-center gap-2 mb-2"><i data-lucide="user-plus" class="w-4 h-4"></i><h3 class="font-medium">Create Item (Demo Form)</h3></div>
+                <div class="grid gap-3 text-sm">
+                  <div>
+                    <label class="block text-slate-500 mb-1">Name</label>
+                    <input x-model="form.name" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" aria-invalid="true" />
+                    <p class="mt-1 text-xs text-red-600" x-text="form.errors.name"></p>
+                  </div>
+                  <div>
+                    <label class="block text-slate-500 mb-1">Email</label>
+                    <input x-model="form.email" type="email" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" />
+                    <p class="mt-1 text-xs text-red-600" x-text="form.errors.email"></p>
+                  </div>
+                  <div class="flex justify-end gap-2 mt-1">
+                    <button @click="openCreateItem()" type="button" class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700">Open Modal</button>
+                    <button @click="submitForm()" class="px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">Submit</button>
+                  </div>
+                </div>
+              </div>
+              <!-- Dummy Data Table -->
+              <div class="lg:col-span-2 rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="flex items-center justify-between mb-2">
+                  <div class="flex items-center gap-2"><i data-lucide="table" class="w-4 h-4"></i><h3 class="font-medium">Dummy Users</h3></div>
+                  <button @click="toast('Create button clicked')" class="text-xs px-2 py-1 rounded bg-brand-600 text-white">Create</button>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-sm">
+                    <thead class="text-left text-slate-500">
+                      <tr>
+                        <th class="py-2">Name</th>
+                        <th class="py-2">Email</th>
+                        <th class="py-2">Status</th>
+                        <th class="py-2 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <template x-for="u in users" :key="u.id">
+                        <tr class="border-t border-slate-100 dark:border-slate-800">
+                          <td class="py-2 font-medium" x-text="u.name"></td>
+                          <td class="py-2" x-text="u.email"></td>
+                          <td class="py-2"><span class="text-xs px-2 py-1 rounded" :class="u.status==='Active' ? 'bg-emerald-100 text-emerald-700' : u.status==='Invited' ? 'bg-brand-100 text-brand-700' : 'bg-amber-100 text-amber-700'" x-text="u.status"></span></td>
+                          <td class="py-2">
+                            <div class="flex items-center gap-2 justify-end">
+                              <button class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700" @click="onEditUser(u)">Edit</button>
+                              <button class="text-xs px-2 py-1 rounded bg-red-600 text-white" @click="onDeleteUser(u)">Delete</button>
+                            </div>
+                          </td>
+                        </tr>
+                      </template>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- SUBSCRIPTIONS (stub demo table with actions) -->
+          <section x-show="currentTab==='subscriptions'" x-transition role="tabpanel" aria-labelledby="tab_subscriptions" id="panel_subscriptions">
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+              <div class="flex items-center gap-2 mb-2"><i data-lucide="receipt" class="w-4 h-4"></i><h3 class="font-medium">Subscriptions (Demo)</h3></div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                  <thead class="text-left text-slate-500">
+                    <tr>
+                      <th class="py-2">Subject</th><th class="py-2">Plan</th><th class="py-2">Status</th><th class="py-2">Next invoice</th><th class="py-2">Currency</th><th class="py-2">Amount</th><th class="py-2 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="border-t border-slate-100 dark:border-slate-800"><td class="py-2">BlueApps</td><td class="py-2">Pro</td><td class="py-2"><span class="text-xs px-2 py-1 rounded bg-emerald-100 text-emerald-700">active</span></td><td class="py-2">2025-10-01</td><td class="py-2">USD</td><td class="py-2">$299.00</td><td class="py-2 text-right"><div class="flex gap-2 justify-end"><button class="text-xs px-2 py-1 rounded border border-slate-300" @click="toast('Open clicked')">Open</button><button class="text-xs px-2 py-1 rounded border border-slate-300" @click="toast('Change clicked')">Change</button><button class="text-xs px-2 py-1 rounded border border-slate-300" @click="toast('Prorate clicked')">Prorate</button><button class="text-xs px-2 py-1 rounded bg-amber-600 text-white" @click="toast('Pause clicked')">Pause</button></div></td></tr>
+                    <tr class="border-t border-slate-100 dark:border-slate-800"><td class="py-2">Sunrise Co</td><td class="py-2">Starter</td><td class="py-2"><span class="text-xs px-2 py-1 rounded bg-amber-100 text-amber-700">past_due</span></td><td class="py-2">2025-10-01</td><td class="py-2">USD</td><td class="py-2">$99.00</td><td class="py-2 text-right"><div class="flex gap-2 justify-end"><button class="text-xs px-2 py-1 rounded border border-slate-300" @click="toast('Open clicked')">Open</button><button class="text-xs px-2 py-1 rounded border border-slate-300" @click="toast('Change clicked')">Change</button><button class="text-xs px-2 py-1 rounded border border-slate-300" @click="toast('Prorate clicked')">Prorate</button><button class="text-xs px-2 py-1 rounded bg-red-600 text-white" @click="toast('Cancel clicked')">Cancel</button></div></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- INVOICES TAB -->
+          <section x-show="currentTab==='invoices'" x-transition role="tabpanel" aria-labelledby="tab_invoices" id="panel_invoices">
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+              <div class="flex items-center justify-between mb-2"><div class="flex items-center gap-2"><i data-lucide="file-text" class="w-4 h-4"></i><h3 class="font-medium">Invoices</h3></div><button @click="openCreateInvoice()" class="text-xs px-2 py-1 rounded bg-brand-600 text-white">Create</button></div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                  <thead class="text-left text-slate-500">
+                    <tr>
+                      <th class="py-2">Invoice #</th><th class="py-2">Subject</th><th class="py-2">Period</th><th class="py-2">Status</th><th class="py-2">Currency</th><th class="py-2">Amount</th><th class="py-2">Tax</th><th class="py-2">Balance</th><th class="py-2">Sent</th><th class="py-2">Due</th><th class="py-2 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <template x-for="inv in invoices" :key="inv.id">
+                      <tr class="border-t border-slate-100 dark:border-slate-800">
+                        <td class="py-2 font-medium" x-text="inv.id"></td>
+                        <td class="py-2" x-text="inv.subject"></td>
+                        <td class="py-2" x-text="inv.period"></td>
+                        <td class="py-2"><span class="text-xs px-2 py-1 rounded" :class="inv.status==='paid' ? 'bg-emerald-100 text-emerald-700' : inv.status==='open' ? 'bg-brand-100 text-brand-700' : 'bg-slate-100 text-slate-700'" x-text="inv.status"></span></td>
+                        <td class="py-2" x-text="inv.currency"></td>
+                        <td class="py-2" x-text="'$'+inv.amount.toFixed(2)"></td>
+                        <td class="py-2" x-text="'$'+inv.tax.toFixed(2)"></td>
+                        <td class="py-2" x-text="'$'+inv.balance.toFixed(2)"></td>
+                        <td class="py-2" x-text="inv.sent_at"></td>
+                        <td class="py-2" x-text="inv.due_at"></td>
+                        <td class="py-2">
+                          <div class="flex items-center gap-2 justify-end">
+                            <button class="text-xs px-2 py-1 rounded border border-slate-300" @click="openInvoice(inv)">Open</button>
+                            <button class="text-xs px-2 py-1 rounded border border-slate-300" @click="sendInvoice(inv)">Send</button>
+                            <button class="text-xs px-2 py-1 rounded border border-slate-300" @click="recordPaymentFor(inv)">Record payment</button>
+                            <button class="text-xs px-2 py-1 rounded border border-slate-300" @click="markUncollectible(inv)">Uncollectible</button>
+                            <button class="text-xs px-2 py-1 rounded bg-red-600 text-white" @click="voidInvoice(inv)">Void</button>
+                            <button class="text-xs px-2 py-1 rounded bg-amber-600 text-white" @click="refundInvoice(inv)">Refund</button>
+                          </div>
+                        </td>
+                      </tr>
+                    </template>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- PAYMENTS TAB -->
+          <section x-show="currentTab==='payments'" x-transition role="tabpanel" aria-labelledby="tab_payments" id="panel_payments">
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+              <div class="flex items-center justify-between mb-2"><div class="flex items-center gap-2"><i data-lucide="credit-card" class="w-4 h-4"></i><h3 class="font-medium">Payments</h3></div><button @click="openRecordPayment()" class="text-xs px-2 py-1 rounded bg-brand-600 text-white">Record Payment</button></div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                  <thead class="text-left text-slate-500">
+                    <tr>
+                      <th class="py-2">Payment ID</th><th class="py-2">Method</th><th class="py-2">Connector</th><th class="py-2">Currency</th><th class="py-2">Amount</th><th class="py-2">Status</th><th class="py-2">Invoice #</th><th class="py-2">Received</th><th class="py-2 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <template x-for="p in payments" :key="p.id">
+                      <tr class="border-t border-slate-100 dark:border-slate-800">
+                        <td class="py-2 font-medium" x-text="p.id"></td>
+                        <td class="py-2" x-text="p.method"></td>
+                        <td class="py-2" x-text="p.connector"></td>
+                        <td class="py-2" x-text="p.currency"></td>
+                        <td class="py-2" x-text="'$'+p.amount.toFixed(2)"></td>
+                        <td class="py-2"><span class="text-xs px-2 py-1 rounded" :class="p.status==='succeeded' ? 'bg-emerald-100 text-emerald-700' : p.status==='pending' ? 'bg-brand-100 text-brand-700' : p.status==='failed' ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-700'" x-text="p.status"></span></td>
+                        <td class="py-2" x-text="p.invoice"></td>
+                        <td class="py-2" x-text="p.received_at"></td>
+                        <td class="py-2">
+                          <div class="flex items-center gap-2 justify-end">
+                            <button class="text-xs px-2 py-1 rounded border border-slate-300" @click="openPayment(p)">Open</button>
+                            <button class="text-xs px-2 py-1 rounded border border-slate-300" @click="refundPayment(p)">Refund</button>
+                            <button class="text-xs px-2 py-1 rounded border border-slate-300" @click="markPaymentReceived(p)">Mark received</button>
+                            <button class="text-xs px-2 py-1 rounded bg-amber-600 text-white" @click="retryPayment(p)">Retry</button>
+                          </div>
+                        </td>
+                      </tr>
+                    </template>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- PAYOUTS TAB -->
+          <section x-show="currentTab==='payouts'" x-transition role="tabpanel" aria-labelledby="tab_payouts" id="panel_payouts">
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+              <div class="flex items-center justify-between mb-2"><div class="flex items-center gap-2"><i data-lucide="banknote" class="w-4 h-4"></i><h3 class="font-medium">Payouts & Revenue Share</h3></div><button @click="openRunPayouts()" class="text-xs px-2 py-1 rounded bg-amber-600 text-white">Run Payouts</button></div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                  <thead class="text-left text-slate-500"><tr><th class="py-2">Payout ID</th><th class="py-2">Reseller</th><th class="py-2">Period</th><th class="py-2">Gross</th><th class="py-2">Share %</th><th class="py-2">Adjustments</th><th class="py-2">Net</th><th class="py-2">Status</th><th class="py-2">Scheduled</th><th class="py-2 text-right">Actions</th></tr></thead>
+                  <tbody>
+                    <template x-for="py in payouts" :key="py.id">
+                      <tr class="border-t border-slate-100 dark:border-slate-800">
+                        <td class="py-2 font-medium" x-text="py.id"></td>
+                        <td class="py-2" x-text="py.reseller"></td>
+                        <td class="py-2" x-text="py.period"></td>
+                        <td class="py-2" x-text="'$'+py.gross.toFixed(2)"></td>
+                        <td class="py-2" x-text="py.share+'%'"></td>
+                        <td class="py-2" x-text="'$'+py.adjustments.toFixed(2)"></td>
+                        <td class="py-2" x-text="'$'+py.net.toFixed(2)"></td>
+                        <td class="py-2"><span class="text-xs px-2 py-1 rounded" :class="py.status==='approved' ? 'bg-emerald-100 text-emerald-700' : py.status==='pending' ? 'bg-brand-100 text-brand-700' : 'bg-slate-100 text-slate-700'" x-text="py.status"></span></td>
+                        <td class="py-2" x-text="py.scheduled"></td>
+                        <td class="py-2"><div class="flex items-center gap-2 justify-end"><button class="text-xs px-2 py-1 rounded border border-slate-300" @click="openPayout(py)">Open</button><button class="text-xs px-2 py-1 rounded border border-slate-300" @click="approvePayout(py)">Approve</button><button class="text-xs px-2 py-1 rounded bg-emerald-600 text-white" @click="payPayout(py)">Pay</button><button class="text-xs px-2 py-1 rounded border border-slate-300" @click="exportPayout(py)">Export</button></div></td>
+                      </tr>
+                    </template>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAX / CREDITS / DUNNING / CONNECTORS / EXPORTS / REPORTS / LOGS / AUDIT / SETTINGS (stubs with interactive buttons) -->
+          <section x-show="currentTab==='tax'" x-transition role="tabpanel" aria-labelledby="tab_tax" id="panel_tax">
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+              <div class="flex items-center gap-2 mb-2"><i data-lucide="percent" class="w-4 h-4"></i><h3 class="font-medium">Tax / VAT / GST (Demo)</h3></div>
+              <div class="flex gap-2">
+                <button @click="toast('Add Registration clicked')" class="text-xs px-2 py-1 rounded border border-slate-300">Add Registration</button>
+                <button @click="toast('Configure Provider clicked')" class="text-xs px-2 py-1 rounded border border-slate-300">Configure Provider</button>
+                <button @click="toast('Validate ID clicked')" class="text-xs px-2 py-1 rounded border border-slate-300">Validate ID</button>
+                <button @click="openExport()" class="text-xs px-2 py-1 rounded border border-slate-300">Export report</button>
+              </div>
+            </div>
+          </section>
+
+          <section x-show="currentTab==='credits'" x-transition role="tabpanel" aria-labelledby="tab_credits" id="panel_credits">
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+              <div class="flex items-center gap-2 mb-2"><i data-lucide="piggy-bank" class="w-4 h-4"></i><h3 class="font-medium">Credits & Adjustments (Demo)</h3></div>
+              <button @click="openIssueCredit()" class="text-xs px-2 py-1 rounded bg-emerald-600 text-white">Issue Credit</button>
+            </div>
+          </section>
+
+          <section x-show="currentTab==='dunning'" x-transition role="tabpanel" aria-labelledby="tab_dunning" id="panel_dunning">
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+              <div class="flex items-center gap-2 mb-2"><i data-lucide="alarm-clock" class="w-4 h-4"></i><h3 class="font-medium">Dunning & Collections (Demo)</h3></div>
+              <button @click="toast('Send now clicked')" class="text-xs px-2 py-1 rounded border border-slate-300">Send now</button>
+              <button @click="toast('Mark uncollectible clicked')" class="text-xs px-2 py-1 rounded border border-slate-300">Mark uncollectible</button>
+            </div>
+          </section>
+
+          <section x-show="currentTab==='connectors'" x-transition role="tabpanel" aria-labelledby="tab_connectors" id="panel_connectors">
+            <div class="grid gap-3 lg:grid-cols-3">
+              <template x-for="c in connectors" :key="c.id">
+                <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                  <div class="flex items-center justify-between mb-1">
+                    <div class="flex items-center gap-2"><i data-lucide="plug" class="w-4 h-4"></i><h3 class="font-medium" x-text="c.name"></h3></div>
+                    <span class="text-[11px] px-2 py-0.5 rounded border border-slate-300 dark:border-slate-700" x-text="c.status"></span>
+                  </div>
+                  <div class="text-xs text-slate-500">Accounts: <span x-text="c.accounts"></span> · Webhooks: <span x-text="c.webhooks"></span> · Last sync: <span x-text="c.last_sync"></span></div>
+                  <div class="mt-3 flex flex-wrap gap-2">
+                    <button class="text-xs px-2 py-1 rounded border border-slate-300" @click="configureConnector(c)">Configure</button>
+                    <button class="text-xs px-2 py-1 rounded border border-slate-300" @click="testConnector(c)">Test connection</button>
+                    <button class="text-xs px-2 py-1 rounded border border-slate-300" @click="syncWebhooks(c)">Sync webhooks</button>
+                    <button class="text-xs px-2 py-1 rounded border border-slate-300" @click="openPortal(c)">Open portal</button>
+                  </div>
+                </div>
+              </template>
+            </div>
+          </section>
+
+          <section x-show="currentTab==='exports'" x-transition role="tabpanel" aria-labelledby="tab_exports" id="panel_exports">
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+              <div class="flex items-center gap-2 mb-2"><i data-lucide="file-spreadsheet" class="w-4 h-4"></i><h3 class="font-medium">Accounting Exports (Demo)</h3></div>
+              <div class="flex gap-2">
+                <button @click="openExport()" class="text-xs px-2 py-1 rounded border border-slate-300">Generate GL Entries</button>
+                <button @click="openExport()" class="text-xs px-2 py-1 rounded border border-slate-300">AR Aging</button>
+                <button @click="openExport()" class="text-xs px-2 py-1 rounded border border-slate-300">Tax Summary</button>
+              </div>
+            </div>
+          </section>
+
+          <section x-show="currentTab==='reports'" x-transition role="tabpanel" aria-labelledby="tab_reports" id="panel_reports">
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+              <div class="flex items-center gap-2 mb-2"><i data-lucide="bar-chart-3" class="w-4 h-4"></i><h3 class="font-medium">Reports (Demo)</h3></div>
+              <button @click="toast('Export report clicked')" class="text-xs px-2 py-1 rounded border border-slate-300">Export</button>
+              <button @click="toast('Send report clicked')" class="text-xs px-2 py-1 rounded border border-slate-300">Send report</button>
+            </div>
+          </section>
+
+          <section x-show="currentTab==='logs'" x-transition role="tabpanel" aria-labelledby="tab_logs" id="panel_logs">
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+              <div class="flex items-center gap-2 mb-2"><i data-lucide="list" class="w-4 h-4"></i><h3 class="font-medium">Logs (Demo)</h3></div>
+              <button @click="toast('Export logs clicked')" class="text-xs px-2 py-1 rounded border border-slate-300">Export JSON</button>
+            </div>
+          </section>
+
+          <section x-show="currentTab==='audit'" x-transition role="tabpanel" aria-labelledby="tab_audit" id="panel_audit">
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+              <div class="flex items-center gap-2 mb-2"><i data-lucide="shield-check" class="w-4 h-4"></i><h3 class="font-medium">Audit (Demo)</h3></div>
+              <button @click="toast('Export evidence pack clicked')" class="text-xs px-2 py-1 rounded border border-slate-300">Export evidence pack</button>
+            </div>
+          </section>
+
+          <section x-show="currentTab==='settings'" x-transition role="tabpanel" aria-labelledby="tab_settings" id="panel_settings">
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+              <div class="flex items-center gap-2 mb-2"><i data-lucide="settings" class="w-4 h-4"></i><h3 class="font-medium">Global Billing Settings (Demo)</h3></div>
+              <button @click="toast('Save settings clicked')" class="text-xs px-2 py-1 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">Save</button>
+            </div>
+          </section>
+          </div>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile sidebar drawer -->
+  <div class="fixed inset-0 z-50 lg:hidden" x-show="mobileSidebar" x-transition x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="mobileSidebar=false"></div>
+    <aside class="absolute left-0 top-0 bottom-0 w-72 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 p-3 overflow-y-auto">
+      <div class="flex items-center justify-between h-12">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded bg-brand-600 text-white grid place-content-center font-bold">A</div>
+          <div class="text-sm font-semibold">Admin</div>
+        </div>
+        <button @click="mobileSidebar=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <nav class="py-3">
+        <ul class="text-sm space-y-1">
+          <template x-for="item in sidebar" :key="item.label">
+            <li>
+              <a :href="item.href || '#'" @click="item.href ? mobileSidebar=false : (active=item.label)" :class="active===item.label ? 'bg-brand-50 dark:bg-slate-800 text-brand-700 dark:text-white' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'" class="flex items-center gap-3 px-3 py-2 rounded transition"><span x-text="item.label"></span></a>
+            </li>
+          </template>
+        </ul>
+      </nav>
+      <div class="p-2">
+        <button @click="toggleTheme()" class="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"><i data-lucide="sun" class="w-4 h-4"></i> Toggle Theme</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Notifications Panel -->
+  <div x-show="showNotifications" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/20" @click="showNotifications=false"></div>
+    <div class="absolute right-4 top-16 w-80 max-h-96 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg overflow-hidden">
+      <div class="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800"><h3 class="font-semibold text-sm">Notifications</h3><button @click="showNotifications=false" class="text-xs text-slate-500">Close</button></div>
+      <div class="p-4 text-sm text-slate-500">No notifications</div>
+    </div>
+  </div>
+
+  <!-- Create Item Modal -->
+  <div x-data="{open:false, name:'', email:''}"
+       x-init="window.addEventListener('open-create-item', ()=>{ name=''; email=''; open=true; });"
+       @keydown.escape.window="open=false"
+       x-show="open" x-transition x-cloak class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="open=false"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Create Item</h3><button @click="open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div><label class="block text-slate-500 mb-1">Name</label><input x-model="name" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"/></div>
+        <div><label class="block text-slate-500 mb-1">Email</label><input x-model="email" type="email" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"/></div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2"><button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="open=false">Cancel</button><button class="px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900" @click="(()=>{ const root=document.querySelector('[x-data]'); if(!name||!email){ alert('Both fields required'); return;} root.__x.$data.users.unshift({id:Date.now(), name, email, status:'Active'}); root.__x.$data.toast('Item created'); open=false; })()">Save</button></div>
+    </div>
+  </div>
+
+  <!-- Edit Item Modal -->
+  <div x-data="{open:false}"
+       x-init="window.addEventListener('open-edit-item', ()=>{ open=true; }); window.addEventListener('close-edit-item', ()=>{ open=false; });"
+       @keydown.escape.window="open=false"
+       x-show="open" x-transition x-cloak class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="open=false"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Edit Item</h3><button @click="open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div><label class="block text-slate-500 mb-1">Name</label><input x-model="$root.__x.$data.editUserData.name" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"/></div>
+        <div><label class="block text-slate-500 mb-1">Email</label><input x-model="$root.__x.$data.editUserData.email" type="email" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"/></div>
+        <div><label class="block text-slate-500 mb-1">Status</label><select x-model="$root.__x.$data.editUserData.status" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>Active</option><option>Invited</option><option>Suspended</option></select></div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2"><button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="open=false">Cancel</button><button class="px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900" @click="$root.__x.$data.saveEditUser()">Save</button></div>
+    </div>
+  </div>
+
+  <!-- Create Invoice Modal -->
+  <div x-data="{open:false, subjectType:'tenant', subject:'', start:'', end:'', draft:false}"
+       x-init="window.addEventListener('open-create-invoice', ()=>{ subjectType='tenant'; subject=''; start=''; end=''; draft=false; open=true; })"
+       @keydown.escape.window="open=false"
+       x-show="open" x-transition x-cloak class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="open=false"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Create Invoice</h3><button @click="open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-slate-500 mb-1">Subject Type</label><select x-model="subjectType" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="tenant">Tenant</option><option value="reseller">Reseller</option></select></div>
+          <div><label class="block text-slate-500 mb-1">Subject Name/ID</label><input x-model="subject" placeholder="e.g., BlueApps" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"/></div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-slate-500 mb-1">Period Start</label><input x-model="start" type="date" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"/></div>
+          <div><label class="block text-slate-500 mb-1">Period End</label><input x-model="end" type="date" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"/></div>
+        </div>
+        <div><label class="block text-slate-500 mb-1">Additional Line (optional)</label><input placeholder="Description — $ Amount will be simulated" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"/></div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="open=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-brand-600 text-white" @click="(()=>{ const root=document.querySelector('[x-data]'); root.__x.$data.toast('Invoice created (dummy)'); open=false; })()">Finalize</button>
+        <button class="px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900" @click="(()=>{ const root=document.querySelector('[x-data]'); root.__x.$data.toast('Invoice draft saved'); open=false; })()">Save as Draft</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Record Payment Modal -->
+  <div x-data="{open:false, amount:'', currency:'USD', date:'', reference:'', invoice:''}"
+       x-init="window.addEventListener('open-record-payment', ()=>{ amount=''; currency='USD'; date=''; reference=''; invoice=''; open=true; })"
+       @keydown.escape.window="open=false"
+       x-show="open" x-transition x-cloak class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="open=false"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Record Offline Payment</h3><button @click="open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div class="grid grid-cols-2 gap-3"><div><label class="block text-slate-500 mb-1">Amount</label><input x-model="amount" type="number" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"/></div><div><label class="block text-slate-500 mb-1">Currency</label><select x-model="currency" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>USD</option><option>EUR</option><option>GBP</option></select></div></div>
+        <div class="grid grid-cols-2 gap-3"><div><label class="block text-slate-500 mb-1">Date</label><input x-model="date" type="date" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"/></div><div><label class="block text-slate-500 mb-1">Reference</label><input x-model="reference" placeholder="bank ref" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"/></div></div>
+        <div><label class="block text-slate-500 mb-1">Attach Invoice (optional)</label><input x-model="invoice" placeholder="inv_..." class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"/></div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2"><button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="open=false">Cancel</button><button class="px-3 py-2 text-sm rounded bg-brand-600 text-white" @click="(()=>{ const root=document.querySelector('[x-data]'); if(!amount||!date||!reference){ alert('Amount, date, reference required'); return;} root.__x.$data.toast('Payment recorded (dummy)'); open=false; })()">Save</button></div>
+    </div>
+  </div>
+
+  <!-- Issue Credit Modal -->
+  <div x-data="{open:false, subject:'', amount:'', currency:'USD', reason:'', expiry:''}"
+       x-init="window.addEventListener('open-issue-credit', ()=>{ subject=''; amount=''; currency='USD'; reason=''; expiry=''; open=true; })"
+       @keydown.escape.window="open=false"
+       x-show="open" x-transition x-cloak class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="open=false"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Issue Credit</h3><button @click="open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div><label class="block text-slate-500 mb-1">Subject</label><input x-model="subject" placeholder="tenant/reseller" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"/></div>
+        <div class="grid grid-cols-3 gap-3"><div class="col-span-2"><label class="block text-slate-500 mb-1">Amount</label><input x-model="amount" type="number" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"/></div><div><label class="block text-slate-500 mb-1">Currency</label><select x-model="currency" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>USD</option><option>EUR</option></select></div></div>
+        <div><label class="block text-slate-500 mb-1">Reason</label><input x-model="reason" placeholder="goodwill / SLA" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"/></div>
+        <div><label class="block text-slate-500 mb-1">Expiry (optional)</label><input x-model="expiry" type="date" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"/></div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2"><button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="open=false">Cancel</button><button class="px-3 py-2 text-sm rounded bg-emerald-600 text-white" @click="(()=>{ const root=document.querySelector('[x-data]'); if(!subject||!amount){ alert('Subject and amount required'); return;} root.__x.$data.toast('Credit issued (dummy)'); open=false; })()">Issue</button></div>
+    </div>
+  </div>
+
+  <!-- Run Payouts Modal with simulated progress -->
+  <div x-data="{open:false, period:'2025-09', only:'all', progress:0, running:false, statusMsg:'', interval:null}"
+       x-init="window.addEventListener('open-run-payouts', ()=>{ period='2025-09'; only='all'; progress=0; statusMsg=''; running=false; open=true; })"
+       x-show="open" x-transition x-cloak class="fixed inset-0 z-50" @keydown.escape.window="open=false">
+    <div class="absolute inset-0 bg-black/40" @click="open=false"></div>
+    <div class="absolute inset-x-0 top-24 mx-auto w-full max-w-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4" aria-live="polite">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Run Payouts</h3><button @click="open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div class="grid grid-cols-2 gap-3"><div><label class="block text-slate-500 mb-1">Period</label><input x-model="period" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"/></div><div><label class="block text-slate-500 mb-1">Selection</label><select x-model="only" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="all">All resellers</option><option value="subset">Subset</option></select></div></div>
+        <div class="mt-2">
+          <div class="h-2 bg-slate-200 dark:bg-slate-800 rounded overflow-hidden"><div class="h-2 bg-amber-600 transition-all" :style="`width: ${progress}%`"></div></div>
+          <div class="mt-1 text-xs text-slate-500" x-text="statusMsg"></div>
+        </div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="open=false" :disabled="running">Close</button>
+        <button class="px-3 py-2 text-sm rounded bg-amber-600 text-white" @click="(()=>{ if(running) return; running=true; statusMsg='Starting job...'; progress=5; interval=setInterval(()=>{ progress = Math.min(100, progress + Math.ceil(Math.random()*20)); statusMsg = `Progress: ${progress}%`; if(progress>=100){ clearInterval(interval); running=false; statusMsg='Payouts completed'; const root=document.querySelector('[x-data]'); root.__x.$data.toast('Payouts job done'); } }, 600); })()" :disabled="running">Run</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export Modal with simulated progress -->
+  <div x-data="{open:false, artifact:'gl', range:'30d', progress:0, running:false, statusMsg:'', interval:null}"
+       x-init="window.addEventListener('open-export', ()=>{ artifact='gl'; range='30d'; progress=0; statusMsg=''; running=false; open=true; })"
+       @keydown.escape.window="open=false"
+       x-show="open" x-transition x-cloak class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="open=false"></div>
+    <div class="absolute inset-x-0 top-24 mx-auto w-full max-w-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4" aria-live="polite">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Generate Export</h3><button @click="open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div class="grid grid-cols-2 gap-3"><div><label class="block text-slate-500 mb-1">Artifact</label><select x-model="artifact" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="gl">GL Entries</option><option value="aging">AR Aging</option><option value="tax">Tax Summary</option></select></div><div><label class="block text-slate-500 mb-1">Range</label><select x-model="range" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>30d</option><option>90d</option><option>ytd</option></select></div></div>
+        <div class="mt-2"><div class="h-2 bg-slate-200 dark:bg-slate-800 rounded overflow-hidden"><div class="h-2 bg-brand-600 transition-all" :style="`width: ${progress}%`"></div></div><div class="mt-1 text-xs text-slate-500" x-text="statusMsg"></div></div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2"><button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="open=false" :disabled="running">Close</button><button class="px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900" @click="(()=>{ if(running) return; running=true; statusMsg='Starting export...'; progress=10; interval=setInterval(()=>{ progress = Math.min(100, progress + Math.ceil(Math.random()*25)); statusMsg = `Progress: ${progress}%`; if(progress>=100){ clearInterval(interval); running=false; statusMsg='Export ready — download (dummy)'; const root=document.querySelector('[x-data]'); root.__x.$data.toast('Export generated'); } }, 700); })()" :disabled="running">Generate</button></div>
+    </div>
+  </div>
+
+  <!-- Invoice Drawer (Modal) -->
+  <div x-data="{open:false}"
+       x-init="window.addEventListener('open-invoice-drawer', ()=>{ open=true; })"
+       @keydown.escape.window="open=false"
+       x-show="open" x-transition x-cloak class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="open=false"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Invoice Details</h3><button @click="open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 text-sm">
+        <div class="mb-2">Invoice #: <span class="font-medium" x-text="$root.__x.$data.selectedInvoice?.id"></span> · Status: <span class="font-medium" x-text="$root.__x.$data.selectedInvoice?.status"></span></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-3">
+            <div class="text-xs text-slate-500 mb-1">Bill To</div>
+            <div class="text-sm">Demo Company<br/>billing@example.com</div>
+          </div>
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-3">
+            <div class="text-xs text-slate-500 mb-1">Totals</div>
+            <div>Subtotal: <span x-text="'$'+($root.__x.$data.selectedInvoice?.amount||0).toFixed(2)"></span></div>
+            <div>Tax: <span x-text="'$'+($root.__x.$data.selectedInvoice?.tax||0).toFixed(2)"></span></div>
+            <div>Balance: <span x-text="'$'+($root.__x.$data.selectedInvoice?.balance||0).toFixed(2)"></span></div>
+          </div>
+        </div>
+        <div class="mt-3 flex flex-wrap gap-2">
+          <button class="text-xs px-2 py-1 rounded border border-slate-300" @click="$root.__x.$data.toast('Send clicked')">Send</button>
+          <button class="text-xs px-2 py-1 rounded border border-slate-300" @click="$root.__x.$data.toast('Download PDF clicked')">Download PDF</button>
+          <button class="text-xs px-2 py-1 rounded border border-slate-300" @click="$root.__x.$data.openRecordPayment()">Record payment</button>
+          <button class="text-xs px-2 py-1 rounded border border-slate-300" @click="$root.__x.$data.toast('Apply credit clicked')">Apply credit</button>
+          <button class="text-xs px-2 py-1 rounded bg-red-600 text-white" @click="$root.__x.$data.toast('Void clicked')">Void</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Payment Drawer (Modal) -->
+  <div x-data="{open:false}"
+       x-init="window.addEventListener('open-payment-drawer', ()=>{ open=true; })"
+       @keydown.escape.window="open=false"
+       x-show="open" x-transition x-cloak class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="open=false"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Payment Details</h3><button @click="open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 text-sm">
+        <div>ID: <span class="font-medium" x-text="$root.__x.$data.selectedPayment?.id"></span> · Status: <span class="font-medium" x-text="$root.__x.$data.selectedPayment?.status"></span></div>
+        <div>Connector: <span x-text="$root.__x.$data.selectedPayment?.connector"></span> · Method: <span x-text="$root.__x.$data.selectedPayment?.method"></span></div>
+        <div>Amount: <span x-text="'$'+($root.__x.$data.selectedPayment?.amount||0).toFixed(2)"></span></div>
+        <div class="mt-3 flex gap-2"><button class="text-xs px-2 py-1 rounded border border-slate-300" @click="$root.__x.$data.toast('Refund clicked')">Refund</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Payout Drawer (Modal) -->
+  <div x-data="{open:false}"
+       x-init="window.addEventListener('open-payout-drawer', ()=>{ open=true; })"
+       @keydown.escape.window="open=false"
+       x-show="open" x-transition x-cloak class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="open=false"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Payout Details</h3><button @click="open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 text-sm">
+        <div>Payout ID: <span class="font-medium" x-text="$root.__x.$data.selectedPayout?.id"></span> · Status: <span class="font-medium" x-text="$root.__x.$data.selectedPayout?.status"></span></div>
+        <div>Reseller: <span x-text="$root.__x.$data.selectedPayout?.reseller"></span> · Period: <span x-text="$root.__x.$data.selectedPayout?.period"></span></div>
+        <div>Net Due: <span x-text="'$'+($root.__x.$data.selectedPayout?.net||0).toFixed(2)"></span></div>
+        <div class="mt-3 flex gap-2"><button class="text-xs px-2 py-1 rounded border border-slate-300" @click="$root.__x.$data.toast('Approve clicked')">Approve</button><button class="text-xs px-2 py-1 rounded bg-emerald-600 text-white" @click="$root.__x.$data.toast('Pay clicked')">Pay</button><button class="text-xs px-2 py-1 rounded border border-slate-300" @click="$root.__x.$data.toast('Export clicked')">Export</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Connector Modal -->
+  <div x-data="{open:false}"
+       x-init="window.addEventListener('open-connector', ()=>{ open=true; })"
+       @keydown.escape.window="open=false"
+       x-show="open" x-transition x-cloak class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="open=false"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Connector</h3><button @click="open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 text-sm">
+        <div>Name: <span x-text="$root.__x.$data.selectedConnector?.name"></span></div>
+        <div>Status: <span x-text="$root.__x.$data.selectedConnector?.status"></span></div>
+        <div class="mt-3 text-xs text-slate-500">API keys are referenced via secret:// and not stored here.</div>
+        <div class="mt-3 flex gap-2"><button class="text-xs px-2 py-1 rounded border border-slate-300" @click="$root.__x.$data.toast('Test connection clicked')">Test connection</button><button class="text-xs px-2 py-1 rounded border border-slate-300" @click="$root.__x.$data.toast('Sync webhooks clicked')">Sync webhooks</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Saved Views Modal (simple) -->
+  <div x-data="{open:false, views:['Default','Finance Ops','Collections']}" x-init="window.addEventListener('open-saved-views', ()=>{ open=true; })" @keydown.escape.window="open=false" x-show="open" x-transition x-cloak class="fixed inset-0 z-50">
+  <!-- Help Modal -->
+  <div x-data="{open:false}" x-init="window.addEventListener('open-help', ()=>{ open=true; })" @keydown.escape.window="open=false" x-show="open" x-transition x-cloak class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="open=false"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg overflow-hidden">
+      <div class="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800"><h3 class="font-semibold">Help & Shortcuts</h3><button @click="open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide=\"x\" class="w-5 h-5"></i></button></div>
+      <div class="p-4 text-sm space-y-3">
+        <div>Use Left/Right arrows to switch tabs. Press / to focus search.</div>
+        <ul class="list-disc pl-5 space-y-1">
+          <li>Create Invoice: Opens draft modal</li>
+          <li>Record Payment: Offline payment modal</li>
+          <li>Run Payouts: Simulated background job</li>
+        </ul>
+      </div>
+      <div class="p-3 border-t border-slate-200 dark:border-slate-800 text-right"><button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="open=false">Close</button></div>
+    </div>
+  </div>
+
+  <!-- Profile Modal -->
+  <div x-data="{open:false, name:'', email:'', fileName:'', avatar:''}"
+       x-init="window.addEventListener('open-profile', ()=>{ const root=document.querySelector('[x-data]'); if(!root||!root.__x) { open=true; return;} const app=root.__x.$data; name=app.user.name; email=app.user.email; avatar=app.user.avatar||''; fileName=''; open=true; })"
+       x-show="open" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="open=false"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-semibold">Profile</h3>
+        <button @click="open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="mt-3 grid gap-3">
+        <div class="flex items-center gap-3">
+          <img :src="avatar || 'https://i.pravatar.cc/80'" alt="avatar" class="w-14 h-14 rounded-full object-cover border border-slate-200 dark:border-slate-700" />
+          <div>
+            <div class="text-sm text-slate-500">Upload new avatar</div>
+            <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded border border-slate-300 dark:border-slate-700 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800">
+              <i data-lucide="upload" class="w-4 h-4"></i>
+              <span class="text-sm">Choose file</span>
+              <input type="file" class="hidden" @change="e=>{ const f=e.target.files[0]; if(!f) return; fileName=f.name; const r=new FileReader(); r.onload=ev=>avatar=ev.target.result; r.readAsDataURL(f); }" accept="image/*" />
+            </label>
+            <div class="text-xs mt-1" x-text="fileName || 'No file chosen'"></div>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3 text-sm">
+          <div>
+            <label class="block text-slate-500 mb-1">Name</label>
+            <input x-model="name" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" />
+          </div>
+          <div>
+            <label class="block text-slate-500 mb-1">Email</label>
+            <input x-model="email" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" />
+          </div>
+        </div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="open=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900" @click="(()=>{ const root=document.querySelector('[x-data]'); if(!root||!root.__x) return; const app=root.__x.$data; if(name) app.user.name=name; if(email) app.user.email=email; if(avatar) app.user.avatar=avatar; open=false; app.toast('Profile updated successfully!'); })()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div x-data="{open:false, density:'comfortable', env:'Prod'}"
+       x-init="window.addEventListener('open-settings', ()=>{ const root=document.querySelector('[x-data]'); if(root&&root.__x){ density=root.__x.$data.filters.density||'comfortable'; env=root.__x.$data.env||'Prod'; } open=true; })"
+       x-show="open" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="open=false"></div>
+    <div class="absolute inset-x-0 top-24 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Settings</h3><button @click="open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div><label class="block text-slate-500 mb-1">Density</label><select x-model="density" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></div>
+        <div><label class="block text-slate-500 mb-1">Environment</label><select x-model="env" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>Dev</option><option>Stage</option><option>Prod</option></select></div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="open=false">Close</button>
+        <button class="px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900" @click="(()=>{ const root=document.querySelector('[x-data]'); if(root&&root.__x){ root.__x.$data.env = env; root.__x.$data.filters.density = density; } open=false; })()">Save</button>
+      </div>
+    </div>
+  </div>
+    <div class="absolute inset-0 bg-black/40" @click="open=false"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Saved Views</h3><button @click="open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 space-y-2 text-sm">
+        <template x-for="v in views" :key="v"><div class="flex items-center justify-between p-2 rounded border border-slate-200 dark:border-slate-700"><span x-text="v"></span><button class="text-xs px-2 py-1 rounded border border-slate-300" @click="$root.__x.$data.toast('Loaded view: '+v); open=false;">Load</button></div></template>
+      </div>
+      <div class="mt-3 text-right"><button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="open=false">Close</button></div>
+    </div>
+  </div>
+
+  <!-- Toasts -->
+  <div class="fixed bottom-4 right-4 space-y-2 z-50" x-data="{ items: [], addToast(msg){ this.items.push(msg); setTimeout(()=>{ this.items.shift(); }, 2500); } }" x-ref="toasts">
+    <template x-for="(t,idx) in items" :key="idx">
+      <div class="px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow animate-in slide-in-from-right-2 fade-in duration-300"><span x-text="t"></span></div>
+    </template>
+  </div>
+
+  <script>
+    // Render a tiny trend chart on Overview
+    window.addEventListener('load', ()=>{
+      try{
+        const el = document.getElementById('bf_spark_mrr');
+        if (!el || typeof Chart==='undefined') return;
+        const isDark = document.documentElement.classList.contains('dark');
+        const data = Array.from({length: 16}, (_,i)=> 8000 + Math.round(Math.sin(i/2)*1000) + Math.round(Math.random()*800));
+        new Chart(el.getContext('2d'), { type:'line', data:{ labels:data.map((_,i)=>i), datasets:[{ data, borderColor: isDark?'#a5b4fc':'#6366f1', tension:0.3, pointRadius:0, borderWidth:2 }] }, options:{ plugins:{ legend:{display:false}, tooltip:{enabled:false}}, scales:{ x:{display:false}, y:{display:false} }, responsive:true } });
+      }catch(_){/* noop */}
+    });
+  </script>
+</body>
+</html>
+

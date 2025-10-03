@@ -1,0 +1,2814 @@
+<!DOCTYPE html>
+<html lang="en" x-data="usersRolesApp()" x-init="init()" :class="theme==='dark' ? 'dark' : ''">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin — Users & Roles</title>
+  <!-- Inter font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- TailwindCSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui'] },
+          colors: {
+            brand: {
+              50: '#eef2ff', 100: '#e0e7ff', 200: '#c7d2fe', 300: '#a5b4fc',
+              400: '#818cf8', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca',
+              800: '#3730a3', 900: '#312e81'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Alpine.js -->
+  <script>
+    function usersRolesApp() {
+      return {
+        theme: 'light',
+        env: 'Prod',
+        user: { name: 'Admin User', email: 'admin@example.com', avatar: '' },
+        notifications: [
+          { id: 1, title: 'Welcome to Admin', ts: '10:20' },
+          { id: 2, title: 'MFA policy updated', ts: '09:45' }
+        ],
+        mobileSidebar: false,
+        active: 'Users & Roles',
+        currentTab: 'overview',
+        filters: {
+          status: 'active',
+          scope: 'global',
+          range: '30d',
+          tz: 'UTC',
+          search: '',
+          density: 'comfortable'
+        },
+        sidebar: [
+          {label:'Dashboard', icon:'layout-dashboard', href: 'index.html'},
+          {label:'Resellers', icon:'users', href: 'reseller.html'},
+          {label:'Tenants', icon:'users', href: 'Tenants.html'},
+          {label:'Global Catalog ', icon:'package', href: 'GlobalChannelsRegistry.html'},
+          {label:'Plans & Packages', icon:'database',href: 'Plansandpcakges.html'},
+          {label:'Billing & Finance', icon:'database',href: 'BillingandFinance.html'},
+          {label:'Usage Quatas', icon:'database',href: 'usage-and-quotas1.html'},
+          {label:' Channels Provider', icon:'network', href: 'Provider−Registry−detailed.html'},
+          {label:' Content Templates', icon:'network', href: 'content-Template-catalog.html'},
+          {label:' Campaign BluePrints', icon:'network', href: 'Campaign-Blueprints.html'},
+          {label:' Bot Flow', icon:'network', href: 'Bot-flow-Blueprints.html'},
+          {label:' Orchestration', icon:'network', href: 'orchestration-policies.html'},
+          {label:'Compliance & Policies', icon:'shield', href: 'compliance-Audit-Detailed.html'},
+         {label:'Security & Platform Keys', icon:'key', href: 'security-&-secrets.html'},
+          {label:'Data and Privacy', icon:'key', href: 'Data-privacy.html'},
+          {label:'Domains & Whitelabel', icon:'globe', href: 'DomainsandWhitelabel.html'},
+          {label:'Branding & Theme', icon:'globe', href: 'BrandingandTheme.html'},
+          {label:'User & roles', icon:'globe', href: 'Userandroles.html'},
+          {label:'Acess Control', icon:'globe', href: 'AcessControl.html'},
+          {label:'Notifiction details', icon:'globe', href: 'Notifictiondetails.html'},
+          {label:'Api Keys ', icon:'globe', href: 'APIkeys.html'},
+          {label:'Webhooks and integration ', icon:'globe', href: 'Webhooks.html'},
+          {label:'Deliverability', icon:'trending-up', href: 'Deliverablility.html'},
+          {label:'Message Trace & DLQ', icon:'webhook', href: 'MessageTraceandDLQ.html'},
+          {label:'Reports & Analytics', icon:'bar-chart-3', href: 'reportanlyasis.html'},
+          {label:'System Health & Queues', icon:'activity', href: 'system.health.html'},
+          {label:'Support and helpcenter', icon:'activity', href: 'supportandhelp.html'},
+          {label:'Change log and release', icon:'activity', href: 'changelog.release.html'},
+          {label:'Environments', icon:'activity', href: 'Environments.html'},
+          {label:'Admin Tools', icon:'activity', href: 'AdminTools.html'},
+       
+        ],
+        tabs: [
+          { id: 'overview', label: 'Overview', icon: 'eye' },
+          { id: 'directory', label: 'Directory', icon: 'users' },
+          { id: 'roles', label: 'Roles & Templates', icon: 'shield' },
+          { id: 'policies', label: 'Permission Policies', icon: 'key' },
+          { id: 'scopes', label: 'Scopes & Tenancy', icon: 'globe' },
+          { id: 'groups', label: 'Groups & Teams', icon: 'users' },
+          { id: 'sso-mapping', label: 'SSO Mapping', icon: 'link' },
+          { id: 'mfa-auth', label: 'MFA & Auth', icon: 'fingerprint' },
+          { id: 'sessions', label: 'Sessions & Devices', icon: 'monitor' },
+          { id: 'impersonation', label: 'Impersonation', icon: 'user-check' },
+          { id: 'jit-access', label: 'JIT Access', icon: 'clock' },
+          { id: 'provisioning', label: 'Provisioning', icon: 'upload' },
+          { id: 'logs', label: 'Logs', icon: 'file-text' },
+          { id: 'audit', label: 'Audit', icon: 'lock' },
+          { id: 'settings', label: 'Settings', icon: 'settings' }
+        ],
+        kpiChips: [
+          { label: 'Users', value: '3,482', color: 'blue' },
+          { label: 'Active', value: '3,106', color: 'green' },
+          { label: 'MFA Enforced', value: '92%', color: 'purple' },
+          { label: 'Locked (24h)', value: 7, color: 'red' },
+          { label: 'JIT Requests', value: 4, color: 'yellow' },
+          { label: 'Impersonations (7d)', value: 2, color: 'orange' }
+        ],
+        users: [
+          {
+            id: 'u1',
+            name: 'John Smith',
+            email: 'john.smith@example.com',
+            roles: ['Campaign Manager'],
+            scope: 'tenant:techcorp',
+            groups: ['Marketing Team'],
+            status: 'active',
+            mfa: true,
+            lastLogin: '2024-09-10T14:30:00Z',
+            created: '2023-01-15T08:00:00Z',
+            avatar: '',
+            department: 'Marketing',
+            title: 'Campaign Manager'
+          },
+          {
+            id: 'u2',
+            name: 'Sarah Wilson',
+            email: 'sarah.wilson@example.com',
+            roles: ['Tenant Admin'],
+            scope: 'tenant:techcorp',
+            groups: ['Admin Team'],
+            status: 'active',
+            mfa: true,
+            lastLogin: '2024-09-10T09:15:00Z',
+            created: '2023-02-20T10:30:00Z',
+            avatar: '',
+            department: 'IT',
+            title: 'IT Admin'
+          },
+          {
+            id: 'u3',
+            name: 'Mike Johnson',
+            email: 'mike.johnson@example.com',
+            roles: ['Security Admin'],
+            scope: 'global',
+            groups: ['Security Team'],
+            status: 'locked',
+            mfa: true,
+            lastLogin: '2024-09-08T16:45:00Z',
+            created: '2023-03-10T14:20:00Z',
+            avatar: '',
+            department: 'Security',
+            title: 'Security Officer'
+          }
+        ],
+        roles: [
+          {
+            id: 'r1',
+            name: 'Super Admin',
+            slug: 'super-admin',
+            level: 'platform',
+            type: 'system',
+            status: 'active',
+            users: 2,
+            lastUpdated: '2024-09-01T12:00:00Z',
+            description: 'Full platform access with all permissions'
+          },
+          {
+            id: 'r2',
+            name: 'Tenant Admin',
+            slug: 'tenant-admin',
+            level: 'tenant',
+            type: 'custom',
+            status: 'active',
+            users: 45,
+            lastUpdated: '2024-09-05T14:30:00Z',
+            description: 'Manage tenant resources and users'
+          },
+          {
+            id: 'r3',
+            name: 'Campaign Manager',
+            slug: 'campaign-manager',
+            level: 'tenant',
+            type: 'custom',
+            status: 'active',
+            users: 28,
+            lastUpdated: '2024-09-08T10:15:00Z',
+            description: 'Create and manage campaigns, templates, and segments'
+          }
+        ],
+        selectedUser: null,
+        selectedRole: null,
+        showDrawer: false,
+        showInviteUser: false,
+        showNewRole: false,
+        showRoleEditor: false,
+        showPolicyEditor: false,
+        showScopeSelector: false,
+        showGroupEditor: false,
+        showSSOMapping: false,
+        showMFAConfig: false,
+        showImpersonationConfirm: false,
+        showJITRequest: false,
+        showBulkImport: false,
+        showSavedViews: false,
+        showProfile: false,
+        showSettings: false,
+        showKeyboardShortcuts: false,
+        impersonationActive: false,
+        impersonatedUser: null,
+
+        init() {
+          const saved = localStorage.getItem('theme');
+          this.theme = saved || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+          window.lucide && window.lucide.createIcons();
+        },
+        setActive(label) { this.active = label; },
+        toggleTheme() { this.theme = this.theme === 'dark' ? 'light' : 'dark'; localStorage.setItem('theme', this.theme); },
+        setTab(tabId) { this.currentTab = tabId; },
+        openUser(user) { this.selectedUser = user; this.showDrawer = true; },
+        closeDrawer() { this.showDrawer = false; this.selectedUser = null; this.selectedRole = null; },
+        openInviteUser() { this.showInviteUser = true; },
+        closeInviteUser() { this.showInviteUser = false; },
+        openNewRole() { this.showNewRole = true; },
+        closeNewRole() { this.showNewRole = false; },
+        openRoleEditor(role) {
+          this.selectedRole = role || { name: '', slug: '', level: 'tenant', type: 'custom', description: '', permissions: [] };
+          this.showRoleEditor = true;
+        },
+        closeRoleEditor() { this.showRoleEditor = false; this.selectedRole = null; },
+        openPolicyEditor() { this.showPolicyEditor = true; },
+        closePolicyEditor() { this.showPolicyEditor = false; },
+        openScopeSelector() { this.showScopeSelector = true; },
+        closeScopeSelector() { this.showScopeSelector = false; },
+        openGroupEditor() { this.showGroupEditor = true; },
+        closeGroupEditor() { this.showGroupEditor = false; },
+        openSSOMapping() { this.showSSOMapping = true; },
+        closeSSOMapping() { this.showSSOMapping = false; },
+        openMFAConfig() { this.showMFAConfig = true; },
+        closeMFAConfig() { this.showMFAConfig = false; },
+        openImpersonationConfirm(user) {
+          this.selectedUser = user;
+          this.showImpersonationConfirm = true;
+        },
+        closeImpersonationConfirm() { this.showImpersonationConfirm = false; },
+        openJITRequest() { this.showJITRequest = true; },
+        closeJITRequest() { this.showJITRequest = false; },
+        openBulkImport() { this.showBulkImport = true; },
+        closeBulkImport() { this.showBulkImport = false; },
+        openSavedViews() { this.showSavedViews = true; },
+        closeSavedViews() { this.showSavedViews = false; },
+        openProfile() { this.showProfile = true; },
+        closeProfile() { this.showProfile = false; },
+        openSettings() { this.showSettings = true; },
+        closeSettings() { this.showSettings = false; },
+        openKeyboardShortcuts() { this.showKeyboardShortcuts = true; },
+        closeKeyboardShortcuts() { this.showKeyboardShortcuts = false; },
+        startImpersonation() {
+          this.impersonationActive = true;
+          this.impersonatedUser = this.selectedUser;
+          this.closeImpersonationConfirm();
+          this.toast(`Impersonating ${this.selectedUser.name}`);
+        },
+        stopImpersonation() {
+          this.impersonationActive = false;
+          this.impersonatedUser = null;
+          this.toast('Impersonation ended');
+        },
+        lockUser(user) {
+          user.status = user.status === 'active' ? 'locked' : 'active';
+          this.toast(`User ${user.status === 'locked' ? 'locked' : 'unlocked'}`);
+        },
+        suspendUser(user) {
+          user.status = user.status === 'active' ? 'suspended' : 'active';
+          this.toast(`User ${user.status === 'suspended' ? 'suspended' : 'restored'}`);
+        },
+        resetMFA(user) {
+          this.toast(`MFA reset for ${user.name}`);
+        },
+        revokeSessions(user) {
+          this.toast(`Sessions revoked for ${user.name}`);
+        },
+        deleteUser(user) {
+          const index = this.users.indexOf(user);
+          if (index > -1) {
+            this.users.splice(index, 1);
+            this.toast(`User ${user.name} deleted`);
+          }
+        },
+        assignRole(user) {
+          this.toast(`Role assigned to ${user.name}`);
+        },
+        sendPasswordReset(user) {
+          this.toast(`Password reset email sent to ${user.email}`);
+        },
+        exportData() {
+          const rows = [['Name','Email','Roles','Scope','Groups','Status','MFA','Last Login','Created'],
+                       ...this.users.map(u=>[
+                         u.name,
+                         u.email,
+                         u.roles.join(', '),
+                         u.scope,
+                         u.groups.join(', '),
+                         u.status,
+                         u.mfa ? 'Yes' : 'No',
+                         new Date(u.lastLogin).toLocaleDateString(),
+                         new Date(u.created).toLocaleDateString()
+                       ])];
+          const csv = rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+          const blob = new Blob([csv], {type:'text/csv'});
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'users.csv';
+          a.click();
+          URL.revokeObjectURL(a.href);
+          this.toast('Users exported successfully as users.csv');
+        },
+        createUser() {
+          this.openInviteUser();
+        },
+        editUser(user) {
+          this.toast(`Editing user: ${user.name}`);
+          this.openUser(user);
+        },
+        deleteUser(user) {
+          if (confirm(`Are you sure you want to delete ${user.name}? This action cannot be undone.`)) {
+            const index = this.users.indexOf(user);
+            if (index > -1) {
+              this.users.splice(index, 1);
+              this.toast(`User ${user.name} deleted successfully`);
+            }
+          }
+        },
+        createRole() {
+          this.openNewRole();
+        },
+        editRole(role) {
+          this.toast(`Editing role: ${role.name}`);
+          this.openRoleEditor(role);
+        },
+        deleteRole(role) {
+          if (confirm(`Are you sure you want to delete the role "${role.name}"?`)) {
+            this.toast(`Role ${role.name} deleted successfully`);
+          }
+        },
+        duplicateRole(role) {
+          const newRole = { ...role, name: `${role.name} (Copy)`, id: `r${Date.now()}` };
+          this.toast(`Role duplicated as: ${newRole.name}`);
+        },
+        publishRole(role) {
+          role.status = 'active';
+          this.toast(`Role ${role.name} published successfully`);
+        },
+        validatePolicy() {
+          this.toast('Policy validation successful - no errors found');
+        },
+        exportScopeMatrix() {
+          const csv = 'Role,Global,Reseller,Tenant\nSuper Admin,Allow,Allow,Allow\nTenant Admin,Block,Block,Allow\nCampaign Manager,Block,Conditional,Allow';
+          const blob = new Blob([csv], {type:'text/csv'});
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'scope-matrix.csv';
+          a.click();
+          URL.revokeObjectURL(a.href);
+          this.toast('Scope matrix exported as scope-matrix.csv');
+        },
+        addGroupMember() {
+          this.toast('Add member functionality coming soon');
+        },
+        removeGroupMember(member) {
+          this.toast(`Removed ${member} from group`);
+        },
+        testSSOMapping() {
+          this.toast('SSO mapping test successful - all connections verified');
+        },
+        exportLogs() {
+          const csv = 'Timestamp,Actor,Action,Object,Status,Details\n2024-09-11 14:30:25,admin@example.com,user.login,-,Success,IP: 192.168.1.100';
+          const blob = new Blob([csv], {type:'text/csv'});
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'activity-logs.csv';
+          a.click();
+          URL.revokeObjectURL(a.href);
+          this.toast('Activity logs exported as activity-logs.csv');
+        },
+        exportAuditPack() {
+          const csv = 'Timestamp,Actor,Action,Object,Before,After,Evidence\n2024-09-11 14:30:25,admin@example.com,user.invite,jane@example.com,-,invited,hash123';
+          const blob = new Blob([csv], {type:'text/csv'});
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'audit-pack.csv';
+          a.click();
+          URL.revokeObjectURL(a.href);
+          this.toast('Audit pack exported as audit-pack.csv');
+        },
+        downloadEvidence(evidenceId) {
+          this.toast(`Downloading evidence: ${evidenceId}`);
+          // Simulate download
+          setTimeout(() => {
+            this.toast('Evidence downloaded successfully');
+          }, 1000);
+        },
+        revokeSession(sessionId) {
+          this.toast(`Session ${sessionId} revoked successfully`);
+        },
+        revokeAllSessions() {
+          this.toast('All sessions revoked successfully');
+        },
+        approveJITRequest(requestId) {
+          this.toast(`JIT request ${requestId} approved successfully`);
+        },
+        rejectJITRequest(requestId) {
+          this.toast(`JIT request ${requestId} rejected`);
+        },
+        viewJITDetails(requestId) {
+          this.toast(`Viewing details for JIT request ${requestId}`);
+          // Could open a modal with more details
+        },
+        resendInvitation(inviteId) {
+          this.toast(`Invitation resent to ${inviteId}`);
+        },
+        cancelInvitation(inviteId) {
+          this.toast(`Invitation cancelled for ${inviteId}`);
+        },
+        downloadTemplate() {
+          const csv = 'Name,Email,Role,Department\nJohn Doe,john@example.com,Campaign Manager,Marketing';
+          const blob = new Blob([csv], {type:'text/csv'});
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'user-import-template.csv';
+          a.click();
+          URL.revokeObjectURL(a.href);
+          this.toast('Template downloaded as user-import-template.csv');
+        },
+        syncSCIM() {
+          this.toast('SCIM sync started...');
+          setTimeout(() => {
+            this.toast('SCIM sync completed successfully');
+          }, 2000);
+        },
+        refresh() {
+          this.toast('Refreshed user data');
+        },
+        inviteUser() {
+          this.toast('User invitation sent');
+          this.closeInviteUser();
+        },
+        submitCreateRole() {
+          this.toast('Role created successfully');
+          this.closeNewRole();
+        },
+        saveRole() {
+          this.toast('Role saved successfully');
+          this.closeRoleEditor();
+        },
+        savePolicy() {
+          this.toast('Policy saved successfully');
+          this.closePolicyEditor();
+        },
+        saveGroup() {
+          this.toast('Group saved successfully');
+          this.closeGroupEditor();
+        },
+        saveSSOMapping() {
+          this.toast('SSO mapping saved successfully');
+          this.closeSSOMapping();
+        },
+        saveMFAConfig() {
+          this.toast('MFA configuration saved successfully');
+          this.closeMFAConfig();
+        },
+        submitJITRequest() {
+          this.toast('JIT access request submitted');
+          this.closeJITRequest();
+        },
+        importUsers() {
+          this.toast('Bulk import completed');
+          this.closeBulkImport();
+        },
+        openNotifications() {
+          this.toast('No new notifications');
+        },
+        openHelp() {
+          this.toast('Opening help documentation');
+        },
+        signOut() {
+          this.toast('Signing out...');
+          setTimeout(() => {
+            window.location.href = 'index.html';
+          }, 1000);
+        },
+        toast(message) {
+          const toast = document.createElement('div');
+          toast.className = 'fixed bottom-4 right-4 px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow z-50';
+          toast.textContent = message;
+          document.body.appendChild(toast);
+          setTimeout(() => document.body.removeChild(toast), 3000);
+        }
+      }
+    }
+  </script>
+  <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <!-- Lucide icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js for charts -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- JSON Editor for policy editing -->
+  <script src="https://cdn.jsdelivr.net/npm/@json-editor/json-editor@2.10.1/dist/jsoneditor.min.js"></script>
+  <style>
+    html, body { height: 100%; }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-thumb { background: #c7d2fe; border-radius: 9999px; }
+    .dark ::-webkit-scrollbar-thumb { background: #4f46e5; }
+    .impersonation-banner { background: linear-gradient(90deg, #dc2626 0%, #ef4444 100%); }
+    .role-permission-matrix { max-height: 400px; overflow-y: auto; }
+    .user-drawer-tabs { border-bottom: 1px solid #e5e7eb; }
+    .user-drawer-tabs.dark { border-bottom: 1px solid #374151; }
+  </style>
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#111827" />
+</head>
+<body class="bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased overflow-hidden">
+  <!-- App wrapper -->
+  <div class="w-full h-screen">
+    <!-- Mobile sidebar backdrop -->
+    <div x-show="mobileSidebar" @click="mobileSidebar=false" class="fixed inset-0 bg-black/50 z-40 lg:hidden"></div>
+
+    <!-- Sidebar -->
+    <aside class="hidden lg:flex fixed left-0 top-0 bottom-0 w-72 flex-col border-r border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 backdrop-blur z-50">
+      <div class="h-16 flex items-center gap-3 px-5 border-b border-slate-200 dark:border-slate-800">
+        <div class="w-8 h-8 rounded bg-brand-600 text-white grid place-content-center font-bold">A</div>
+        <div>
+          <div class="text-sm font-semibold">Admin</div>
+          <div class="text-xs text-slate-500">Environment: <span class="font-medium" x-text="env"></span></div>
+        </div>
+      </div>
+      <nav class="flex-1 overflow-y-auto py-3">
+        <ul class="text-sm space-y-1 px-3">
+          <template x-for="item in sidebar" :key="item.label">
+            <li>
+              <a :href="item.href || '#'"
+                 @click="item.href ? null : setActive(item.label)"
+                 :class="active===item.label ? 'bg-brand-50 dark:bg-brand-900/50 text-brand-700 dark:text-brand-300' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'"
+                 class="flex items-center gap-3 px-3 py-2 rounded transition">
+                <i :data-lucide="item.icon" class="w-4 h-4"></i>
+                <span x-text="item.label"></span>
+              </a>
+            </li>
+          </template>
+        </ul>
+      </nav>
+      <div class="p-3 border-t border-slate-200 dark:border-slate-800">
+        <button @click="toggleTheme()" class="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">
+          <i data-lucide="moon" class="w-4 h-4" x-show="theme==='light'"></i>
+          <i data-lucide="sun" class="w-4 h-4" x-show="theme==='dark'"></i>
+          <span>Toggle Theme</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Mobile sidebar -->
+    <aside x-show="mobileSidebar" class="fixed left-0 top-0 bottom-0 w-72 flex-col border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 z-50 lg:hidden">
+      <div class="h-16 flex items-center gap-3 px-5 border-b border-slate-200 dark:border-slate-800">
+        <div class="w-8 h-8 rounded bg-brand-600 text-white grid place-content-center font-bold">A</div>
+        <div>
+          <div class="text-sm font-semibold">Admin</div>
+          <div class="text-xs text-slate-500">Environment: <span class="font-medium" x-text="env"></span></div>
+        </div>
+      </div>
+      <nav class="flex-1 overflow-y-auto py-3">
+        <ul class="text-sm space-y-1 px-3">
+          <template x-for="item in sidebar" :key="item.label">
+            <li>
+              <a :href="item.href || '#'"
+                 @click="item.href ? null : setActive(item.label)"
+                 :class="active===item.label ? 'bg-brand-50 dark:bg-brand-900/50 text-brand-700 dark:text-brand-300' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'"
+                 class="flex items-center gap-3 px-3 py-2 rounded transition">
+                <i :data-lucide="item.icon" class="w-4 h-4"></i>
+                <span x-text="item.label"></span>
+              </a>
+            </li>
+          </template>
+        </ul>
+      </nav>
+    </aside>
+
+    <!-- Main -->
+    <div class="lg:pl-72 flex flex-col min-w-0 h-screen">
+      <!-- Topbar -->
+      <header class="h-16 flex items-center gap-3 px-4 border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 backdrop-blur sticky top-0 z-40">
+        <button class="lg:hidden inline-flex items-center justify-center p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="mobileSidebar=true"><i data-lucide="menu" class="w-5 h-5"></i></button>
+        <div class="hidden lg:flex items-center gap-2 text-slate-500">
+          <i data-lucide="home" class="w-4 h-4"></i>
+          <span class="text-xs">Home</span>
+          <span class="text-xs">›</span>
+          <span class="text-xs">Admin</span>
+          <span class="text-xs">›</span>
+          <span class="text-xs font-medium">Users & Roles</span>
+        </div>
+        <div class="flex-1 min-w-0 flex items-center justify-center">
+          <div class="w-full max-w-2xl relative">
+            <input x-model.debounce.300ms="filters.search" @keydown.slash.window.prevent="$el.focus()" @keydown.escape.window="filters.search=''" type="text" placeholder="Search users, roles, groups (press /)" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded pl-9 pr-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button class="relative p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="openNotifications()">
+            <i data-lucide="bell" class="w-5 h-5"></i>
+            <span class="absolute -top-0.5 -right-0.5 w-2 h-2 bg-red-500 rounded-full" x-show="notifications.length>0" aria-live="polite"></span>
+          </button>
+          <button class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="openHelp()"><i data-lucide="help-circle" class="w-5 h-5"></i></button>
+          <button class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="openKeyboardShortcuts()"><i data-lucide="keyboard" class="w-5 h-5"></i></button>
+          <div class="relative" x-data="{open:false}" @keydown.escape.window="open=false">
+            <button @click="open=!open" class="inline-flex items-center gap-2 px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
+              <img src="https://i.pravatar.cc/28" alt="avatar" class="w-7 h-7 rounded-full" />
+              <i data-lucide="chevron-down" class="w-4 h-4"></i>
+            </button>
+            <div x-show="open" x-transition @click.outside="open=false" class="absolute right-0 mt-2 w-52 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded shadow-lg overflow-hidden z-50">
+              <button @click="open=false; openProfile()" class="w-full text-left flex items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="user" class="w-4 h-4"></i> Profile</button>
+              <button @click="open=false; openSettings()" class="w-full text-left flex items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="settings" class="w-4 h-4"></i> Settings</button>
+              <button @click="signOut()" class="w-full text-left flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40"><i data-lucide="log-out" class="w-4 h-4"></i> Sign out</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Scroll container -->
+      <div class="flex-1 min-h-0 overflow-y-auto">
+        <!-- Impersonation Banner -->
+        <div x-show="impersonationActive" class="impersonation-banner text-white px-4 py-2 text-sm font-medium flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <i data-lucide="user-check" class="w-4 h-4"></i>
+            <span>Impersonating: <span x-text="impersonatedUser?.name"></span> (<span x-text="impersonatedUser?.email"></span>)</span>
+          </div>
+          <button @click="stopImpersonation()" class="px-3 py-1 bg-white/20 rounded text-sm hover:bg-white/30">Stop Impersonation</button>
+        </div>
+
+        <!-- Header with KPIs -->
+        <div class="sticky top-0 z-30 bg-white/95 dark:bg-slate-950/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+          <div class="px-4 py-3">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+              <div class="flex items-center gap-2">
+                <h1 class="text-xl font-semibold">Users & Roles</h1>
+                <span class="text-sm text-slate-500">· Environment:</span>
+                <span class="text-sm font-medium text-green-600" x-text="env"></span>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <template x-for="chip in kpiChips" :key="chip.label">
+                  <div class="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-sm">
+                    <span class="font-medium" x-text="chip.label + ': ' + chip.value"></span>
+                  </div>
+                </template>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2 mt-3">
+              <button @click="openInviteUser()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-brand-600 text-white"><i data-lucide="user-plus" class="w-4 h-4"></i> Invite User</button>
+              <button @click="openNewRole()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"><i data-lucide="shield-plus" class="w-4 h-4"></i> New Role</button>
+              <button @click="openPolicyEditor()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="key" class="w-4 h-4"></i> New Policy</button>
+              <button @click="openSavedViews()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="bookmark" class="w-4 h-4"></i> Saved Views</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Filter bar -->
+        <div class="sticky top-24 z-20 bg-white/95 dark:bg-slate-950/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+          <div class="px-4 py-3 grid grid-cols-1 gap-3 md:grid-cols-6">
+            <select x-model="filters.status" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+              <option value="active">Active</option>
+              <option value="invited">Invited</option>
+              <option value="pending_mfa">Pending MFA</option>
+              <option value="locked">Locked</option>
+              <option value="suspended">Suspended</option>
+              <option value="all">All Status</option>
+            </select>
+            <select x-model="filters.scope" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+              <option value="global">Global</option>
+              <option value="reseller:*">All Resellers</option>
+              <option value="tenant:*">All Tenants</option>
+              <option value="reseller:techcorp">TechCorp</option>
+              <option value="tenant:techcorp">TechCorp Tenant</option>
+            </select>
+            <select x-model="filters.range" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+              <option value="7d">Last 7 days</option>
+              <option value="30d">Last 30 days</option>
+              <option value="90d">Last 90 days</option>
+              <option value="ytd">Year to date</option>
+              <option value="custom">Custom range</option>
+            </select>
+            <select x-model="filters.tz" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+              <option value="UTC">UTC</option>
+              <option value="America/New_York">Eastern Time</option>
+              <option value="Europe/London">London</option>
+              <option value="Asia/Kolkata">India</option>
+            </select>
+            <button @click="refresh()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="refresh-cw" class="w-4 h-4"></i> Refresh</button>
+            <button @click="exportData()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"><i data-lucide="download" class="w-4 h-4"></i> Export</button>
+          </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="border-b border-slate-200 dark:border-slate-800">
+          <div class="px-4">
+            <nav class="flex overflow-x-auto">
+              <template x-for="tab in tabs" :key="tab.id">
+                <button @click="setTab(tab.id)"
+                        :class="currentTab===tab.id ? 'border-brand-600 text-brand-600' : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'"
+                        class="flex items-center gap-2 px-4 py-3 border-b-2 font-medium text-sm whitespace-nowrap">
+                  <i :data-lucide="tab.icon" class="w-4 h-4"></i>
+                  <span x-text="tab.label"></span>
+                </button>
+              </template>
+            </nav>
+          </div>
+        </div>
+
+        <!-- Tab Content -->
+        <div class="p-4">
+          <!-- Overview Tab -->
+          <div x-show="currentTab==='overview'" x-transition>
+            <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="flex items-center gap-2 mb-2"><i data-lucide="fingerprint" class="w-4 h-4"></i><h3 class="font-medium">MFA Coverage</h3></div>
+                <div class="space-y-2 text-sm">
+                  <div class="flex justify-between"><span>Enforced</span><span class="font-medium text-green-600">92%</span></div>
+                  <div class="flex justify-between"><span>Optional</span><span class="font-medium text-yellow-600">6%</span></div>
+                  <div class="flex justify-between"><span>Not Set</span><span class="font-medium text-red-600">2%</span></div>
+                </div>
+                <button @click="setTab('mfa-auth')" class="mt-3 w-full text-left text-sm text-brand-600 hover:text-brand-700">Open MFA & Auth</button>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="flex items-center gap-2 mb-2"><i data-lucide="shield" class="w-4 h-4"></i><h3 class="font-medium">Role Distribution</h3></div>
+                <div class="space-y-2 text-sm">
+                  <div class="flex justify-between"><span>Tenant Admin</span><span class="font-medium">45</span></div>
+                  <div class="flex justify-between"><span>Campaign Manager</span><span class="font-medium">28</span></div>
+                  <div class="flex justify-between"><span>Security Admin</span><span class="font-medium">12</span></div>
+                  <div class="flex justify-between"><span>Super Admin</span><span class="font-medium">2</span></div>
+                </div>
+                <button @click="setTab('roles')" class="mt-3 w-full text-left text-sm text-brand-600 hover:text-brand-700">Open Roles</button>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="flex items-center gap-2 mb-2"><i data-lucide="users" class="w-4 h-4"></i><h3 class="font-medium">Status Overview</h3></div>
+                <div class="space-y-2 text-sm">
+                  <div class="flex justify-between"><span>Active</span><span class="font-medium text-green-600">3,106</span></div>
+                  <div class="flex justify-between"><span>Invited</span><span class="font-medium text-blue-600">234</span></div>
+                  <div class="flex justify-between"><span>Locked</span><span class="font-medium text-red-600">142</span></div>
+                </div>
+                <button @click="setTab('directory')" class="mt-3 w-full text-left text-sm text-brand-600 hover:text-brand-700">Open Directory</button>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="flex items-center gap-2 mb-2"><i data-lucide="alert-triangle" class="w-4 h-4"></i><h3 class="font-medium">Access Anomalies</h3></div>
+                <div class="space-y-2 text-sm">
+                  <div class="flex justify-between"><span>Geo Anomalies</span><span class="font-medium text-yellow-600">3</span></div>
+                  <div class="flex justify-between"><span>Failed Logins</span><span class="font-medium text-red-600">12</span></div>
+                  <div class="flex justify-between"><span>Suspicious IPs</span><span class="font-medium text-orange-600">1</span></div>
+                </div>
+                <button @click="setTab('logs')" class="mt-3 w-full text-left text-sm text-brand-600 hover:text-brand-700">Open Logs</button>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="flex items-center gap-2 mb-2"><i data-lucide="user-check" class="w-4 h-4"></i><h3 class="font-medium">Impersonation (7d)</h3></div>
+                <div class="space-y-2 text-sm">
+                  <div class="flex justify-between"><span>Sessions</span><span class="font-medium">2</span></div>
+                  <div class="flex justify-between"><span>Active Now</span><span class="font-medium text-green-600">0</span></div>
+                  <div class="flex justify-between"><span>Last Session</span><span class="font-medium">2 days ago</span></div>
+                </div>
+                <button @click="setTab('impersonation')" class="mt-3 w-full text-left text-sm text-brand-600 hover:text-brand-700">Open Impersonation</button>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="flex items-center gap-2 mb-2"><i data-lucide="clock" class="w-4 h-4"></i><h3 class="font-medium">JIT Requests</h3></div>
+                <div class="space-y-2 text-sm">
+                  <div class="flex justify-between"><span>Pending</span><span class="font-medium text-yellow-600">4</span></div>
+                  <div class="flex justify-between"><span>Approved (7d)</span><span class="font-medium text-green-600">12</span></div>
+                  <div class="flex justify-between"><span>Rejected (7d)</span><span class="font-medium text-red-600">2</span></div>
+                </div>
+                <button @click="setTab('jit-access')" class="mt-3 w-full text-left text-sm text-brand-600 hover:text-brand-700">Open JIT Access</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Directory Tab -->
+          <div x-show="currentTab==='directory'" x-transition>
+            <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+              <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-lg font-medium">All Identities</h3>
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm text-slate-500" x-text="users.length + ' users'"></span>
+                    <button @click="createUser()" class="px-3 py-2 text-sm rounded bg-brand-600 text-white hover:bg-brand-700 transition-colors shadow-sm">
+                      Create User
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                  <thead class="text-left text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                    <tr>
+                      <th class="py-3 px-4">Name</th>
+                      <th class="py-3 px-4">Email</th>
+                      <th class="py-3 px-4">Roles</th>
+                      <th class="py-3 px-4">Scope</th>
+                      <th class="py-3 px-4">Groups</th>
+                      <th class="py-3 px-4">Status</th>
+                      <th class="py-3 px-4">MFA</th>
+                      <th class="py-3 px-4">Last Login</th>
+                      <th class="py-3 px-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <template x-for="user in users" :key="user.id">
+                      <tr class="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                        <td class="py-3 px-4 font-medium flex items-center gap-2">
+                          <img :src="user.avatar || 'https://i.pravatar.cc/28?u=' + user.id" alt="avatar" class="w-6 h-6 rounded-full" />
+                          <span x-text="user.name"></span>
+                        </td>
+                        <td class="py-3 px-4" x-text="user.email"></td>
+                        <td class="py-3 px-4">
+                          <div class="flex flex-wrap gap-1">
+                            <template x-for="role in user.roles" :key="role">
+                              <span class="px-2 py-1 rounded text-xs bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300" x-text="role"></span>
+                            </template>
+                          </div>
+                        </td>
+                        <td class="py-3 px-4">
+                          <span class="px-2 py-1 rounded text-xs uppercase font-medium bg-green-100 text-green-700" x-text="user.scope"></span>
+                        </td>
+                        <td class="py-3 px-4">
+                          <div class="flex flex-wrap gap-1">
+                            <template x-for="group in user.groups" :key="group">
+                              <span class="px-2 py-1 rounded text-xs bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300" x-text="group"></span>
+                            </template>
+                          </div>
+                        </td>
+                        <td class="py-3 px-4">
+                          <span class="px-2 py-1 rounded text-xs font-medium"
+                                :class="user.status==='active' ? 'bg-green-100 text-green-700' : user.status==='locked' ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-700'"
+                                x-text="user.status"></span>
+                        </td>
+                        <td class="py-3 px-4">
+                          <i :data-lucide="user.mfa ? 'check-circle' : 'x-circle'" :class="user.mfa ? 'text-green-600' : 'text-red-600'" class="w-4 h-4"></i>
+                        </td>
+                        <td class="py-3 px-4 text-sm" x-text="new Date(user.lastLogin).toLocaleDateString()"></td>
+                        <td class="py-3 px-4 text-right">
+                            <div class="flex items-center justify-end gap-2">
+                                <button @click="editUser(user)"
+                                class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-lg
+                                bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300
+                                hover:bg-blue-100 dark:hover:bg-blue-900/40
+                                border border-blue-200 dark:border-blue-800
+                                transition-all duration-200 shadow-sm hover:shadow-md"
+                         title="Edit" aria-label="Edit role">
+                         <span>Edit</span>
+                                </button>
+
+                                <button @click="deleteUser(user)"
+                                class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-lg
+                                bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300
+                                hover:bg-red-100 dark:hover:bg-red-900/40
+                                border border-red-200 dark:border-red-800
+                                transition-all duration-200 shadow-sm hover:shadow-md"
+                         title="Delete" aria-label="Delete role">
+                   <i data-lucide="trash" class="w-4 h-4"></i>
+                   <span>Delete</span>
+                                </button>
+                              </div>
+                              
+                        </td>
+                      </tr>
+                    </template>     
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Roles & Templates Tab -->
+          <div x-show="currentTab==='roles'" x-transition>
+            <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+              <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-lg font-medium">Role Library</h3>
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm text-slate-500" x-text="roles.length + ' roles'"></span>
+                    <button @click="createRole()" class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg bg-brand-600 text-white hover:bg-brand-700 transition-all duration-200 shadow-sm hover:shadow-md">
+                      Create Role
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                  <thead class="text-left text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                    <tr>
+                      <th class="py-3 px-4">Name</th>
+                      <th class="py-3 px-4">Type</th>
+                      <th class="py-3 px-4">Level</th>
+                      <th class="py-3 px-4">Status</th>
+                      <th class="py-3 px-4">Users</th>
+                      <th class="py-3 px-4">Last Updated</th>
+                      <th class="py-3 px-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <template x-for="role in roles" :key="role.id">
+                      <tr class="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                        <td class="py-3 px-4 font-medium" x-text="role.name"></td>
+                        <td class="py-3 px-4">
+                          <span class="px-2 py-1 rounded text-xs font-medium"
+                                :class="role.type==='system' ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700'"
+                                x-text="role.type"></span>
+                        </td>
+                        <td class="py-3 px-4">
+                          <span class="px-2 py-1 rounded text-xs uppercase font-medium bg-green-100 text-green-700" x-text="role.level"></span>
+                        </td>
+                        <td class="py-3 px-4">
+                          <span class="px-2 py-1 rounded text-xs font-medium"
+                                :class="role.status==='active' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-700'"
+                                x-text="role.status"></span>
+                        </td>
+                        <td class="py-3 px-4" x-text="role.users"></td>
+                        <td class="py-3 px-4 text-sm" x-text="new Date(role.lastUpdated).toLocaleDateString()"></td>
+                        <td class="py-3 px-4 text-right">
+                          <div class="flex items-center justify-end gap-2">
+                            <button @click="editRole(role)"
+                                    class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-lg
+                                           bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300
+                                           hover:bg-blue-100 dark:hover:bg-blue-900/40
+                                           border border-blue-200 dark:border-blue-800
+                                           transition-all duration-200 shadow-sm hover:shadow-md"
+                                    title="Edit" aria-label="Edit role">
+                              <i data-lucide="edit" class="w-4 h-4"></i>
+                              <span>Edit</span>
+                            </button>
+
+                            <button @click="deleteRole(role)"
+                                    class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-lg
+                                           bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300
+                                           hover:bg-red-100 dark:hover:bg-red-900/40
+                                           border border-red-200 dark:border-red-800
+                                           transition-all duration-200 shadow-sm hover:shadow-md"
+                                    title="Delete" aria-label="Delete role">
+                              <i data-lucide="trash" class="w-4 h-4"></i>
+                              <span>Delete</span>
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    </template>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Permission Policies Tab -->
+          <div x-show="currentTab==='policies'" x-transition>
+            <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+              <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-lg font-medium">Permission Policies</h3>
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm text-slate-500">8 active policies</span>
+                  </div>
+                </div>
+              </div>
+              <div class="p-4 space-y-4">
+                <div class="grid gap-4 md:grid-cols-2">
+                  <div class="p-4 border border-slate-200 dark:border-slate-800 rounded">
+                    <h4 class="font-medium mb-2">Campaign Manager Policy</h4>
+                    <div class="text-sm text-slate-600 dark:text-slate-400 mb-3">
+                      Resources: campaigns, templates, segments<br>
+                      Actions: view, create, update, publish<br>
+                      Conditions: tenant scope, MFA required
+                    </div>
+                    <div class="flex gap-2">
+                      <button @click="openPolicyEditor()" class="px-3 py-1 text-xs rounded bg-brand-600 text-white">Edit</button>
+                      <button @click="validatePolicy()" class="px-3 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Validate</button>
+                    </div>
+                  </div>
+                  <div class="p-4 border border-slate-200 dark:border-slate-800 rounded">
+                    <h4 class="font-medium mb-2">Security Admin Policy</h4>
+                    <div class="text-sm text-slate-600 dark:text-slate-400 mb-3">
+                      Resources: users, roles, security settings<br>
+                      Actions: view, create, update, delete<br>
+                      Conditions: global scope, step-up MFA
+                    </div>
+                    <div class="flex gap-2">
+                      <button @click="openPolicyEditor()" class="px-3 py-1 text-xs rounded bg-brand-600 text-white">Edit</button>
+                      <button @click="validatePolicy()" class="px-3 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Validate</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Scopes & Tenancy Tab -->
+          <div x-show="currentTab==='scopes'" x-transition>
+            <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+              <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-lg font-medium">Scopes & Tenancy</h3>
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm text-slate-500">3 scopes configured</span>
+                  </div>
+                </div>
+              </div>
+              <div class="p-4">
+                <div class="mb-6">
+                  <h4 class="font-medium mb-4">Scope Matrix</h4>
+                  <div class="overflow-x-auto">
+                    <table class="w-full text-sm border border-slate-200 dark:border-slate-800">
+                      <thead class="bg-slate-50 dark:bg-slate-800">
+                        <tr>
+                          <th class="p-3 text-left border-r border-slate-200 dark:border-slate-800">Role</th>
+                          <th class="p-3 text-center">Global</th>
+                          <th class="p-3 text-center">Reseller</th>
+                          <th class="p-3 text-center">Tenant</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr class="border-t border-slate-200 dark:border-slate-800">
+                          <td class="p-3 font-medium border-r border-slate-200 dark:border-slate-800">Super Admin</td>
+                          <td class="p-3 text-center"><span class="px-2 py-1 rounded text-xs bg-green-100 text-green-700">Allow</span></td>
+                          <td class="p-3 text-center"><span class="px-2 py-1 rounded text-xs bg-green-100 text-green-700">Allow</span></td>
+                          <td class="p-3 text-center"><span class="px-2 py-1 rounded text-xs bg-green-100 text-green-700">Allow</span></td>
+                        </tr>
+                        <tr class="border-t border-slate-200 dark:border-slate-800">
+                          <td class="p-3 font-medium border-r border-slate-200 dark:border-slate-800">Tenant Admin</td>
+                          <td class="p-3 text-center"><span class="px-2 py-1 rounded text-xs bg-red-100 text-red-700">Block</span></td>
+                          <td class="p-3 text-center"><span class="px-2 py-1 rounded text-xs bg-red-100 text-red-700">Block</span></td>
+                          <td class="p-3 text-center"><span class="px-2 py-1 rounded text-xs bg-green-100 text-green-700">Allow</span></td>
+                        </tr>
+                        <tr class="border-t border-slate-200 dark:border-slate-800">
+                          <td class="p-3 font-medium border-r border-slate-200 dark:border-slate-800">Campaign Manager</td>
+                          <td class="p-3 text-center"><span class="px-2 py-1 rounded text-xs bg-red-100 text-red-700">Block</span></td>
+                          <td class="p-3 text-center"><span class="px-2 py-1 rounded text-xs bg-yellow-100 text-yellow-700">Conditional</span></td>
+                          <td class="p-3 text-center"><span class="px-2 py-1 rounded text-xs bg-green-100 text-green-700">Allow</span></td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+                <div class="flex gap-3">
+                  <button @click="openScopeSelector()" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Assign Scopes</button>
+                  <button @click="exportScopeMatrix()" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Export Matrix</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Groups & Teams Tab -->
+          <div x-show="currentTab==='groups'" x-transition>
+            <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+              <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-lg font-medium">Groups & Teams</h3>
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm text-slate-500">12 groups</span>
+                  </div>
+                </div>
+              </div>
+              <div class="p-4 space-y-4">
+                <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                  <div class="p-4 border border-slate-200 dark:border-slate-800 rounded">
+                    <div class="flex items-center justify-between mb-2">
+                      <h4 class="font-medium">Marketing Team</h4>
+                      <span class="px-2 py-1 rounded text-xs bg-green-100 text-green-700">Active</span>
+                    </div>
+                    <div class="text-sm text-slate-600 dark:text-slate-400 mb-3">
+                      8 members • Campaign Manager role<br>
+                      Owner: TechCorp Tenant
+                    </div>
+                    <div class="flex gap-2">
+                      <button @click="openGroupEditor()" class="px-3 py-1 text-xs rounded bg-brand-600 text-white">Edit</button>
+                      <button class="px-3 py-1 text-xs rounded border border-slate-200 dark:border-slate-700">Members</button>
+                    </div>
+                  </div>
+                  <div class="p-4 border border-slate-200 dark:border-slate-800 rounded">
+                    <div class="flex items-center justify-between mb-2">
+                      <h4 class="font-medium">Security Team</h4>
+                      <span class="px-2 py-1 rounded text-xs bg-green-100 text-green-700">Active</span>
+                    </div>
+                    <div class="text-sm text-slate-600 dark:text-slate-400 mb-3">
+                      3 members • Security Admin role<br>
+                      Owner: Global
+                    </div>
+                    <div class="flex gap-2">
+                      <button @click="openGroupEditor()" class="px-3 py-1 text-xs rounded bg-brand-600 text-white">Edit</button>
+                      <button class="px-3 py-1 text-xs rounded border border-slate-200 dark:border-slate-700">Members</button>
+                    </div>
+                  </div>
+                  <div class="p-4 border border-slate-200 dark:border-slate-800 rounded">
+                    <div class="flex items-center justify-between mb-2">
+                      <h4 class="font-medium">Support Team</h4>
+                      <span class="px-2 py-1 rounded text-xs bg-green-100 text-green-700">Active</span>
+                    </div>
+                    <div class="text-sm text-slate-600 dark:text-slate-400 mb-3">
+                      15 members • Support role<br>
+                      Owner: TechCorp Reseller
+                    </div>
+                    <div class="flex gap-2">
+                      <button @click="openGroupEditor()" class="px-3 py-1 text-xs rounded bg-brand-600 text-white">Edit</button>
+                      <button class="px-3 py-1 text-xs rounded border border-slate-200 dark:border-slate-700">Members</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="flex gap-3">
+                  <button @click="openGroupEditor()" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Create Group</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SSO Mapping Tab -->
+          <div x-show="currentTab==='sso-mapping'" x-transition>
+            <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+              <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-lg font-medium">SSO Mapping</h3>
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm text-slate-500">2 providers configured</span>
+                  </div>
+                </div>
+              </div>
+              <div class="p-4 space-y-6">
+                <div>
+                  <h4 class="font-medium mb-4">Identity Providers</h4>
+                  <div class="space-y-3">
+                    <div class="p-4 border border-slate-200 dark:border-slate-800 rounded">
+                      <div class="flex items-center justify-between mb-2">
+                        <h5 class="font-medium">Azure AD</h5>
+                        <span class="px-2 py-1 rounded text-xs bg-green-100 text-green-700">Active</span>
+                      </div>
+                      <div class="text-sm text-slate-600 dark:text-slate-400 mb-3">
+                        Entity ID: azure-ad-techcorp<br>
+                        Login URL: https://login.microsoftonline.com/...
+                      </div>
+                      <div class="flex gap-2">
+                        <button @click="openSSOMapping()" class="px-3 py-1 text-xs rounded bg-brand-600 text-white">Configure Mapping</button>
+                        <button @click="testSSOMapping()" class="px-3 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Test</button>
+                      </div>
+                    </div>
+                    <div class="p-4 border border-slate-200 dark:border-slate-800 rounded">
+                      <div class="flex items-center justify-between mb-2">
+                        <h5 class="font-medium">Okta</h5>
+                        <span class="px-2 py-1 rounded text-xs bg-green-100 text-green-700">Active</span>
+                      </div>
+                      <div class="text-sm text-slate-600 dark:text-slate-400 mb-3">
+                        Entity ID: okta-techcorp<br>
+                        Login URL: https://techcorp.okta.com/...
+                      </div>
+                      <div class="flex gap-2">
+                        <button @click="openSSOMapping()" class="px-3 py-1 text-xs rounded bg-brand-600 text-white">Configure Mapping</button>
+                        <button @click="testSSOMapping()" class="px-3 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Test</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="flex gap-3">
+                  <button @click="openSSOMapping()" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Add Mapping</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- MFA & Auth Policy Tab -->
+          <div x-show="currentTab==='mfa-auth'" x-transition>
+            <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+              <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-lg font-medium">MFA & Authentication Policy</h3>
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm text-slate-500">92% MFA coverage</span>
+                  </div>
+                </div>
+              </div>
+              <div class="p-4 space-y-6">
+                <div>
+                  <h4 class="font-medium mb-4">MFA Requirements</h4>
+                  <div class="grid gap-4 md:grid-cols-2">
+                    <div class="p-4 border border-slate-200 dark:border-slate-800 rounded">
+                      <h5 class="font-medium mb-2">By Role</h5>
+                      <div class="space-y-2 text-sm">
+                        <div class="flex justify-between"><span>Super Admin</span><span class="font-medium text-green-600">Required</span></div>
+                        <div class="flex justify-between"><span>Security Admin</span><span class="font-medium text-green-600">Required</span></div>
+                        <div class="flex justify-between"><span>Campaign Manager</span><span class="font-medium text-yellow-600">Optional</span></div>
+                        <div class="flex justify-between"><span>Support</span><span class="font-medium text-gray-600">Not Required</span></div>
+                      </div>
+                    </div>
+                    <div class="p-4 border border-slate-200 dark:border-slate-800 rounded">
+                      <h5 class="font-medium mb-2">By Scope</h5>
+                      <div class="space-y-2 text-sm">
+                        <div class="flex justify-between"><span>Global</span><span class="font-medium text-green-600">Required</span></div>
+                        <div class="flex justify-between"><span>Reseller</span><span class="font-medium text-yellow-600">Optional</span></div>
+                        <div class="flex justify-between"><span>Tenant</span><span class="font-medium text-yellow-600">Optional</span></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div>
+                  <h4 class="font-medium mb-4">Password Policy</h4>
+                  <div class="p-4 border border-slate-200 dark:border-slate-800 rounded">
+                    <div class="grid gap-4 md:grid-cols-3">
+                      <div>
+                        <label class="block text-sm font-medium mb-1">Minimum Length</label>
+                        <input type="number" value="12" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+                      </div>
+                      <div>
+                        <label class="block text-sm font-medium mb-1">Complexity</label>
+                        <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                          <option>High (uppercase, lowercase, numbers, symbols)</option>
+                          <option>Medium (uppercase, lowercase, numbers)</option>
+                          <option>Low (any 8+ characters)</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label class="block text-sm font-medium mb-1">Rotation Period</label>
+                        <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                          <option>90 days</option>
+                          <option>60 days</option>
+                          <option>Never</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="flex gap-3">
+                  <button @click="openMFAConfig()" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Configure MFA</button>
+                  <button @click="toast('MFA policy saved successfully')" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Save Policy</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sessions & Devices Tab -->
+          <div x-show="currentTab==='sessions'" x-transition>
+            <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+              <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-lg font-medium">Active Sessions & Devices</h3>
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm text-slate-500">24 active sessions</span>
+                  </div>
+                </div>
+              </div>
+              <div class="p-4">
+                <div class="mb-6">
+                  <h4 class="font-medium mb-4">Recent Sessions</h4>
+                  <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                      <thead class="text-left text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                        <tr>
+                          <th class="py-3 px-4">User</th>
+                          <th class="py-3 px-4">IP Address</th>
+                          <th class="py-3 px-4">Location</th>
+                          <th class="py-3 px-4">Device</th>
+                          <th class="py-3 px-4">Started</th>
+                          <th class="py-3 px-4">Risk</th>
+                          <th class="py-3 px-4 text-right">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr class="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                          <td class="py-3 px-4 font-medium">John Smith</td>
+                          <td class="py-3 px-4">192.168.1.100</td>
+                          <td class="py-3 px-4">New York, US</td>
+                          <td class="py-3 px-4">Chrome / Windows</td>
+                          <td class="py-3 px-4 text-sm">2 hours ago</td>
+                          <td class="py-3 px-4"><span class="px-2 py-1 rounded text-xs bg-green-100 text-green-700">Low</span></td>
+                          <td class="py-3 px-4 text-right">
+                            <button @click="revokeSession('session-1')" class="px-3 py-1 text-xs rounded bg-red-600 text-white">Revoke</button>
+                          </td>
+                        </tr>
+                        <tr class="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                          <td class="py-3 px-4 font-medium">Sarah Wilson</td>
+                          <td class="py-3 px-4">203.0.113.5</td>
+                          <td class="py-3 px-4">London, UK</td>
+                          <td class="py-3 px-4">Safari / iOS</td>
+                          <td class="py-3 px-4 text-sm">1 hour ago</td>
+                          <td class="py-3 px-4"><span class="px-2 py-1 rounded text-xs bg-yellow-100 text-yellow-700">Medium</span></td>
+                          <td class="py-3 px-4 text-right">
+                            <button @click="revokeSession('session-2')" class="px-3 py-1 text-xs rounded bg-red-600 text-white">Revoke</button>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+                <div class="flex gap-3">
+                  <button @click="revokeAllSessions()" class="px-4 py-2 text-sm rounded bg-red-600 text-white">Revoke All Sessions</button>
+                  <button @click="toast('Session report downloaded successfully')" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Download Report</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Impersonation Tab -->
+          <div x-show="currentTab==='impersonation'" x-transition>
+            <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+              <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-lg font-medium">Impersonation Sessions</h3>
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm text-slate-500">2 active sessions</span>
+                  </div>
+                </div>
+              </div>
+              <div class="p-4 space-y-6">
+                <div>
+                  <h4 class="font-medium mb-4">Active Impersonations</h4>
+                  <div class="space-y-3">
+                    <div class="p-4 border border-slate-200 dark:border-slate-800 rounded">
+                      <div class="flex items-center justify-between mb-2">
+                        <div class="flex items-center gap-3">
+                          <img src="https://i.pravatar.cc/32" alt="avatar" class="w-8 h-8 rounded-full" />
+                          <div>
+                            <h5 class="font-medium">Impersonating: Mike Johnson</h5>
+                            <p class="text-sm text-slate-500">By: Sarah Wilson • Started: 1 hour ago</p>
+                          </div>
+                        </div>
+                        <span class="px-2 py-1 rounded text-xs bg-green-100 text-green-700">Active</span>
+                      </div>
+                      <div class="text-sm text-slate-600 dark:text-slate-400 mb-3">
+                        Reason: Customer support case #12345<br>
+                        Expires: 3 hours from now
+                      </div>
+                      <div class="flex gap-2">
+                        <button @click="stopImpersonation()" class="px-3 py-1 text-xs rounded bg-red-600 text-white">Stop Session</button>
+                        <button @click="downloadEvidence('impersonation-1')" class="px-3 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Download Evidence</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div>
+                  <h4 class="font-medium mb-4">Recent Sessions (Last 7 days)</h4>
+                  <div class="space-y-2">
+                    <div class="flex items-center justify-between p-3 border border-slate-200 dark:border-slate-800 rounded">
+                      <div class="flex items-center gap-3">
+                        <img src="https://i.pravatar.cc/32" alt="avatar" class="w-6 h-6 rounded-full" />
+                        <div>
+                          <span class="text-sm font-medium">Mike Johnson</span>
+                          <span class="text-sm text-slate-500 ml-2">by Sarah Wilson</span>
+                        </div>
+                      </div>
+                      <div class="text-right">
+                        <div class="text-sm">2 days ago</div>
+                        <div class="text-xs text-slate-500">4 hours duration</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="flex gap-3">
+                  <button @click="openImpersonationConfirm()" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Start Impersonation</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- JIT Access Tab -->
+          <div x-show="currentTab==='jit-access'" x-transition>
+            <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+              <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-lg font-medium">Just-in-Time Access Requests</h3>
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm text-slate-500">4 pending approvals</span>
+                  </div>
+                </div>
+              </div>
+              <div class="p-4 space-y-6">
+                <div>
+                  <h4 class="font-medium mb-4">Pending Approvals</h4>
+                  <div class="space-y-3">
+                    <div class="p-4 border border-slate-200 dark:border-slate-800 rounded">
+                      <div class="flex items-center justify-between mb-2">
+                        <div class="flex items-center gap-3">
+                          <img src="https://i.pravatar.cc/32" alt="avatar" class="w-6 h-6 rounded-full" />
+                          <div>
+                            <h5 class="font-medium">John Smith</h5>
+                            <p class="text-sm text-slate-500">Campaign Manager → Security Admin</p>
+                          </div>
+                        </div>
+                        <span class="px-2 py-1 rounded text-xs bg-yellow-100 text-yellow-700">Pending</span>
+                      </div>
+                      <div class="text-sm text-slate-600 dark:text-slate-400 mb-3">
+                        Reason: Deploy emergency security patch<br>
+                        Duration: 2 hours • Ticket: SEC-2024-001<br>
+                        Risk Score: Low
+                      </div>
+                      <div class="flex gap-2">
+                        <button @click="approveJITRequest('jit-1')" class="px-3 py-1 text-xs rounded bg-green-600 text-white">Approve</button>
+                        <button @click="rejectJITRequest('jit-1')" class="px-3 py-1 text-xs rounded bg-red-600 text-white">Reject</button>
+                        <button @click="viewJITDetails('jit-1')" class="px-3 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Details</button>
+                      </div>
+                    </div>
+                    <div class="p-4 border border-slate-200 dark:border-slate-800 rounded">
+                      <div class="flex items-center justify-between mb-2">
+                        <div class="flex items-center gap-3">
+                          <img src="https://i.pravatar.cc/32" alt="avatar" class="w-6 h-6 rounded-full" />
+                          <div>
+                            <h5 class="font-medium">Sarah Wilson</h5>
+                            <p class="text-sm text-slate-500">Tenant Admin → Super Admin</p>
+                          </div>
+                        </div>
+                        <span class="px-2 py-1 rounded text-xs bg-yellow-100 text-yellow-700">Pending</span>
+                      </div>
+                      <div class="text-sm text-slate-600 dark:text-slate-400 mb-3">
+                        Reason: Database maintenance<br>
+                        Duration: 30 minutes • Ticket: DB-2024-015<br>
+                        Risk Score: Medium
+                      </div>
+                      <div class="flex gap-2">
+                        <button @click="approveJITRequest('jit-2')" class="px-3 py-1 text-xs rounded bg-green-600 text-white">Approve</button>
+                        <button @click="rejectJITRequest('jit-2')" class="px-3 py-1 text-xs rounded bg-red-600 text-white">Reject</button>
+                        <button @click="viewJITDetails('jit-2')" class="px-3 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Details</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div>
+                  <h4 class="font-medium mb-4">Recent Approvals</h4>
+                  <div class="space-y-2">
+                    <div class="flex items-center justify-between p-3 border border-slate-200 dark:border-slate-800 rounded">
+                      <div class="flex items-center gap-3">
+                        <img src="https://i.pravatar.cc/32" alt="avatar" class="w-6 h-6 rounded-full" />
+                        <div>
+                          <span class="text-sm font-medium">Mike Johnson</span>
+                          <span class="text-sm text-slate-500 ml-2">Security Admin for 1 hour</span>
+                        </div>
+                      </div>
+                      <div class="text-right">
+                        <div class="text-sm text-green-600">Approved</div>
+                        <div class="text-xs text-slate-500">3 hours ago</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="flex gap-3">
+                  <button @click="openJITRequest()" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Request JIT Access</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Provisioning Tab -->
+          <div x-show="currentTab==='provisioning'" x-transition>
+            <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+              <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-lg font-medium">Provisioning & Imports</h3>
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm text-slate-500">3 pending invites</span>
+                  </div>
+                </div>
+              </div>
+              <div class="p-4 space-y-6">
+                <div>
+                  <h4 class="font-medium mb-4">Pending Invitations</h4>
+                  <div class="space-y-2">
+                    <div class="flex items-center justify-between p-3 border border-slate-200 dark:border-slate-800 rounded">
+                      <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center">
+                          <i data-lucide="mail" class="w-4 h-4 text-slate-500"></i>
+                        </div>
+                        <div>
+                          <span class="text-sm font-medium">jane.doe@example.com</span>
+                          <span class="text-sm text-slate-500 ml-2">Campaign Manager</span>
+                        </div>
+                      </div>
+                      <div class="flex gap-2">
+                        <button @click="resendInvitation('invite-1')" class="px-3 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Resend</button>
+                        <button @click="cancelInvitation('invite-1')" class="px-3 py-1 text-xs rounded bg-red-600 text-white">Cancel</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div>
+                  <h4 class="font-medium mb-4">Bulk Import</h4>
+                  <div class="p-4 border border-slate-200 dark:border-slate-800 rounded">
+                    <div class="mb-4">
+                      <label class="block text-sm font-medium mb-2">Upload CSV or NDJSON File</label>
+                      <input type="file" accept=".csv,.ndjson,.json" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+                    </div>
+                    <div class="flex gap-3">
+                      <button @click="openBulkImport()" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Import Users</button>
+                      <button @click="downloadTemplate()" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Download Template</button>
+                    </div>
+                  </div>
+                </div>
+                <div>
+                  <h4 class="font-medium mb-4">SCIM Sync Status</h4>
+                  <div class="p-4 border border-slate-200 dark:border-slate-800 rounded">
+                    <div class="flex items-center justify-between mb-2">
+                      <span class="text-sm font-medium">Azure AD SCIM</span>
+                      <span class="px-2 py-1 rounded text-xs bg-green-100 text-green-700">Active</span>
+                    </div>
+                    <div class="text-sm text-slate-600 dark:text-slate-400 mb-3">
+                      Last sync: 5 minutes ago<br>
+                      Users synced: 1,247 • Groups synced: 23
+                    </div>
+                    <button @click="syncSCIM()" class="px-3 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Sync Now</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Logs Tab -->
+          <div x-show="currentTab==='logs'" x-transition>
+            <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+              <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-lg font-medium">Activity Logs</h3>
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm text-slate-500">1,234 entries today</span>
+                  </div>
+                </div>
+              </div>
+              <div class="p-4">
+                <div class="overflow-x-auto">
+                  <table class="w-full text-sm">
+                    <thead class="text-left text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                      <tr>
+                        <th class="py-3 px-4">Timestamp</th>
+                        <th class="py-3 px-4">Actor</th>
+                        <th class="py-3 px-4">Action</th>
+                        <th class="py-3 px-4">Object</th>
+                        <th class="py-3 px-4">Status</th>
+                        <th class="py-3 px-4">Details</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr class="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                        <td class="py-3 px-4 text-sm">2024-09-11 14:30:25</td>
+                        <td class="py-3 px-4">admin@example.com</td>
+                        <td class="py-3 px-4">user.login</td>
+                        <td class="py-3 px-4">-</td>
+                        <td class="py-3 px-4"><span class="px-2 py-1 rounded text-xs bg-green-100 text-green-700">Success</span></td>
+                        <td class="py-3 px-4 text-sm">IP: 192.168.1.100, UA: Chrome/119.0</td>
+                      </tr>
+                      <tr class="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                        <td class="py-3 px-4 text-sm">2024-09-11 14:25:10</td>
+                        <td class="py-3 px-4">sarah.wilson@example.com</td>
+                        <td class="py-3 px-4">role.assign</td>
+                        <td class="py-3 px-4">john.smith@example.com</td>
+                        <td class="py-3 px-4"><span class="px-2 py-1 rounded text-xs bg-green-100 text-green-700">Success</span></td>
+                        <td class="py-3 px-4 text-sm">Assigned Campaign Manager role</td>
+                      </tr>
+                      <tr class="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                        <td class="py-3 px-4 text-sm">2024-09-11 14:20:05</td>
+                        <td class="py-3 px-4">mike.johnson@example.com</td>
+                        <td class="py-3 px-4">mfa.reset</td>
+                        <td class="py-3 px-4">john.smith@example.com</td>
+                        <td class="py-3 px-4"><span class="px-2 py-1 rounded text-xs bg-yellow-100 text-yellow-700">Warning</span></td>
+                        <td class="py-3 px-4 text-sm">MFA reset requested by user</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="mt-4 flex gap-3">
+                  <button @click="exportLogs()" class="px-4 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">Export Logs</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Audit Tab -->
+          <div x-show="currentTab==='audit'" x-transition>
+            <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+              <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-lg font-medium">Audit Ledger</h3>
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm text-slate-500">Immutable records</span>
+                  </div>
+                </div>
+              </div>
+              <div class="p-4">
+                <div class="overflow-x-auto">
+                  <table class="w-full text-sm">
+                    <thead class="text-left text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                      <tr>
+                        <th class="py-3 px-4">Timestamp</th>
+                        <th class="py-3 px-4">Actor</th>
+                        <th class="py-3 px-4">Action</th>
+                        <th class="py-3 px-4">Object</th>
+                        <th class="py-3 px-4">Before</th>
+                        <th class="py-3 px-4">After</th>
+                        <th class="py-3 px-4">Evidence</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr class="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                        <td class="py-3 px-4 text-sm">2024-09-11 14:30:25</td>
+                        <td class="py-3 px-4">admin@example.com</td>
+                        <td class="py-3 px-4">user.invite</td>
+                        <td class="py-3 px-4">jane.doe@example.com</td>
+                        <td class="py-3 px-4">-</td>
+                        <td class="py-3 px-4">invited</td>
+                        <td class="py-3 px-4"><button @click="downloadEvidence('evidence-1')" class="px-2 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Download</button></td>
+                      </tr>
+                      <tr class="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                        <td class="py-3 px-4 text-sm">2024-09-11 14:25:10</td>
+                        <td class="py-3 px-4">sarah.wilson@example.com</td>
+                        <td class="py-3 px-4">role.publish</td>
+                        <td class="py-3 px-4">campaign-manager</td>
+                        <td class="py-3 px-4">draft</td>
+                        <td class="py-3 px-4">active</td>
+                        <td class="py-3 px-4"><button @click="downloadEvidence('evidence-2')" class="px-2 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Download</button></td>
+                      </tr>
+                      <tr class="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                        <td class="py-3 px-4 text-sm">2024-09-11 14:20:05</td>
+                        <td class="py-3 px-4">admin@example.com</td>
+                        <td class="py-3 px-4">impersonation.start</td>
+                        <td class="py-3 px-4">mike.johnson@example.com</td>
+                        <td class="py-3 px-4">-</td>
+                        <td class="py-3 px-4">active</td>
+                        <td class="py-3 px-4"><button @click="downloadEvidence('evidence-3')" class="px-2 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Download</button></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="mt-4 flex gap-3">
+                  <button @click="exportAuditPack()" class="px-4 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">Export Audit Pack</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Settings Tab -->
+          <div x-show="currentTab==='settings'" x-transition>
+            <div class="space-y-6">
+              <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                  <h3 class="text-lg font-medium">Global Settings</h3>
+                </div>
+                <div class="p-4 space-y-6">
+                  <div>
+                    <h4 class="font-medium mb-4">Email Domain Allowlist</h4>
+                    <div class="space-y-3">
+                      <div class="flex gap-3">
+                        <input type="text" placeholder="example.com" class="flex-1 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+                        <button class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Add Domain</button>
+                      </div>
+                      <div class="flex flex-wrap gap-2">
+                        <span class="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-sm flex items-center gap-2">
+                          example.com
+                          <button class="text-red-600 hover:text-red-700">×</button>
+                        </span>
+                        <span class="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-sm flex items-center gap-2">
+                          company.org
+                          <button class="text-red-600 hover:text-red-700">×</button>
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  <div>
+                    <h4 class="font-medium mb-4">Session Management</h4>
+                    <div class="grid gap-4 md:grid-cols-2">
+                      <div>
+                        <label class="block text-sm font-medium mb-1">Idle Timeout (minutes)</label>
+                        <input type="number" value="30" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+                      </div>
+                      <div>
+                        <label class="block text-sm font-medium mb-1">Absolute Timeout (hours)</label>
+                        <input type="number" value="8" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+                      </div>
+                    </div>
+                  </div>
+                  <div>
+                    <h4 class="font-medium mb-4">Approval Workflows</h4>
+                    <div class="space-y-3">
+                      <div class="flex items-center justify-between">
+                        <span class="text-sm">Require dual approval for impersonation</span>
+                        <input type="checkbox" checked class="rounded" />
+                      </div>
+                      <div class="flex items-center justify-between">
+                        <span class="text-sm">Require approval for role changes in production</span>
+                        <input type="checkbox" checked class="rounded" />
+                      </div>
+                      <div class="flex items-center justify-between">
+                        <span class="text-sm">Require approval for user deletion</span>
+                        <input type="checkbox" checked class="rounded" />
+                      </div>
+                    </div>
+                  </div>
+                  <div class="flex gap-3">
+                    <button class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Save Settings</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- User Drawer -->
+    <div x-show="showDrawer" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div x-show="selectedUser" class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-6">
+          <h2 class="text-xl font-semibold">User Details</h2>
+          <button @click="closeDrawer()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+
+        <!-- User Profile Header -->
+        <div class="flex items-center gap-4 mb-6">
+          <img :src="selectedUser.avatar || 'https://i.pravatar.cc/48?u=' + selectedUser.id" alt="avatar" class="w-12 h-12 rounded-full" />
+          <div>
+            <h3 class="font-semibold" x-text="selectedUser.name"></h3>
+            <p class="text-sm text-slate-500" x-text="selectedUser.email"></p>
+            <div class="flex items-center gap-2 mt-1">
+              <span class="px-2 py-1 rounded text-xs font-medium"
+                    :class="selectedUser.status==='active' ? 'bg-green-100 text-green-700' : selectedUser.status==='locked' ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-700'"
+                    x-text="selectedUser.status"></span>
+              <i :data-lucide="selectedUser.mfa ? 'check-circle' : 'x-circle'" :class="selectedUser.mfa ? 'text-green-600' : 'text-red-600'" class="w-4 h-4"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab Navigation -->
+        <div class="user-drawer-tabs dark:user-drawer-tabs mb-6">
+          <nav class="flex">
+            <button class="px-4 py-2 text-sm font-medium border-b-2 border-brand-600 text-brand-600">Profile</button>
+            <button class="px-4 py-2 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700">Roles</button>
+            <button class="px-4 py-2 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700">Sessions</button>
+            <button class="px-4 py-2 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700">MFA</button>
+          </nav>
+        </div>
+
+        <!-- Profile Tab Content -->
+        <div class="space-y-4">
+          <div>
+            <label class="block text-sm font-medium mb-1">Full Name</label>
+            <p class="text-sm text-slate-700 dark:text-slate-300" x-text="selectedUser.name"></p>
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">Email</label>
+            <p class="text-sm text-slate-700 dark:text-slate-300" x-text="selectedUser.email"></p>
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">Department</label>
+            <p class="text-sm text-slate-700 dark:text-slate-300" x-text="selectedUser.department"></p>
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">Title</label>
+            <p class="text-sm text-slate-700 dark:text-slate-300" x-text="selectedUser.title"></p>
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">Scope</label>
+            <span class="px-2 py-1 rounded text-xs uppercase font-medium bg-green-100 text-green-700" x-text="selectedUser.scope"></span>
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">Roles</label>
+            <div class="flex flex-wrap gap-1">
+              <template x-for="role in selectedUser.roles" :key="role">
+                <span class="px-2 py-1 rounded text-xs bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300" x-text="role"></span>
+              </template>
+            </div>
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">Groups</label>
+            <div class="flex flex-wrap gap-1">
+              <template x-for="group in selectedUser.groups" :key="group">
+                <span class="px-2 py-1 rounded text-xs bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300" x-text="group"></span>
+              </template>
+            </div>
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">Last Login</label>
+            <p class="text-sm text-slate-700 dark:text-slate-300" x-text="new Date(selectedUser.lastLogin).toLocaleString()"></p>
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">Created</label>
+            <p class="text-sm text-slate-700 dark:text-slate-300" x-text="new Date(selectedUser.created).toLocaleString()"></p>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="mt-6 pt-6 border-t border-slate-200 dark:border-slate-800">
+          <div class="grid grid-cols-2 gap-3">
+            <button @click="sendPasswordReset(selectedUser)" class="px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Reset Password</button>
+            <button @click="resetMFA(selectedUser)" class="px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Reset MFA</button>
+            <button @click="revokeSessions(selectedUser)" class="px-3 py-2 text-sm rounded border border-red-200 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40">Revoke Sessions</button>
+            <button @click="lockUser(selectedUser)" class="px-3 py-2 text-sm rounded border border-red-200 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40" x-text="selectedUser.status === 'locked' ? 'Unlock' : 'Lock'"></button>
+          </div>
+          <div class="mt-3">
+            <button @click="openImpersonationConfirm(selectedUser)" class="w-full px-3 py-2 text-sm rounded bg-brand-600 text-white">Impersonate User</button>
+          </div>
+          <div class="mt-3">
+            <button @click="deleteUser(selectedUser)" class="w-full px-3 py-2 text-sm rounded bg-red-600 text-white">Delete User</button>
+          </div>
+        </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Invite User Modal -->
+    <div x-show="showInviteUser" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-semibold">Invite User</h2>
+            <button @click="closeInviteUser()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <form @submit.prevent="inviteUser()" class="space-y-4">
+            <div>
+              <label class="block text-sm font-medium mb-1">Full Name</label>
+              <input type="text" required class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="John Smith" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-1">Email</label>
+              <input type="email" required class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="john@example.com" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-1">Role</label>
+              <select required class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                <option value="">Select a role...</option>
+                <option value="tenant-admin">Tenant Admin</option>
+                <option value="campaign-manager">Campaign Manager</option>
+                <option value="security-admin">Security Admin</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-1">Scope</label>
+              <select required class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                <option value="global">Global</option>
+                <option value="reseller:techcorp">TechCorp Reseller</option>
+                <option value="tenant:techcorp">TechCorp Tenant</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-2">
+              <input type="checkbox" id="enforce-mfa" class="rounded" />
+              <label for="enforce-mfa" class="text-sm">Enforce MFA at first login</label>
+            </div>
+
+            <div class="flex gap-3 pt-4">
+              <button type="submit" class="flex-1 px-4 py-2 text-sm rounded bg-brand-600 text-white">Send Invitation</button>
+              <button type="button" @click="closeInviteUser()" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Cancel</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- New Role Modal -->
+    <div x-show="showNewRole" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-semibold">Create New Role</h2>
+            <button @click="closeNewRole()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <form @submit.prevent="submitCreateRole()" class="space-y-4">
+            <div>
+              <label class="block text-sm font-medium mb-1">Role Name</label>
+              <input type="text" required class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="Campaign Editor" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-1">Slug</label>
+              <input type="text" required class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="campaign-editor" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-1">Level</label>
+              <select required class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                <option value="tenant">Tenant</option>
+                <option value="reseller">Reseller</option>
+                <option value="platform">Platform</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-1">Description</label>
+              <textarea class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" rows="3" placeholder="Describe what this role can do..."></textarea>
+            </div>
+
+            <div class="flex gap-3 pt-4">
+              <button type="submit" class="flex-1 px-4 py-2 text-sm rounded bg-brand-600 text-white">Create Role</button>
+              <button type="button" @click="closeNewRole()" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Cancel</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Role Editor Drawer -->
+    <div x-show="showRoleEditor" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div x-show="selectedRole" class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-6">
+          <h2 class="text-xl font-semibold" x-text="selectedRole.id ? 'Edit Role' : 'Create Role'"></h2>
+          <button @click="closeRoleEditor()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+
+        <form @submit.prevent="saveRole()" class="space-y-6">
+          <div>
+            <label class="block text-sm font-medium mb-1">Role Name</label>
+            <input x-model="selectedRole.name" type="text" required class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">Slug</label>
+            <input x-model="selectedRole.slug" type="text" required class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">Level</label>
+            <select x-model="selectedRole.level" required class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+              <option value="tenant">Tenant</option>
+              <option value="reseller">Reseller</option>
+              <option value="platform">Platform</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">Description</label>
+            <textarea x-model="selectedRole.description" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" rows="3"></textarea>
+          </div>
+
+          <div class="flex gap-3 pt-4">
+            <button type="submit" class="flex-1 px-4 py-2 text-sm rounded bg-brand-600 text-white">Save Role</button>
+            <button type="button" @click="closeRoleEditor()" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Cancel</button>
+          </div>
+        </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Impersonation Confirm Modal -->
+    <div x-show="showImpersonationConfirm" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-md w-full">
+        <div class="p-6">
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center">
+              <i data-lucide="alert-triangle" class="w-5 h-5 text-red-600"></i>
+            </div>
+            <div>
+              <h3 class="text-lg font-semibold">Confirm Impersonation</h3>
+              <p class="text-sm text-slate-500">You are about to impersonate another user</p>
+            </div>
+          </div>
+
+          <div x-show="selectedUser" class="mb-6 p-4 bg-slate-50 dark:bg-slate-800 rounded">
+            <div class="flex items-center gap-3">
+              <img :src="selectedUser.avatar || 'https://i.pravatar.cc/32?u=' + selectedUser.id" alt="avatar" class="w-8 h-8 rounded-full" />
+              <div>
+                <p class="font-medium" x-text="selectedUser.name"></p>
+                <p class="text-sm text-slate-500" x-text="selectedUser.email"></p>
+                <p class="text-sm text-slate-500" x-text="selectedUser.scope"></p>
+              </div>
+            </div>
+          </div>
+
+          <form @submit.prevent="startImpersonation()" class="space-y-4">
+            <div>
+              <label class="block text-sm font-medium mb-1">Reason for Impersonation</label>
+              <textarea required class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" rows="3" placeholder="Please provide a reason for this impersonation session..."></textarea>
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-1">Ticket/Reference</label>
+              <input type="text" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="TICKET-123 or support case number" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-1">Duration (minutes)</label>
+              <select required class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                <option value="30">30 minutes</option>
+                <option value="60">1 hour</option>
+                <option value="120">2 hours</option>
+                <option value="240">4 hours</option>
+              </select>
+            </div>
+
+            <div class="flex gap-3 pt-4">
+              <button type="submit" class="flex-1 px-4 py-2 text-sm rounded bg-red-600 text-white">Start Impersonation</button>
+              <button type="button" @click="closeImpersonationConfirm()" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Cancel</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Keyboard Shortcuts Modal -->
+    <div x-show="showKeyboardShortcuts" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-md w-full">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-semibold">Keyboard Shortcuts</h2>
+            <button @click="closeKeyboardShortcuts()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <div class="space-y-3">
+            <div class="flex justify-between items-center py-2 border-b border-slate-100 dark:border-slate-800">
+              <span class="text-sm">Search</span>
+              <kbd class="px-2 py-1 text-xs bg-slate-100 dark:bg-slate-800 rounded">/</kbd>
+            </div>
+            <div class="flex justify-between items-center py-2 border-b border-slate-100 dark:border-slate-800">
+              <span class="text-sm">Close modals/drawers</span>
+              <kbd class="px-2 py-1 text-xs bg-slate-100 dark:bg-slate-800 rounded">Esc</kbd>
+            </div>
+            <div class="flex justify-between items-center py-2 border-b border-slate-100 dark:border-slate-800">
+              <span class="text-sm">Open user drawer</span>
+              <kbd class="px-2 py-1 text-xs bg-slate-100 dark:bg-slate-800 rounded">Enter</kbd>
+            </div>
+            <div class="flex justify-between items-center py-2 border-b border-slate-100 dark:border-slate-800">
+              <span class="text-sm">Toggle theme</span>
+              <kbd class="px-2 py-1 text-xs bg-slate-100 dark:bg-slate-800 rounded">Ctrl+T</kbd>
+            </div>
+            <div class="flex justify-between items-center py-2 border-b border-slate-100 dark:border-slate-800">
+              <span class="text-sm">Refresh data</span>
+              <kbd class="px-2 py-1 text-xs bg-slate-100 dark:bg-slate-800 rounded">F5</kbd>
+            </div>
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-slate-200 dark:border-slate-800">
+            <button @click="closeKeyboardShortcuts()" class="w-full px-4 py-2 text-sm rounded bg-brand-600 text-white">Got it</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Profile Modal -->
+    <div x-show="showProfile" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-md w-full">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-semibold">Profile</h2>
+            <button @click="closeProfile()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <div class="space-y-4">
+            <div class="flex items-center gap-4">
+              <img src="https://i.pravatar.cc/48" alt="avatar" class="w-12 h-12 rounded-full" />
+              <div>
+                <h3 class="font-semibold" x-text="user.name"></h3>
+                <p class="text-sm text-slate-500" x-text="user.email"></p>
+              </div>
+            </div>
+
+            <div class="pt-4 border-t border-slate-200 dark:border-slate-800">
+              <button @click="closeProfile(); openSettings()" class="w-full text-left px-3 py-2 text-sm rounded hover:bg-slate-50 dark:hover:bg-slate-800">Settings</button>
+              <button @click="signOut()" class="w-full text-left px-3 py-2 text-sm rounded text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40">Sign out</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div x-show="showSettings" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-semibold">Settings</h2>
+            <button @click="closeSettings()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <div class="space-y-6">
+            <div>
+              <h3 class="text-sm font-medium mb-3">Appearance</h3>
+              <div class="flex items-center justify-between">
+                <span class="text-sm">Theme</span>
+                <button @click="toggleTheme()" class="px-3 py-1 text-sm rounded border border-slate-200 dark:border-slate-700" x-text="theme === 'dark' ? 'Light' : 'Dark'"></button>
+              </div>
+            </div>
+
+            <div>
+              <h3 class="text-sm font-medium mb-3">Notifications</h3>
+              <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-sm">Email notifications</span>
+                  <input type="checkbox" class="rounded" />
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-sm">Push notifications</span>
+                  <input type="checkbox" class="rounded" checked />
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <h3 class="text-sm font-medium mb-3">Security</h3>
+              <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-sm">Session timeout</span>
+                  <select class="px-2 py-1 text-sm rounded border border-slate-200 dark:border-slate-700">
+                    <option>30 minutes</option>
+                    <option>1 hour</option>
+                    <option>4 hours</option>
+                    <option>8 hours</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-slate-200 dark:border-slate-800">
+            <button @click="closeSettings()" class="w-full px-4 py-2 text-sm rounded bg-brand-600 text-white">Save Settings</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Saved Views Modal -->
+    <div x-show="showSavedViews" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-md w-full">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-semibold">Saved Views</h2>
+            <button @click="closeSavedViews()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <div class="space-y-3">
+            <div class="p-3 border border-slate-200 dark:border-slate-800 rounded">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-medium">Active Users Only</span>
+                <button class="px-2 py-1 text-xs rounded bg-brand-600 text-white">Load</button>
+              </div>
+              <p class="text-xs text-slate-500 mt-1">Shows only active users with MFA enabled</p>
+            </div>
+            <div class="p-3 border border-slate-200 dark:border-slate-800 rounded">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-medium">Security Overview</span>
+                <button class="px-2 py-1 text-xs rounded bg-brand-600 text-white">Load</button>
+              </div>
+              <p class="text-xs text-slate-500 mt-1">Users with recent security events</p>
+            </div>
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-slate-200 dark:border-slate-800">
+            <button @click="closeSavedViews()" class="w-full px-4 py-2 text-sm rounded bg-brand-600 text-white">Close</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Policy Editor Modal -->
+    <div x-show="showPolicyEditor" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-semibold">Policy Editor</h2>
+            <button @click="closePolicyEditor()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <div class="space-y-6">
+            <div>
+              <label class="block text-sm font-medium mb-1">Policy Name</label>
+              <input type="text" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="Campaign Manager Policy" />
+            </div>
+
+            <div class="grid gap-6 md:grid-cols-2">
+              <div>
+                <h3 class="font-medium mb-4">Resources</h3>
+                <div class="space-y-2">
+                  <label class="flex items-center gap-2">
+                    <input type="checkbox" checked class="rounded" />
+                    <span class="text-sm">Campaigns</span>
+                  </label>
+                  <label class="flex items-center gap-2">
+                    <input type="checkbox" checked class="rounded" />
+                    <span class="text-sm">Templates</span>
+                  </label>
+                  <label class="flex items-center gap-2">
+                    <input type="checkbox" checked class="rounded" />
+                    <span class="text-sm">Segments</span>
+                  </label>
+                  <label class="flex items-center gap-2">
+                    <input type="checkbox" class="rounded" />
+                    <span class="text-sm">Reports</span>
+                  </label>
+                </div>
+              </div>
+
+              <div>
+                <h3 class="font-medium mb-4">Actions</h3>
+                <div class="space-y-2">
+                  <label class="flex items-center gap-2">
+                    <input type="checkbox" checked class="rounded" />
+                    <span class="text-sm">View</span>
+                  </label>
+                  <label class="flex items-center gap-2">
+                    <input type="checkbox" checked class="rounded" />
+                    <span class="text-sm">Create</span>
+                  </label>
+                  <label class="flex items-center gap-2">
+                    <input type="checkbox" checked class="rounded" />
+                    <span class="text-sm">Update</span>
+                  </label>
+                  <label class="flex items-center gap-2">
+                    <input type="checkbox" checked class="rounded" />
+                    <span class="text-sm">Publish</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <h3 class="font-medium mb-4">Conditions</h3>
+              <div class="space-y-4">
+                <div class="p-4 border border-slate-200 dark:border-slate-800 rounded">
+                  <h4 class="font-medium mb-2">Environment</h4>
+                  <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                    <option>All Environments</option>
+                    <option>Production Only</option>
+                    <option>Development Only</option>
+                    <option>Staging Only</option>
+                  </select>
+                </div>
+
+                <div class="p-4 border border-slate-200 dark:border-slate-800 rounded">
+                  <h4 class="font-medium mb-2">Time Restrictions</h4>
+                  <div class="grid gap-4 md:grid-cols-2">
+                    <div>
+                      <label class="block text-sm mb-1">Start Time</label>
+                      <input type="time" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+                    </div>
+                    <div>
+                      <label class="block text-sm mb-1">End Time</label>
+                      <input type="time" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+                    </div>
+                  </div>
+                </div>
+
+                <div class="p-4 border border-slate-200 dark:border-slate-800 rounded">
+                  <h4 class="font-medium mb-2">MFA Requirements</h4>
+                  <label class="flex items-center gap-2">
+                    <input type="checkbox" checked class="rounded" />
+                    <span class="text-sm">Require MFA for this action</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <h3 class="font-medium mb-4">JSON Policy</h3>
+              <textarea class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono" rows="10" placeholder='{
+  "name": "Campaign Manager Policy",
+  "resources": ["campaigns", "templates", "segments"],
+  "actions": ["view", "create", "update", "publish"],
+  "conditions": {
+    "scope.tenant_id": "${tenant_id}",
+    "env": "prod",
+    "mfa": true,
+    "time.start": "09:00",
+    "time.end": "18:00"
+  }
+}'></textarea>
+            </div>
+          </div>
+
+          <div class="flex gap-3 pt-6 border-t border-slate-200 dark:border-slate-800">
+            <button @click="savePolicy()" class="flex-1 px-4 py-2 text-sm rounded bg-brand-600 text-white">Save Policy</button>
+            <button @click="closePolicyEditor()" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scope Selector Modal -->
+    <div x-show="showScopeSelector" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-semibold">Assign Scopes</h2>
+            <button @click="closeScopeSelector()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <div class="space-y-6">
+            <div>
+              <h3 class="font-medium mb-4">Available Scopes</h3>
+              <div class="space-y-3">
+                <div class="p-4 border border-slate-200 dark:border-slate-800 rounded">
+                  <div class="flex items-center justify-between mb-2">
+                    <h4 class="font-medium">Global</h4>
+                    <input type="checkbox" class="rounded" />
+                  </div>
+                  <p class="text-sm text-slate-600 dark:text-slate-400">Full platform access across all tenants</p>
+                </div>
+
+                <div class="p-4 border border-slate-200 dark:border-slate-800 rounded">
+                  <div class="flex items-center justify-between mb-2">
+                    <h4 class="font-medium">Reseller: TechCorp</h4>
+                    <input type="checkbox" checked class="rounded" />
+                  </div>
+                  <p class="text-sm text-slate-600 dark:text-slate-400">Access to TechCorp reseller and all its tenants</p>
+                </div>
+
+                <div class="p-4 border border-slate-200 dark:border-slate-800 rounded">
+                  <div class="flex items-center justify-between mb-2">
+                    <h4 class="font-medium">Tenant: TechCorp Marketing</h4>
+                    <input type="checkbox" checked class="rounded" />
+                  </div>
+                  <p class="text-sm text-slate-600 dark:text-slate-400">Access to TechCorp Marketing tenant only</p>
+                </div>
+
+                <div class="p-4 border border-slate-200 dark:border-slate-800 rounded">
+                  <div class="flex items-center justify-between mb-2">
+                    <h4 class="font-medium">Tenant: TechCorp Sales</h4>
+                    <input type="checkbox" class="rounded" />
+                  </div>
+                  <p class="text-sm text-slate-600 dark:text-slate-400">Access to TechCorp Sales tenant only</p>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <h3 class="font-medium mb-4">Environment Access</h3>
+              <div class="grid gap-4 md:grid-cols-3">
+                <label class="flex items-center gap-2">
+                  <input type="checkbox" checked class="rounded" />
+                  <span class="text-sm">Development</span>
+                </label>
+                <label class="flex items-center gap-2">
+                  <input type="checkbox" checked class="rounded" />
+                  <span class="text-sm">Staging</span>
+                </label>
+                <label class="flex items-center gap-2">
+                  <input type="checkbox" checked class="rounded" />
+                  <span class="text-sm">Production</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex gap-3 pt-6 border-t border-slate-200 dark:border-slate-800">
+            <button class="flex-1 px-4 py-2 text-sm rounded bg-brand-600 text-white">Assign Scopes</button>
+            <button @click="closeScopeSelector()" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Group Editor Modal -->
+    <div x-show="showGroupEditor" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-semibold">Group Editor</h2>
+            <button @click="closeGroupEditor()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <div class="space-y-6">
+            <div>
+              <label class="block text-sm font-medium mb-1">Group Name</label>
+              <input type="text" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="Marketing Team" />
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-1">Description</label>
+              <textarea class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" rows="3" placeholder="Group description..."></textarea>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-1">Owner Scope</label>
+              <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                <option value="global">Global</option>
+                <option value="reseller:techcorp">TechCorp Reseller</option>
+                <option value="tenant:techcorp">TechCorp Tenant</option>
+              </select>
+            </div>
+
+            <div>
+              <h3 class="font-medium mb-4">Assigned Roles</h3>
+              <div class="space-y-2">
+                <label class="flex items-center gap-2">
+                  <input type="checkbox" checked class="rounded" />
+                  <span class="text-sm">Campaign Manager</span>
+                </label>
+                <label class="flex items-center gap-2">
+                  <input type="checkbox" class="rounded" />
+                  <span class="text-sm">Content Creator</span>
+                </label>
+                <label class="flex items-center gap-2">
+                  <input type="checkbox" class="rounded" />
+                  <span class="text-sm">Analytics Viewer</span>
+                </label>
+              </div>
+            </div>
+
+            <div>
+              <h3 class="font-medium mb-4">Group Members</h3>
+              <div class="space-y-3">
+                <div class="flex items-center gap-3 p-3 border border-slate-200 dark:border-slate-800 rounded">
+                  <img src="https://i.pravatar.cc/32" alt="avatar" class="w-6 h-6 rounded-full" />
+                  <span class="text-sm font-medium">John Smith</span>
+                  <span class="text-sm text-slate-500">Campaign Manager</span>
+                  <button @click="removeGroupMember('John Smith')" class="ml-auto px-2 py-1 text-xs rounded bg-red-600 text-white">Remove</button>
+                </div>
+                <div class="flex items-center gap-3 p-3 border border-slate-200 dark:border-slate-800 rounded">
+                  <img src="https://i.pravatar.cc/32" alt="avatar" class="w-6 h-6 rounded-full" />
+                  <span class="text-sm font-medium">Sarah Wilson</span>
+                  <span class="text-sm text-slate-500">Content Creator</span>
+                  <button @click="removeGroupMember('Sarah Wilson')" class="ml-auto px-2 py-1 text-xs rounded bg-red-600 text-white">Remove</button>
+                </div>
+              </div>
+              <button @click="addGroupMember()" class="mt-3 px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Add Members</button>
+            </div>
+          </div>
+
+          <div class="flex gap-3 pt-6 border-t border-slate-200 dark:border-slate-800">
+            <button @click="saveGroup()" class="flex-1 px-4 py-2 text-sm rounded bg-brand-600 text-white">Save Group</button>
+            <button @click="closeGroupEditor()" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SSO Mapping Modal -->
+    <div x-show="showSSOMapping" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-semibold">SSO Mapping Configuration</h2>
+            <button @click="closeSSOMapping()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <div class="space-y-6">
+            <div>
+              <label class="block text-sm font-medium mb-1">Identity Provider</label>
+              <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                <option value="azure">Azure AD</option>
+                <option value="okta">Okta</option>
+                <option value="auth0">Auth0</option>
+              </select>
+            </div>
+
+            <div>
+              <h3 class="font-medium mb-4">Group/Claim Mapping</h3>
+              <div class="space-y-4">
+                <div class="p-4 border border-slate-200 dark:border-slate-800 rounded">
+                  <div class="grid gap-4 md:grid-cols-2">
+                    <div>
+                      <label class="block text-sm font-medium mb-1">IdP Group/Claim</label>
+                      <input type="text" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="#support-team" />
+                    </div>
+                    <div>
+                      <label class="block text-sm font-medium mb-1">Map to Role</label>
+                      <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                        <option value="support">Support</option>
+                        <option value="campaign-manager">Campaign Manager</option>
+                        <option value="admin">Admin</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="mt-3">
+                    <label class="block text-sm font-medium mb-1">Scope</label>
+                    <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                      <option value="global">Global</option>
+                      <option value="reseller:techcorp">TechCorp Reseller</option>
+                      <option value="tenant:techcorp">TechCorp Tenant</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="p-4 border border-slate-200 dark:border-slate-800 rounded">
+                  <div class="grid gap-4 md:grid-cols-2">
+                    <div>
+                      <label class="block text-sm font-medium mb-1">IdP Group/Claim</label>
+                      <input type="text" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="#marketing" />
+                    </div>
+                    <div>
+                      <label class="block text-sm font-medium mb-1">Map to Role</label>
+                      <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                        <option value="campaign-manager">Campaign Manager</option>
+                        <option value="content-creator">Content Creator</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="mt-3">
+                    <label class="block text-sm font-medium mb-1">Scope</label>
+                    <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                      <option value="tenant:techcorp">TechCorp Tenant</option>
+                      <option value="reseller:techcorp">TechCorp Reseller</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <h3 class="font-medium mb-4">JIT Provisioning</h3>
+              <div class="space-y-3">
+                <label class="flex items-center gap-2">
+                  <input type="checkbox" checked class="rounded" />
+                  <span class="text-sm">Enable JIT user creation</span>
+                </label>
+                <label class="flex items-center gap-2">
+                  <input type="checkbox" checked class="rounded" />
+                  <span class="text-sm">Require email domain verification</span>
+                </label>
+                <div>
+                  <label class="block text-sm font-medium mb-1">Default Role</label>
+                  <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                    <option value="user">User</option>
+                    <option value="campaign-manager">Campaign Manager</option>
+                    <option value="support">Support</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex gap-3 pt-6 border-t border-slate-200 dark:border-slate-800">
+            <button @click="saveSSOMapping()" class="flex-1 px-4 py-2 text-sm rounded bg-brand-600 text-white">Save Mapping</button>
+            <button @click="closeSSOMapping()" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MFA Config Modal -->
+    <div x-show="showMFAConfig" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-semibold">MFA Configuration</h2>
+            <button @click="closeMFAConfig()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <div class="space-y-6">
+            <div>
+              <h3 class="font-medium mb-4">Available MFA Methods</h3>
+              <div class="space-y-3">
+                <div class="p-4 border border-slate-200 dark:border-slate-800 rounded">
+                  <div class="flex items-center justify-between mb-2">
+                    <div class="flex items-center gap-3">
+                      <i data-lucide="smartphone" class="w-5 h-5 text-green-600"></i>
+                      <div>
+                        <h4 class="font-medium">Authenticator App (TOTP)</h4>
+                        <p class="text-sm text-slate-600 dark:text-slate-400">Recommended for all users</p>
+                      </div>
+                    </div>
+                    <input type="checkbox" checked disabled class="rounded" />
+                  </div>
+                </div>
+
+                <div class="p-4 border border-slate-200 dark:border-slate-800 rounded">
+                  <div class="flex items-center justify-between mb-2">
+                    <div class="flex items-center gap-3">
+                      <i data-lucide="usb" class="w-5 h-5 text-blue-600"></i>
+                      <div>
+                        <h4 class="font-medium">Security Keys (WebAuthn)</h4>
+                        <p class="text-sm text-slate-600 dark:text-slate-400">Hardware security keys</p>
+                      </div>
+                    </div>
+                    <input type="checkbox" checked class="rounded" />
+                  </div>
+                </div>
+
+                <div class="p-4 border border-slate-200 dark:border-slate-800 rounded">
+                  <div class="flex items-center justify-between mb-2">
+                    <div class="flex items-center gap-3">
+                      <i data-lucide="message-square" class="w-5 h-5 text-yellow-600"></i>
+                      <div>
+                        <h4 class="font-medium">SMS Authentication</h4>
+                        <p class="text-sm text-slate-600 dark:text-slate-400">Not recommended for production</p>
+                      </div>
+                    </div>
+                    <input type="checkbox" class="rounded" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <h3 class="font-medium mb-4">MFA Enforcement Settings</h3>
+              <div class="space-y-4">
+                <div>
+                  <label class="block text-sm font-medium mb-2">Grace Period (days)</label>
+                  <input type="number" value="7" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+                  <p class="text-xs text-slate-500 mt-1">Days to set up MFA after account creation</p>
+                </div>
+
+                <div>
+                  <label class="block text-sm font-medium mb-2">Backup Codes</label>
+                  <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                    <option>Generate automatically</option>
+                    <option>User must request</option>
+                    <option>Disabled</option>
+                  </select>
+                </div>
+
+                <div class="space-y-2">
+                  <label class="flex items-center gap-2">
+                    <input type="checkbox" checked class="rounded" />
+                    <span class="text-sm">Remember MFA for 30 days on trusted devices</span>
+                  </label>
+                  <label class="flex items-center gap-2">
+                    <input type="checkbox" checked class="rounded" />
+                    <span class="text-sm">Require MFA for password changes</span>
+                  </label>
+                  <label class="flex items-center gap-2">
+                    <input type="checkbox" checked class="rounded" />
+                    <span class="text-sm">Require MFA for sensitive operations</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex gap-3 pt-6 border-t border-slate-200 dark:border-slate-800">
+            <button @click="saveMFAConfig()" class="flex-1 px-4 py-2 text-sm rounded bg-brand-600 text-white">Save Configuration</button>
+            <button @click="closeMFAConfig()" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- JIT Request Modal -->
+    <div x-show="showJITRequest" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-semibold">Request Just-in-Time Access</h2>
+            <button @click="closeJITRequest()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <div class="space-y-6">
+            <div>
+              <label class="block text-sm font-medium mb-1">Requested Role</label>
+              <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                <option value="security-admin">Security Admin</option>
+                <option value="super-admin">Super Admin</option>
+                <option value="campaign-manager">Campaign Manager</option>
+                <option value="content-admin">Content Admin</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-1">Duration</label>
+              <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                <option value="30">30 minutes</option>
+                <option value="60">1 hour</option>
+                <option value="120">2 hours</option>
+                <option value="240">4 hours</option>
+                <option value="480">8 hours</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-1">Scope</label>
+              <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                <option value="global">Global</option>
+                <option value="reseller:techcorp">TechCorp Reseller</option>
+                <option value="tenant:techcorp">TechCorp Tenant</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-1">Reason for Request</label>
+              <textarea class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" rows="4" placeholder="Please provide a detailed reason for this access request..."></textarea>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-1">Ticket/Reference</label>
+              <input type="text" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="TICKET-123 or support case number" />
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-1">Approvers</label>
+              <div class="space-y-2">
+                <label class="flex items-center gap-2">
+                  <input type="checkbox" checked class="rounded" />
+                  <span class="text-sm">Security Team Lead</span>
+                </label>
+                <label class="flex items-center gap-2">
+                  <input type="checkbox" checked class="rounded" />
+                  <span class="text-sm">Compliance Officer</span>
+                </label>
+                <label class="flex items-center gap-2">
+                  <input type="checkbox" class="rounded" />
+                  <span class="text-sm">Platform Admin</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="p-4 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded">
+              <div class="flex items-start gap-2">
+                <i data-lucide="alert-triangle" class="w-5 h-5 text-yellow-600 mt-0.5"></i>
+                <div>
+                  <h4 class="font-medium text-yellow-800 dark:text-yellow-200">Approval Required</h4>
+                  <p class="text-sm text-yellow-700 dark:text-yellow-300 mt-1">
+                    This request will be sent to the selected approvers and may take up to 24 hours for approval.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex gap-3 pt-6 border-t border-slate-200 dark:border-slate-800">
+            <button @click="submitJITRequest()" class="flex-1 px-4 py-2 text-sm rounded bg-brand-600 text-white">Submit Request</button>
+            <button @click="closeJITRequest()" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bulk Import Modal -->
+    <div x-show="showBulkImport" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-semibold">Bulk Import Users</h2>
+            <button @click="closeBulkImport()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <div class="space-y-6">
+            <div>
+              <h3 class="font-medium mb-4">Upload File</h3>
+              <div class="border-2 border-dashed border-slate-300 dark:border-slate-600 rounded-lg p-8 text-center">
+                <i data-lucide="upload" class="w-12 h-12 mx-auto text-slate-400 mb-4"></i>
+                <p class="text-sm text-slate-600 dark:text-slate-400 mb-2">Drag and drop your CSV or NDJSON file here</p>
+                <p class="text-xs text-slate-500">or</p>
+                <input type="file" accept=".csv,.ndjson,.json" class="mt-2" />
+              </div>
+            </div>
+
+            <div>
+              <h3 class="font-medium mb-4">Field Mapping</h3>
+              <div class="grid gap-4 md:grid-cols-2">
+                <div>
+                  <label class="block text-sm font-medium mb-1">CSV Column</label>
+                  <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                    <option>Column 1</option>
+                    <option>Column 2</option>
+                    <option>Column 3</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-sm font-medium mb-1">Maps to Field</label>
+                  <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                    <option>Email</option>
+                    <option>Name</option>
+                    <option>Role</option>
+                    <option>Department</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <h3 class="font-medium mb-4">Import Options</h3>
+              <div class="space-y-3">
+                <div>
+                  <label class="block text-sm font-medium mb-1">Default Role</label>
+                  <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                    <option value="user">User</option>
+                    <option value="campaign-manager">Campaign Manager</option>
+                    <option value="support">Support</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block text-sm font-medium mb-1">Default Scope</label>
+                  <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                    <option value="global">Global</option>
+                    <option value="reseller:techcorp">TechCorp Reseller</option>
+                    <option value="tenant:techcorp">TechCorp Tenant</option>
+                  </select>
+                </div>
+
+                <label class="flex items-center gap-2">
+                  <input type="checkbox" checked class="rounded" />
+                  <span class="text-sm">Send invitation emails</span>
+                </label>
+
+                <label class="flex items-center gap-2">
+                  <input type="checkbox" class="rounded" />
+                  <span class="text-sm">Skip validation errors</span>
+                </label>
+              </div>
+            </div>
+
+            <div>
+              <h3 class="font-medium mb-4">Preview</h3>
+              <div class="border border-slate-200 dark:border-slate-800 rounded overflow-x-auto">
+                <table class="w-full text-sm">
+                  <thead class="bg-slate-50 dark:bg-slate-800">
+                    <tr>
+                      <th class="p-3 text-left">Name</th>
+                      <th class="p-3 text-left">Email</th>
+                      <th class="p-3 text-left">Role</th>
+                      <th class="p-3 text-left">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="border-t border-slate-200 dark:border-slate-800">
+                      <td class="p-3">Jane Doe</td>
+                      <td class="p-3">jane.doe@example.com</td>
+                      <td class="p-3">Campaign Manager</td>
+                      <td class="p-3"><span class="px-2 py-1 rounded text-xs bg-green-100 text-green-700">Valid</span></td>
+                    </tr>
+                    <tr class="border-t border-slate-200 dark:border-slate-800">
+                      <td class="p-3">Bob Smith</td>
+                      <td class="p-3">bob.smith@example.com</td>
+                      <td class="p-3">User</td>
+                      <td class="p-3"><span class="px-2 py-1 rounded text-xs bg-green-100 text-green-700">Valid</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex gap-3 pt-6 border-t border-slate-200 dark:border-slate-800">
+            <button @click="importUsers()" class="flex-1 px-4 py-2 text-sm rounded bg-brand-600 text-white">Start Import</button>
+            <button @click="closeBulkImport()" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

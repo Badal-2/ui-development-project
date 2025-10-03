@@ -1,0 +1,2863 @@
+<!DOCTYPE html>
+<html lang="en" x-data="accessControlApp()" x-init="init()" :class="theme==='dark' ? 'dark' : ''">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin — Access Control & SSO</title>
+  <!-- Inter font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- TailwindCSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui'] },
+          colors: {
+            brand: {
+              50: '#eef2ff', 100: '#e0e7ff', 200: '#c7d2fe', 300: '#a5b4fc',
+              400: '#818cf8', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca',
+              800: '#3730a3', 900: '#312e81'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Alpine.js -->
+  <script>
+    function accessControlApp() {
+      return {
+        theme: 'light',
+        env: 'Prod',
+        user: { name: 'Admin User', email: 'admin@example.com', avatar: '' },
+        notifications: [
+          { id: 1, title: 'SSO enforcement updated', ts: '10:20' },
+          { id: 2, title: 'Key rotation completed', ts: '09:45' }
+        ],
+        mobileSidebar: false,
+        active: 'Access Control & SSO',
+        currentTab: 'overview',
+        filters: {
+          status: 'active',
+          scope: 'global',
+          range: '30d',
+          tz: 'UTC',
+          search: '',
+          density: 'comfortable'
+        },
+        sidebar: [
+          {label:'Dashboard', icon:'layout-dashboard', href: 'index.html'},
+          {label:'Resellers', icon:'building-2', href: 'reseller.html'},
+          {label:'Tenants', icon:'users', href: 'Tenants.html'},
+          {label:'Plans & Packages', icon:'database', href: 'Plansandpcakges.html'},
+          {label:'Global Channels Registry', icon:'network', href: 'GlobalChannelsRegistry.html'},
+          {label:'Templates & Catalog', icon:'clipboard-list'},
+          {label:'Compliance & Policies', icon:'shield'},
+          {label:'Security & Platform Keys', icon:'key'},
+          {label:'Domains & Routing', icon:'globe', href: 'Dominandwhitelabel.html'},
+          {label:'Deliverability', icon:'trending-up'},
+          {label:'Message Trace & DLQ', icon:'webhook'},
+          {label:'Webhooks', icon:'git-branch'},
+          {label:'System Health & Queues', icon:'activity'},
+          {label:'Reports & Analytics', icon:'bar-chart-3'},
+          {label:'Audit Log', icon:'file-text'},
+          {label:'Admin Users & Roles', icon:'lock', href: 'Userandroles.html'},
+          {label:'Access Control & SSO', icon:'shield-check', active: true},
+          {label:'Settings', icon:'settings'}
+        ],
+        tabs: [
+          { id: 'overview', label: 'Overview', icon: 'eye' },
+          { id: 'idp-registry', label: 'IdP Registry (All)', icon: 'network' },
+          { id: 'saml', label: 'SAML (SP Settings)', icon: 'file-key-2' },
+          { id: 'oidc', label: 'OIDC/OAuth2 (Client)', icon: 'key-round' },
+          { id: 'discovery', label: 'Discovery & Login Hints', icon: 'search' },
+          { id: 'domain-claims', label: 'Domain Claims', icon: 'globe' },
+          { id: 'enforcement', label: 'Enforcement (Login Rules)', icon: 'shield' },
+          { id: 'jit-scim', label: 'JIT & SCIM Provisioning', icon: 'user-cog' },
+          { id: 'sessions-tokens', label: 'Sessions & Tokens', icon: 'clock' },
+          { id: 'slo', label: 'Single Logout (SLO)', icon: 'log-out' },
+          { id: 'health', label: 'Health & Diagnostics', icon: 'activity' },
+          { id: 'import-export', label: 'Import/Export', icon: 'download' },
+          { id: 'logs', label: 'Logs', icon: 'file-text' },
+          { id: 'audit', label: 'Audit', icon: 'lock' },
+          { id: 'settings', label: 'Settings', icon: 'settings' }
+        ],
+        kpiChips: [
+          { label: 'Connected IdPs', value: '61', color: 'blue' },
+          { label: 'SSO Enforced Tenants', value: '142', color: 'green' },
+          { label: 'SCIM Enabled', value: '37', color: 'purple' },
+          { label: 'Key rotations (30d)', value: 9, color: 'yellow' },
+          { label: 'IdP outages (7d)', value: 0, color: 'red' }
+        ],
+        idps: [
+          {
+            id: 'idp1',
+            name: 'Okta SAML',
+            type: 'SAML',
+            scope: 'global',
+            status: 'active',
+            discoveryHint: 'domain:@acme.com',
+            enforcement: true,
+            scim: true,
+            lastLogin: '2024-09-11T14:30:00Z',
+            issuer: 'https://acme.okta.com',
+            metadataUrl: 'https://acme.okta.com/sso/saml/metadata',
+            certExpiry: '2025-03-15T00:00:00Z'
+          },
+          {
+            id: 'idp2',
+            name: 'Azure AD OIDC',
+            type: 'OIDC',
+            scope: 'tenant:techcorp',
+            status: 'active',
+            discoveryHint: 'param:idp=azure',
+            enforcement: true,
+            scim: false,
+            lastLogin: '2024-09-11T13:15:00Z',
+            issuer: 'https://login.microsoftonline.com/common/v2.0',
+            clientId: 'xxx-12345',
+            certExpiry: '2025-01-20T00:00:00Z'
+          },
+          {
+            id: 'idp3',
+            name: 'Google Workspace',
+            type: 'OIDC',
+            scope: 'reseller:r1',
+            status: 'disabled',
+            discoveryHint: 'domain:@google.com',
+            enforcement: false,
+            scim: true,
+            lastLogin: '2024-09-10T16:45:00Z',
+            issuer: 'https://accounts.google.com',
+            clientId: 'yyy-67890',
+            certExpiry: '2025-06-01T00:00:00Z'
+          }
+        ],
+        selectedIdp: null,
+        showDrawer: false,
+        showAddIdpWizard: false,
+        showRotateKeys: false,
+        showTestLogin: false,
+        showScimToken: false,
+        showDiscoveryRuleEditor: false,
+        showDomainClaimWizard: false,
+        showEnforcementEditor: false,
+        showSessionPolicyEditor: false,
+        showTraceEnable: false,
+        showSavedViews: false,
+        showProfile: false,
+        showSettings: false,
+        showKeyboardShortcuts: false,
+        showImportPreview: false,
+        wizardStep: 1,
+        wizardData: {
+          type: '',
+          scope: '',
+          metadata: '',
+          keys: {},
+          mapping: {},
+          discovery: {},
+          enforcement: {}
+        },
+        domainClaims: [
+          {
+            id: 'dc1',
+            domain: 'acme.com',
+            owner: 'reseller:r1',
+            txtValue: 'acme-sso-verify-12345',
+            verifiedAt: '2024-08-01T10:00:00Z',
+            expiresAt: '2025-08-01T10:00:00Z',
+            status: 'verified',
+            linkedIdps: ['idp1']
+          },
+          {
+            id: 'dc2',
+            domain: 'techcorp.com',
+            owner: 'tenant:t1',
+            txtValue: 'techcorp-verify-67890',
+            verifiedAt: null,
+            expiresAt: null,
+            status: 'pending',
+            linkedIdps: []
+          }
+        ],
+        discoveryRules: [
+          {
+            id: 'dr1',
+            scope: 'global',
+            type: 'domain',
+            value: '@acme.com',
+            idpId: 'idp1',
+            order: 1
+          },
+          {
+            id: 'dr2',
+            scope: 'tenant:t1',
+            type: 'param',
+            value: 'idp=azure',
+            idpId: 'idp2',
+            order: 2
+          }
+        ],
+        enforcementRules: {
+          required: true,
+          graceUntil: '2024-10-01T00:00:00Z',
+          exceptions: ['192.168.1.0/24'],
+          breakGlassUsers: ['admin@example.com']
+        },
+        jitConfig: {
+          enabled: true,
+          defaultRoles: ['Campaign Manager'],
+          defaultScopes: ['tenant:techcorp'],
+          domainAllowlist: ['acme.com', 'techcorp.com']
+        },
+        scimConfig: {
+          enabled: true,
+          baseUrl: 'https://app.example.com/scim/v2',
+          rateLimit: 100,
+          deprovisionMode: 'suspend',
+          lastSync: '2024-09-11T12:00:00Z'
+        },
+        sessionPolicy: {
+          idleTimeout: 1800,
+          absoluteLifetime: 28800,
+          concurrentLimit: 5,
+          cookieDomain: '.example.com',
+          stepUpActions: ['publish', 'impersonate', 'rotate-keys']
+        },
+        sloConfig: {
+          samlEnabled: true,
+          oidcEnabled: true,
+          postLogoutUris: ['https://app.example.com/logout']
+        },
+        healthStatus: {
+          overall: 'healthy',
+          lastCheck: '2024-09-11T14:00:00Z',
+          issues: [
+            { idp: 'idp3', type: 'cert-expiry', severity: 'warning', message: 'Certificate expires in 30 days' }
+          ]
+        },
+        logs: [
+          {
+            ts: '2024-09-11T14:30:25Z',
+            actor: 'admin@example.com',
+            object: 'saml',
+            action: 'login.success',
+            status: 'success',
+            details: 'IP: 192.168.1.100, UA: Chrome/119.0',
+            ip: '192.168.1.100',
+            traceId: 'abc-123'
+          },
+          {
+            ts: '2024-09-11T14:25:10Z',
+            actor: 'system',
+            object: 'oidc',
+            action: 'token.refresh',
+            status: 'success',
+            details: 'Token rotation completed',
+            ip: 'system',
+            traceId: 'def-456'
+          }
+        ],
+        audit: [
+          {
+            ts: '2024-09-11T14:30:25Z',
+            actor: 'admin@example.com',
+            object: 'idp.create',
+            action: 'idp1',
+            before: null,
+            after: 'Okta SAML created',
+            reason: 'New SSO provider setup',
+            ip: '192.168.1.100',
+            evidenceHash: 'hash123'
+          },
+          {
+            ts: '2024-09-11T14:25:10Z',
+            actor: 'admin@example.com',
+            object: 'enforcement.enable',
+            action: 'global',
+            before: 'false',
+            after: 'true',
+            reason: 'Security policy update',
+            ip: '192.168.1.100',
+            evidenceHash: 'hash456'
+          }
+        ],
+
+        init() {
+          const saved = localStorage.getItem('theme');
+          this.theme = saved || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+          window.lucide && window.lucide.createIcons();
+        },
+        setActive(label) { this.active = label; },
+        toggleTheme() { this.theme = this.theme === 'dark' ? 'light' : 'dark'; localStorage.setItem('theme', this.theme); },
+        setTab(tabId) { this.currentTab = tabId; },
+        openIdp(idp) {
+          this.selectedIdp = idp;
+          this.showDrawer = true;
+          this.toast('Opening IdP details for ' + idp.name);
+        },
+        closeDrawer() { this.showDrawer = false; this.selectedIdp = null; },
+        openAddIdpWizard() {
+          this.showAddIdpWizard = true;
+          this.wizardStep = 1;
+          this.toast('Opening Add IdP Wizard');
+        },
+        closeAddIdpWizard() { this.showAddIdpWizard = false; this.wizardStep = 1; this.wizardData = {type: '', scope: '', metadata: '', keys: {}, mapping: {}, discovery: {}, enforcement: {}}; },
+        openRotateKeys() {
+          this.showRotateKeys = true;
+          this.toast('Opening Key Rotation settings');
+        },
+        closeRotateKeys() { this.showRotateKeys = false; },
+        openTestLogin(idp) {
+          this.selectedIdp = idp;
+          this.showTestLogin = true;
+          this.toast('Opening test login for ' + idp.name);
+        },
+        closeTestLogin() { this.showTestLogin = false; },
+        openScimToken() {
+          this.showScimToken = true;
+          this.toast('Opening SCIM token generator');
+        },
+        closeScimToken() { this.showScimToken = false; },
+        openDiscoveryRuleEditor() {
+          this.showDiscoveryRuleEditor = true;
+          this.toast('Opening Discovery Rule Editor');
+        },
+        closeDiscoveryRuleEditor() { this.showDiscoveryRuleEditor = false; },
+        openDomainClaimWizard() {
+          this.showDomainClaimWizard = true;
+          this.toast('Opening Domain Claim Wizard');
+        },
+        closeDomainClaimWizard() { this.showDomainClaimWizard = false; },
+        openEnforcementEditor() {
+          this.showEnforcementEditor = true;
+          this.toast('Opening Enforcement Settings');
+        },
+        closeEnforcementEditor() { this.showEnforcementEditor = false; },
+        openSessionPolicyEditor() {
+          this.showSessionPolicyEditor = true;
+          this.toast('Opening Session Policy Editor');
+        },
+        closeSessionPolicyEditor() { this.showSessionPolicyEditor = false; },
+        openTraceEnable() {
+          this.showTraceEnable = true;
+          this.toast('Opening Trace Enable settings');
+        },
+        closeTraceEnable() { this.showTraceEnable = false; },
+        openSavedViews() {
+          this.showSavedViews = true;
+          this.toast('Opening Saved Views');
+        },
+        closeSavedViews() { this.showSavedViews = false; },
+        openProfile() {
+          this.showProfile = true;
+          this.toast('Opening Profile settings');
+        },
+        closeProfile() { this.showProfile = false; },
+        openSettings() {
+          this.showSettings = true;
+          this.toast('Opening Settings');
+        },
+        closeSettings() { this.showSettings = false; },
+        openKeyboardShortcuts() {
+          this.showKeyboardShortcuts = true;
+          this.toast('Opening Keyboard Shortcuts');
+        },
+        closeKeyboardShortcuts() { this.showKeyboardShortcuts = false; },
+
+        nextWizardStep() { this.wizardStep++; },
+        prevWizardStep() { this.wizardStep--; },
+
+        toggleIdpStatus(idp) {
+          idp.status = idp.status === 'active' ? 'disabled' : 'active';
+          this.toast(`IdP ${idp.status === 'active' ? 'enabled' : 'disabled'}`);
+        },
+
+        openNotifications() {
+          this.toast('Opening Notifications panel');
+        },
+        openHelp() {
+          this.toast('Opening Help & Documentation');
+        },
+
+        signOut() {
+          this.toast('Signing out...');
+        },
+
+        rotateKeys(idp) {
+          this.toast(`Key rotation started for ${idp.name}`);
+          this.closeRotateKeys();
+        },
+
+        testLogin(idp) {
+          this.toast(`Test login initiated for ${idp.name}`);
+          this.closeTestLogin();
+        },
+
+        generateScimToken() {
+          this.toast('SCIM token generated successfully');
+          this.closeScimToken();
+        },
+
+        testScim() {
+          this.toast('Testing SCIM endpoint...');
+        },
+
+        addIdp() {
+          this.toast('Adding new IdP...');
+        },
+
+        verifyDomainClaim(claim) {
+          claim.status = 'verified';
+          claim.verifiedAt = new Date().toISOString();
+          this.toast(`Domain ${claim.domain} verified successfully`);
+        },
+
+        revokeDomainClaim(claim) {
+          claim.status = 'revoked';
+          this.toast(`Domain claim for ${claim.domain} revoked`);
+        },
+
+        saveEnforcement() {
+          this.toast('Enforcement rules saved successfully');
+          this.closeEnforcementEditor();
+        },
+
+        saveSessionPolicy() {
+          this.toast('Session policy updated successfully');
+          this.closeSessionPolicyEditor();
+        },
+
+        enableTrace() {
+          this.toast('Trace mode enabled for next login');
+          this.closeTraceEnable();
+        },
+
+        runHealthChecks() {
+          this.toast('Health checks running...');
+          setTimeout(() => {
+            this.toast('All health checks passed');
+          }, 2000);
+        },
+
+        exportData() {
+          const rows = [['Name','Type','Scope','Status','Discovery Hint','Enforcement','SCIM','Last Login'],
+                       ...this.idps.map(idp=>[
+                         idp.name,
+                         idp.type,
+                         idp.scope,
+                         idp.status,
+                         idp.discoveryHint,
+                         idp.enforcement ? 'Yes' : 'No',
+                         idp.scim ? 'Yes' : 'No',
+                         new Date(idp.lastLogin).toLocaleDateString()
+                       ])];
+          const csv = rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+          const blob = new Blob([csv], {type:'text/csv'});
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'idps.csv';
+          a.click();
+          URL.revokeObjectURL(a.href);
+          this.toast('IdPs exported successfully as idps.csv');
+        },
+
+        exportAuditPack() {
+          const csv = 'Timestamp,Actor,Object,Action,Before,After,Reason,Evidence\n' +
+                      this.audit.map(entry =>
+                        `"${entry.ts}","${entry.actor}","${entry.object}","${entry.action}","${entry.before}","${entry.after}","${entry.reason}","${entry.evidenceHash}"`
+                      ).join('\n');
+          const blob = new Blob([csv], {type:'text/csv'});
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'audit-pack.csv';
+          a.click();
+          URL.revokeObjectURL(a.href);
+          this.toast('Audit pack exported as audit-pack.csv');
+        },
+
+        importConfig() {
+          this.toast('Importing configuration...');
+        },
+
+        exportConfig() {
+          this.toast('Exporting configuration...');
+        },
+
+        saveSettings() {
+          this.toast('Settings saved successfully');
+        },
+
+        // SP Metadata functionality
+        downloadSpMetadata() {
+          const metadata = {
+            entityId: 'https://app.example.com/saml/metadata',
+            acsUrl: 'https://app.example.com/saml/acs',
+            logoutUrl: 'https://app.example.com/saml/logout',
+            certificate: '-----BEGIN CERTIFICATE-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA...\n-----END CERTIFICATE-----',
+            nameIdFormat: 'urn:oasis:names:tc:SAML:2.0:nameid-format:persistent'
+          };
+
+          const xmlContent = `<?xml version="1.0" encoding="UTF-8"?>
+<EntityDescriptor xmlns="urn:oasis:names:tc:SAML:2.0:metadata"
+                  entityID="${metadata.entityId}">
+  <SPSSODescriptor protocolSupportEnumeration="urn:oasis:names:tc:SAML:2.0:protocol">
+    <KeyDescriptor use="signing">
+      <KeyInfo xmlns="http://www.w3.org/2000/09/xmldsig#">
+        <X509Data>
+          <X509Certificate>${metadata.certificate.replace(/\n/g, '')}</X509Certificate>
+        </X509Data>
+      </KeyInfo>
+    </KeyDescriptor>
+    <SingleLogoutService
+      Binding="urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Redirect"
+      Location="${metadata.logoutUrl}" />
+    <AssertionConsumerService
+      index="0"
+      Binding="urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST"
+      Location="${metadata.acsUrl}" />
+    <NameIDFormat>${metadata.nameIdFormat}</NameIDFormat>
+  </SPSSODescriptor>
+</EntityDescriptor>`;
+
+          const blob = new Blob([xmlContent], { type: 'application/xml' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'sp-metadata.xml';
+          a.click();
+          URL.revokeObjectURL(a.href);
+          this.toast('SP Metadata downloaded successfully');
+        },
+
+        uploadIdpMetadata() {
+          const input = document.createElement('input');
+          input.type = 'file';
+          input.accept = '.xml,.txt';
+          input.onchange = (e) => {
+            const file = e.target.files[0];
+            if (file) {
+              const reader = new FileReader();
+              reader.onload = (event) => {
+                this.toast(`IdP metadata "${file.name}" uploaded successfully`);
+                // Here you would parse and validate the metadata
+                console.log('Uploaded metadata:', event.target.result);
+              };
+              reader.readAsText(file);
+            }
+          };
+          input.click();
+        },
+
+        // OIDC Discovery functionality
+        fetchDiscovery() {
+          this.toast('Fetching OIDC discovery document...');
+          setTimeout(() => {
+            this.toast('Discovery document retrieved successfully');
+            // Simulate updating the issuer field
+            const issuerInput = document.querySelector('input[placeholder="https://accounts.google.com"]');
+            if (issuerInput && !issuerInput.value) {
+              issuerInput.value = 'https://accounts.google.com';
+            }
+          }, 1500);
+        },
+
+        validateDiscovery() {
+          this.toast('Validating OIDC configuration...');
+          setTimeout(() => {
+            this.toast('OIDC configuration validated successfully');
+          }, 1000);
+        },
+
+        // Discovery Rules functionality
+        testDiscovery() {
+          this.toast('Testing discovery rules...');
+          setTimeout(() => {
+            this.toast('Discovery test completed - 3 rules matched');
+          }, 1200);
+        },
+
+        saveDefaults() {
+          this.toast('Saving default discovery settings...');
+          setTimeout(() => {
+            this.toast('Default settings saved successfully');
+          }, 800);
+        },
+
+        // SCIM functionality
+        testScimConnection() {
+          this.toast('Testing SCIM endpoint connection...');
+          setTimeout(() => {
+            this.toast('SCIM endpoint test successful');
+          }, 2000);
+        },
+
+        // Diagnostics functionality
+        downloadDiagnostics() {
+          const diagnostics = {
+            timestamp: new Date().toISOString(),
+            systemHealth: this.healthStatus.overall,
+            activeIdps: this.idps.length,
+            scimEnabled: this.scimConfig.enabled,
+            jitEnabled: this.jitConfig.enabled,
+            enforcementEnabled: this.enforcementRules.required,
+            recentLogs: this.logs.slice(-5),
+            activeIssues: this.healthStatus.issues
+          };
+
+          const jsonContent = JSON.stringify(diagnostics, null, 2);
+          const blob = new Blob([jsonContent], { type: 'application/json' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = `sso-diagnostics-${new Date().toISOString().split('T')[0]}.json`;
+          a.click();
+          URL.revokeObjectURL(a.href);
+          this.toast('Diagnostics downloaded successfully');
+        },
+
+        // Export SSO Configuration
+        generateExportPack() {
+          this.toast('Generating SSO configuration export...');
+          setTimeout(() => {
+            const config = {
+              idps: this.idps,
+              domainClaims: this.domainClaims,
+              discoveryRules: this.discoveryRules,
+              enforcementRules: this.enforcementRules,
+              jitConfig: this.jitConfig,
+              scimConfig: this.scimConfig,
+              sessionPolicy: this.sessionPolicy,
+              sloConfig: this.sloConfig,
+              exportedAt: new Date().toISOString(),
+              version: '2.1'
+            };
+
+            const jsonContent = JSON.stringify(config, null, 2);
+            const blob = new Blob([jsonContent], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `sso-config-export-${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(a.href);
+            this.toast('SSO configuration exported successfully');
+          }, 2000);
+        },
+
+        // Additional missing methods
+        testSlo() {
+          this.toast('Testing Single Logout configuration...');
+          setTimeout(() => {
+            this.toast('SLO test completed successfully');
+          }, 1500);
+        },
+
+        saveSloConfiguration() {
+          this.toast('Saving SLO configuration...');
+          setTimeout(() => {
+            this.toast('SLO configuration saved successfully');
+          }, 1000);
+        },
+
+        generateTxtRecord() {
+          const domain = 'example.com';
+          const txtValue = `acme-sso-verify-${Math.random().toString(36).substring(2, 15)}`;
+          this.toast(`TXT record generated: ${txtValue}`);
+          // Update the TXT value in the wizard
+          const txtInput = document.querySelector('input[readonly]');
+          if (txtInput) {
+            txtInput.value = txtValue;
+          }
+        },
+
+        downloadExportPack() {
+          this.toast('Downloading export pack...');
+          // This would normally download the previously generated pack
+          setTimeout(() => {
+            this.toast('Export pack downloaded successfully');
+          }, 1000);
+        },
+
+        validateAndImport() {
+          this.toast('Validating and importing configuration...');
+
+          // Simulate validation process
+          setTimeout(() => {
+            this.toast('✓ Metadata validation passed');
+          }, 500);
+
+          setTimeout(() => {
+            this.toast('✓ Certificate validation passed');
+          }, 1000);
+
+          setTimeout(() => {
+            this.toast('✓ Discovery rules validation passed');
+          }, 1500);
+
+          setTimeout(() => {
+            this.toast('✓ No conflicts detected');
+          }, 2000);
+
+          setTimeout(() => {
+            // Simulate successful import
+            this.toast('✅ Configuration imported successfully');
+            // Here you would actually update the data
+            this.idps.push({
+              id: 'idp_imported',
+              name: 'Imported Provider',
+              type: 'SAML',
+              scope: 'global',
+              status: 'active',
+              discoveryHint: 'domain:@imported.com',
+              enforcement: true,
+              scim: false,
+              lastLogin: new Date().toISOString(),
+              issuer: 'https://imported.example.com',
+              metadataUrl: 'https://imported.example.com/saml/metadata',
+              certExpiry: '2026-01-01T00:00:00Z'
+            });
+          }, 2500);
+        },
+
+        viewImportPreview() {
+          this.toast('Loading import preview...');
+          this.showImportPreview = true;
+        },
+
+        closeImportPreview() {
+          this.showImportPreview = false;
+        },
+
+        proceedWithImport() {
+          this.closeImportPreview();
+          this.validateAndImport();
+        },
+
+        handleFileImport(event) {
+          const file = event.target.files[0];
+          if (file) {
+            this.toast(`Selected file: ${file.name}`);
+            // In a real implementation, you would read and parse the file here
+            console.log('File selected for import:', file);
+          }
+        },
+
+        loadSavedView(viewName) {
+          this.toast(`Loading saved view: ${viewName}`);
+          setTimeout(() => {
+            this.toast(`View "${viewName}" loaded successfully`);
+          }, 1000);
+        },
+
+        downloadEvidence(entry) {
+          this.toast('Downloading audit evidence...');
+          const evidence = {
+            auditId: entry.ts,
+            actor: entry.actor,
+            action: entry.action,
+            object: entry.object,
+            evidenceHash: entry.evidenceHash,
+            timestamp: entry.ts
+          };
+
+          const jsonContent = JSON.stringify(evidence, null, 2);
+          const blob = new Blob([jsonContent], { type: 'application/json' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = `audit-evidence-${entry.ts.split('T')[0]}.json`;
+          a.click();
+          URL.revokeObjectURL(a.href);
+          this.toast('Audit evidence downloaded');
+        },
+
+        refresh() {
+          this.toast('Data refreshed');
+        },
+
+        toast(message) {
+          const toast = document.createElement('div');
+          toast.className = 'fixed bottom-4 right-4 px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow z-50';
+          toast.textContent = message;
+          document.body.appendChild(toast);
+          setTimeout(() => document.body.removeChild(toast), 3000);
+        }
+      }
+    }
+  </script>
+  <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <!-- Lucide icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js for charts -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    html, body { height: 100%; }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-thumb { background: #c7d2fe; border-radius: 9999px; }
+    .dark ::-webkit-scrollbar-thumb { background: #4f46e5; }
+    .wizard-progress { background: linear-gradient(90deg, #4f46e5 0%, #7c3aed 100%); }
+    .status-healthy { background: #16a34a; }
+    .status-warning { background: #d97706; }
+    .status-error { background: #dc2626; }
+    .status-disabled { background: #6b7280; }
+    .redaction-mask { background: linear-gradient(90deg, #f3f4f6 25%, #e5e7eb 50%, #f3f4f6 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; }
+    @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+  </style>
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#111827" />
+</head>
+<body class="bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased overflow-hidden">
+  <!-- App wrapper -->
+  <div class="w-full h-screen">
+    <!-- Mobile sidebar backdrop -->
+    <div x-show="mobileSidebar" @click="mobileSidebar=false" class="fixed inset-0 bg-black/50 z-40 lg:hidden"></div>
+
+    <!-- Sidebar -->
+    <aside class="hidden lg:flex fixed left-0 top-0 bottom-0 w-72 flex-col border-r border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 backdrop-blur z-50">
+      <div class="h-16 flex items-center gap-3 px-5 border-b border-slate-200 dark:border-slate-800">
+        <div class="w-8 h-8 rounded bg-brand-600 text-white grid place-content-center font-bold">A</div>
+        <div>
+          <div class="text-sm font-semibold">Admin</div>
+          <div class="text-xs text-slate-500">Environment: <span class="font-medium" x-text="env"></span></div>
+        </div>
+      </div>
+      <nav class="flex-1 overflow-y-auto py-3">
+        <ul class="text-sm space-y-1 px-3">
+          <template x-for="item in sidebar" :key="item.label">
+            <li>
+              <a :href="item.href || '#'"
+                 @click="item.href ? null : setActive(item.label)"
+                 :class="active===item.label ? 'bg-brand-50 dark:bg-brand-900/50 text-brand-700 dark:text-brand-300' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'"
+                 class="flex items-center gap-3 px-3 py-2 rounded transition">
+                <i :data-lucide="item.icon" class="w-4 h-4"></i>
+                <span x-text="item.label"></span>
+              </a>
+            </li>
+          </template>
+        </ul>
+      </nav>
+      <div class="p-3 border-t border-slate-200 dark:border-slate-800">
+        <button @click="toggleTheme()" class="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">
+          <i data-lucide="moon" class="w-4 h-4" x-show="theme==='light'"></i>
+          <i data-lucide="sun" class="w-4 h-4" x-show="theme==='dark'"></i>
+          <span>Toggle Theme</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Mobile sidebar -->
+    <aside x-show="mobileSidebar" class="fixed left-0 top-0 bottom-0 w-72 flex-col border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 z-50 lg:hidden">
+      <div class="h-16 flex items-center gap-3 px-5 border-b border-slate-200 dark:border-slate-800">
+        <div class="w-8 h-8 rounded bg-brand-600 text-white grid place-content-center font-bold">A</div>
+        <div>
+          <div class="text-sm font-semibold">Admin</div>
+          <div class="text-xs text-slate-500">Environment: <span class="font-medium" x-text="env"></span></div>
+        </div>
+      </div>
+      <nav class="flex-1 overflow-y-auto py-3">
+        <ul class="text-sm space-y-1 px-3">
+          <template x-for="item in sidebar" :key="item.label">
+            <li>
+              <a :href="item.href || '#'"
+                 @click="item.href ? null : setActive(item.label)"
+                 :class="active===item.label ? 'bg-brand-50 dark:bg-brand-900/50 text-brand-700 dark:text-brand-300' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'"
+                 class="flex items-center gap-3 px-3 py-2 rounded transition">
+                <i :data-lucide="item.icon" class="w-4 h-4"></i>
+                <span x-text="item.label"></span>
+              </a>
+            </li>
+          </template>
+        </ul>
+      </nav>
+    </aside>
+
+    <!-- Main -->
+    <div class="lg:pl-72 flex flex-col min-w-0 h-screen">
+      <!-- Topbar -->
+      <header class="h-16 flex items-center gap-3 px-4 border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 backdrop-blur sticky top-0 z-40">
+        <button class="lg:hidden inline-flex items-center justify-center p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="mobileSidebar=true"><i data-lucide="menu" class="w-5 h-5"></i></button>
+        <div class="hidden lg:flex items-center gap-2 text-slate-500">
+          <i data-lucide="home" class="w-4 h-4"></i>
+          <span class="text-xs">Home</span>
+          <span class="text-xs">›</span>
+          <span class="text-xs">Admin</span>
+          <span class="text-xs">›</span>
+          <span class="text-xs font-medium">Access Control & SSO</span>
+        </div>
+        <div class="flex-1 min-w-0 flex items-center justify-center">
+          <div class="w-full max-w-2xl relative">
+            <input x-model.debounce.300ms="filters.search" @keydown.slash.window.prevent="$el.focus()" @keydown.escape.window="filters.search=''" type="text" placeholder="Search IdPs, domains, configurations (press /)" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded pl-9 pr-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button class="relative p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="openNotifications()">
+            <i data-lucide="bell" class="w-5 h-5"></i>
+            <span class="absolute -top-0.5 -right-0.5 w-2 h-2 bg-red-500 rounded-full" x-show="notifications.length>0" aria-live="polite"></span>
+          </button>
+          <button class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="openHelp()"><i data-lucide="help-circle" class="w-5 h-5"></i></button>
+          <button class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="openKeyboardShortcuts()"><i data-lucide="keyboard" class="w-5 h-5"></i></button>
+          <div class="relative" x-data="{open:false}" @keydown.escape.window="open=false">
+            <button @click="open=!open" class="inline-flex items-center gap-2 px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
+              <img src="https://i.pravatar.cc/28" alt="avatar" class="w-7 h-7 rounded-full" />
+              <i data-lucide="chevron-down" class="w-4 h-4"></i>
+            </button>
+            <div x-show="open" x-transition @click.outside="open=false" class="absolute right-0 mt-2 w-52 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded shadow-lg overflow-hidden z-50">
+              <button @click="open=false; openProfile()" class="w-full text-left flex items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="user" class="w-4 h-4"></i> Profile</button>
+              <button @click="open=false; openSettings()" class="w-full text-left flex items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="settings" class="w-4 h-4"></i> Settings</button>
+              <button @click="signOut()" class="w-full text-left flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40"><i data-lucide="log-out" class="w-4 h-4"></i> Sign out</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Scroll container -->
+      <div class="flex-1 min-h-0 overflow-y-auto">
+        <!-- Header with KPIs -->
+        <div class="sticky top-0 z-30 bg-white/95 dark:bg-slate-950/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+          <div class="px-4 py-3">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+              <div class="flex items-center gap-2">
+                <h1 class="text-xl font-semibold">Access Control & SSO</h1>
+                <span class="text-sm text-slate-500">· Environment:</span>
+                <span class="text-sm font-medium text-green-600" x-text="env"></span>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <template x-for="chip in kpiChips" :key="chip.label">
+                  <div class="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-sm">
+                    <span class="font-medium" x-text="chip.label + ': ' + chip.value"></span>
+                  </div>
+                </template>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2 mt-3">
+              <button @click="openAddIdpWizard()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-brand-600 text-white"><i data-lucide="plus" class="w-4 h-4"></i> Add IdP</button>
+              <button @click="openRotateKeys()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"><i data-lucide="rotate-cw" class="w-4 h-4"></i> Rotate Keys</button>
+              <button @click="runHealthChecks()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="activity" class="w-4 h-4"></i> Health Checks</button>
+              <button @click="openSavedViews()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="bookmark" class="w-4 h-4"></i> Saved Views</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Filter bar -->
+        <div class="sticky top-24 z-20 bg-white/95 dark:bg-slate-950/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+          <div class="px-4 py-3 grid grid-cols-1 gap-3 md:grid-cols-6">
+            <select x-model="filters.status" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+              <option value="active">Active</option>
+              <option value="disabled">Disabled</option>
+              <option value="rotating">Rotating</option>
+              <option value="all">All Status</option>
+            </select>
+            <select x-model="filters.scope" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+              <option value="global">Global</option>
+              <option value="reseller:*">All Resellers</option>
+              <option value="tenant:*">All Tenants</option>
+              <option value="reseller:r1">Reseller R1</option>
+              <option value="tenant:t1">Tenant T1</option>
+            </select>
+            <select x-model="filters.range" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+              <option value="7d">Last 7 days</option>
+              <option value="30d">Last 30 days</option>
+              <option value="90d">Last 90 days</option>
+              <option value="ytd">Year to date</option>
+              <option value="custom">Custom range</option>
+            </select>
+            <select x-model="filters.tz" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+              <option value="UTC">UTC</option>
+              <option value="America/New_York">Eastern Time</option>
+              <option value="Europe/London">London</option>
+              <option value="Asia/Kolkata">India</option>
+            </select>
+            <button @click="refresh()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="refresh-cw" class="w-4 h-4"></i> Refresh</button>
+            <button @click="exportData()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"><i data-lucide="download" class="w-4 h-4"></i> Export</button>
+          </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="border-b border-slate-200 dark:border-slate-800">
+          <div class="px-4">
+            <nav class="flex overflow-x-auto">
+              <template x-for="tab in tabs" :key="tab.id">
+                <button @click="setTab(tab.id)"
+                        :class="currentTab===tab.id ? 'border-brand-600 text-brand-600' : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'"
+                        class="flex items-center gap-2 px-4 py-3 border-b-2 font-medium text-sm whitespace-nowrap">
+                  <i :data-lucide="tab.icon" class="w-4 h-4"></i>
+                  <span x-text="tab.label"></span>
+                </button>
+              </template>
+            </nav>
+          </div>
+        </div>
+
+        <!-- Tab Content -->
+        <div class="p-4">
+          <!-- Overview Tab -->
+          <div x-show="currentTab==='overview'" x-transition>
+            <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="flex items-center gap-2 mb-2"><i data-lucide="network" class="w-4 h-4"></i><h3 class="font-medium">IdPs by Type</h3></div>
+                <div class="space-y-2 text-sm">
+                  <div class="flex justify-between"><span>SAML</span><span class="font-medium text-blue-600">34</span></div>
+                  <div class="flex justify-between"><span>OIDC</span><span class="font-medium text-green-600">27</span></div>
+                  <div class="flex justify-between"><span>Total</span><span class="font-medium text-purple-600">61</span></div>
+                </div>
+                <button @click="setTab('idp-registry')" class="mt-3 w-full text-left text-sm text-brand-600 hover:text-brand-700">Open IdP Registry</button>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="flex items-center gap-2 mb-2"><i data-lucide="shield" class="w-4 h-4"></i><h3 class="font-medium">Enforcement Coverage</h3></div>
+                <div class="space-y-2 text-sm">
+                  <div class="flex justify-between"><span>Tenants</span><span class="font-medium text-green-600">142/150</span></div>
+                  <div class="flex justify-between"><span>Resellers</span><span class="font-medium text-yellow-600">8/10</span></div>
+                  <div class="flex justify-between"><span>Global</span><span class="font-medium text-blue-600">1/1</span></div>
+                </div>
+                <button @click="setTab('enforcement')" class="mt-3 w-full text-left text-sm text-brand-600 hover:text-brand-700">Open Enforcement</button>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="flex items-center gap-2 mb-2"><i data-lucide="user-cog" class="w-4 h-4"></i><h3 class="font-medium">SCIM Status</h3></div>
+                <div class="space-y-2 text-sm">
+                  <div class="flex justify-between"><span>Healthy</span><span class="font-medium text-green-600">35</span></div>
+                  <div class="flex justify-between"><span>Errors</span><span class="font-medium text-red-600">2</span></div>
+                  <div class="flex justify-between"><span>Disabled</span><span class="font-medium text-gray-600">24</span></div>
+                </div>
+                <button @click="setTab('jit-scim')" class="mt-3 w-full text-left text-sm text-brand-600 hover:text-brand-700">Open JIT & SCIM</button>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="flex items-center gap-2 mb-2"><i data-lucide="file-key-2" class="w-4 h-4"></i><h3 class="font-medium">Keys & Certs</h3></div>
+                <div class="space-y-2 text-sm">
+                  <div class="flex justify-between"><span>Expiring <30d</span><span class="font-medium text-red-600">3</span></div>
+                  <div class="flex justify-between"><span>Expiring <90d</span><span class="font-medium text-yellow-600">12</span></div>
+                  <div class="flex justify-between"><span>Rotating</span><span class="font-medium text-blue-600">2</span></div>
+                </div>
+                <button @click="setTab('saml')" class="mt-3 w-full text-left text-sm text-brand-600 hover:text-brand-700">Open SAML/OIDC</button>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="flex items-center gap-2 mb-2"><i data-lucide="alert-triangle" class="w-4 h-4"></i><h3 class="font-medium">Login Errors (7d)</h3></div>
+                <div class="space-y-2 text-sm">
+                  <div class="flex justify-between"><span>Clock Skew</span><span class="font-medium text-yellow-600">12</span></div>
+                  <div class="flex justify-between"><span>Audience Mismatch</span><span class="font-medium text-red-600">8</span></div>
+                  <div class="flex justify-between"><span>Signature Invalid</span><span class="font-medium text-orange-600">5</span></div>
+                </div>
+                <button @click="setTab('health')" class="mt-3 w-full text-left text-sm text-brand-600 hover:text-brand-700">Open Health</button>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="flex items-center gap-2 mb-2"><i data-lucide="activity" class="w-4 h-4"></i><h3 class="font-medium">System Health</h3></div>
+                <div class="space-y-2 text-sm">
+                  <div class="flex justify-between"><span>Overall</span><span class="font-medium text-green-600" x-text="healthStatus.overall"></span></div>
+                  <div class="flex justify-between"><span>Last Check</span><span class="font-medium" x-text="new Date(healthStatus.lastCheck).toLocaleString()"></span></div>
+                  <div class="flex justify-between"><span>Issues</span><span class="font-medium text-red-600" x-text="healthStatus.issues.length"></span></div>
+                </div>
+                <button @click="setTab('health')" class="mt-3 w-full text-left text-sm text-brand-600 hover:text-brand-700">Open Diagnostics</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- IdP Registry Tab -->
+          <div x-show="currentTab==='idp-registry'" x-transition>
+            <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+              <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-lg font-medium">IdP Registry</h3>
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm text-slate-500" x-text="idps.length + ' IdPs'"></span>
+                    <button @click="openAddIdpWizard()" class="px-3 py-2 text-sm rounded bg-brand-600 text-white hover:bg-brand-700 transition-colors shadow-sm">
+                      Add IdP
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                  <thead class="text-left text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                    <tr>
+                      <th class="py-3 px-4">Name</th>
+                      <th class="py-3 px-4">Type</th>
+                      <th class="py-3 px-4">Scope</th>
+                      <th class="py-3 px-4">Status</th>
+                      <th class="py-3 px-4">Discovery Hint</th>
+                      <th class="py-3 px-4">Enforcement</th>
+                      <th class="py-3 px-4">SCIM</th>
+                      <th class="py-3 px-4">Last Login</th>
+                      <th class="py-3 px-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <template x-for="idp in idps" :key="idp.id">
+                      <tr class="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                        <td class="py-3 px-4 font-medium flex items-center gap-2">
+                          <i :data-lucide="idp.type === 'SAML' ? 'file-key-2' : 'key-round'" :class="idp.type === 'SAML' ? 'text-blue-600' : 'text-green-600'" class="w-4 h-4"></i>
+                          <span x-text="idp.name"></span>
+                        </td>
+                        <td class="py-3 px-4" x-text="idp.type"></td>
+                        <td class="py-3 px-4">
+                          <span class="px-2 py-1 rounded text-xs uppercase font-medium bg-green-100 text-green-700" x-text="idp.scope"></span>
+                        </td>
+                        <td class="py-3 px-4">
+                          <span class="px-2 py-1 rounded text-xs font-medium"
+                                :class="idp.status==='active' ? 'bg-green-100 text-green-700' : idp.status==='disabled' ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-700'"
+                                x-text="idp.status"></span>
+                        </td>
+                        <td class="py-3 px-4 text-sm" x-text="idp.discoveryHint"></td>
+                        <td class="py-3 px-4">
+                          <i :data-lucide="idp.enforcement ? 'check-circle' : 'x-circle'" :class="idp.enforcement ? 'text-green-600' : 'text-red-600'" class="w-4 h-4"></i>
+                        </td>
+                        <td class="py-3 px-4">
+                          <i :data-lucide="idp.scim ? 'check-circle' : 'x-circle'" :class="idp.scim ? 'text-green-600' : 'text-red-600'" class="w-4 h-4"></i>
+                        </td>
+                        <td class="py-3 px-4 text-sm" x-text="new Date(idp.lastLogin).toLocaleDateString()"></td>
+                        <td class="py-3 px-4 text-right">
+                          <div class="flex items-center justify-end gap-2">
+                            <button @click="openIdp(idp)" class="px-3 py-1.5 text-sm font-medium rounded-lg bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/40 border border-blue-200 dark:border-blue-800 transition-all duration-200 shadow-sm hover:shadow-md">
+                              Open
+                            </button>
+                            <button @click="openTestLogin(idp)" class="px-3 py-1.5 text-sm font-medium rounded-lg bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300 hover:bg-green-100 dark:hover:bg-green-900/40 border border-green-200 dark:border-green-800 transition-all duration-200 shadow-sm hover:shadow-md">
+                              Test
+                            </button>
+                            <button @click="toggleIdpStatus(idp)" class="px-3 py-1.5 text-sm font-medium rounded-lg bg-gray-50 dark:bg-gray-900/20 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-900/40 border border-gray-200 dark:border-gray-800 transition-all duration-200 shadow-sm hover:shadow-md">
+                              <span x-text="idp.status === 'active' ? 'Disable' : 'Enable'"></span>
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    </template>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- SAML Tab -->
+          <div x-show="currentTab==='saml'" x-transition>
+            <div class="space-y-6">
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <h3 class="text-lg font-medium mb-4">SP Metadata (Read-only)</h3>
+                <div class="grid gap-4 md:grid-cols-2">
+                  <div>
+                    <label class="block text-sm font-medium mb-1">Entity ID</label>
+                    <input type="text" readonly value="https://app.example.com/saml/metadata" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium mb-1">ACS URL (HTTP-POST)</label>
+                    <input type="text" readonly value="https://app.example.com/saml/acs" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+                  </div>
+                </div>
+                <div class="flex gap-3 mt-4">
+                  <button @click="downloadSpMetadata()" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Download SP Metadata</button>
+                  <button @click="uploadIdpMetadata()" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Upload IdP Metadata</button>
+                </div>
+              </div>
+
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <h3 class="text-lg font-medium mb-4">Security Configuration</h3>
+                <div class="grid gap-4 md:grid-cols-2">
+                  <div>
+                    <label class="block text-sm font-medium mb-1">Clock Skew Tolerance</label>
+                    <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                      <option>5 minutes</option>
+                      <option>10 minutes</option>
+                      <option>15 minutes</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium mb-1">Assertion Age Limit</label>
+                    <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                      <option>5 minutes</option>
+                      <option>10 minutes</option>
+                      <option>15 minutes</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="mt-4 space-y-3">
+                  <label class="flex items-center gap-2">
+                    <input type="checkbox" checked class="rounded" />
+                    <span class="text-sm">Require signed assertions</span>
+                  </label>
+                  <label class="flex items-center gap-2">
+                    <input type="checkbox" checked class="rounded" />
+                    <span class="text-sm">Require signed responses</span>
+                  </label>
+                  <label class="flex items-center gap-2">
+                    <input type="checkbox" class="rounded" />
+                    <span class="text-sm">Force Authn</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- OIDC Tab -->
+          <div x-show="currentTab==='oidc'" x-transition>
+            <div class="space-y-6">
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <h3 class="text-lg font-medium mb-4">Discovery Configuration</h3>
+                <div class="space-y-4">
+                  <div>
+                    <label class="block text-sm font-medium mb-1">Issuer URL</label>
+                    <input type="text" placeholder="https://accounts.google.com" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+                  </div>
+                  <div class="flex gap-3">
+                    <button @click="fetchDiscovery()" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Fetch Discovery</button>
+                    <button @click="validateDiscovery()" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Validate</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <h3 class="text-lg font-medium mb-4">Client Configuration</h3>
+                <div class="grid gap-4 md:grid-cols-2">
+                  <div>
+                    <label class="block text-sm font-medium mb-1">Client ID</label>
+                    <input type="text" placeholder="xxx-12345" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium mb-1">Client Secret Reference</label>
+                    <input type="text" placeholder="secret://oidc/client_secret" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+                  </div>
+                </div>
+                <div class="mt-4">
+                  <label class="block text-sm font-medium mb-1">Redirect URIs</label>
+                  <textarea class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" rows="3" placeholder="https://app.example.com/auth/callback/oidc"></textarea>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Domain Claims Tab -->
+          <div x-show="currentTab==='domain-claims'" x-transition>
+            <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+              <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-lg font-medium">Domain Claims</h3>
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm text-slate-500" x-text="domainClaims.length + ' domains'"></span>
+                    <button @click="openDomainClaimWizard()" class="px-3 py-2 text-sm rounded bg-brand-600 text-white hover:bg-brand-700 transition-colors shadow-sm">
+                      Add Domain
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                  <thead class="text-left text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                    <tr>
+                      <th class="py-3 px-4">Domain</th>
+                      <th class="py-3 px-4">Owner</th>
+                      <th class="py-3 px-4">TXT Value</th>
+                      <th class="py-3 px-4">Status</th>
+                      <th class="py-3 px-4">Verified At</th>
+                      <th class="py-3 px-4">Expires</th>
+                      <th class="py-3 px-4">Linked IdPs</th>
+                      <th class="py-3 px-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <template x-for="claim in domainClaims" :key="claim.id">
+                      <tr class="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                        <td class="py-3 px-4 font-medium" x-text="claim.domain"></td>
+                        <td class="py-3 px-4" x-text="claim.owner"></td>
+                        <td class="py-3 px-4 text-sm font-mono" x-text="claim.txtValue"></td>
+                        <td class="py-3 px-4">
+                          <span class="px-2 py-1 rounded text-xs font-medium"
+                                :class="claim.status==='verified' ? 'bg-green-100 text-green-700' : claim.status==='pending' ? 'bg-yellow-100 text-yellow-700' : 'bg-red-100 text-red-700'"
+                                x-text="claim.status"></span>
+                        </td>
+                        <td class="py-3 px-4 text-sm" x-text="claim.verifiedAt ? new Date(claim.verifiedAt).toLocaleDateString() : '-'"></td>
+                        <td class="py-3 px-4 text-sm" x-text="claim.expiresAt ? new Date(claim.expiresAt).toLocaleDateString() : '-'"></td>
+                        <td class="py-3 px-4" x-text="claim.linkedIdps.length"></td>
+                        <td class="py-3 px-4 text-right">
+                          <div class="flex items-center justify-end gap-2">
+                            <button x-show="claim.status !== 'verified'" @click="verifyDomainClaim(claim)" class="px-3 py-1.5 text-sm font-medium rounded-lg bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300 hover:bg-green-100 dark:hover:bg-green-900/40 border border-green-200 dark:border-green-800 transition-all duration-200 shadow-sm hover:shadow-md">
+                              Verify
+                            </button>
+                            <button @click="revokeDomainClaim(claim)" class="px-3 py-1.5 text-sm font-medium rounded-lg bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/40 border border-red-200 dark:border-red-800 transition-all duration-200 shadow-sm hover:shadow-md">
+                              Revoke
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    </template>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Enforcement Tab -->
+          <div x-show="currentTab==='enforcement'" x-transition>
+            <div class="space-y-6">
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <h3 class="text-lg font-medium mb-4">SSO Enforcement Rules</h3>
+                <div class="space-y-4">
+                  <div class="flex items-center justify-between">
+                    <span class="text-sm font-medium">Require SSO for all users</span>
+                    <input type="checkbox" x-model="enforcementRules.required" class="rounded" />
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium mb-1">Grace Period Until</label>
+                    <input type="datetime-local" x-model="enforcementRules.graceUntil" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium mb-1">IP Exceptions</label>
+                    <textarea x-model="enforcementRules.exceptions.join('\n')" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" rows="3" placeholder="192.168.1.0/24&#10;10.0.0.0/8"></textarea>
+                  </div>
+                </div>
+                <div class="flex gap-3 mt-4">
+                  <button @click="saveEnforcement()" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Save Rules</button>
+                </div>
+              </div>
+
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <h3 class="text-lg font-medium mb-4">Break-Glass Accounts</h3>
+                <div class="space-y-3">
+                  <div class="flex items-center justify-between">
+                    <span class="text-sm">Minimum break-glass accounts</span>
+                    <span class="text-sm font-medium" x-text="enforcementRules.breakGlassUsers.length"></span>
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium mb-1">Break-glass users</label>
+                    <textarea x-model="enforcementRules.breakGlassUsers.join('\n')" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" rows="3" placeholder="admin@example.com&#10;breakglass@example.com"></textarea>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- JIT & SCIM Tab -->
+          <div x-show="currentTab==='jit-scim'" x-transition>
+            <div class="space-y-6">
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <h3 class="text-lg font-medium mb-4">JIT (Just-in-Time) Provisioning</h3>
+                <div class="space-y-4">
+                  <div class="flex items-center justify-between">
+                    <span class="text-sm font-medium">Enable JIT provisioning</span>
+                    <input type="checkbox" x-model="jitConfig.enabled" class="rounded" />
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium mb-1">Default Roles</label>
+                    <input type="text" x-model="jitConfig.defaultRoles.join(', ')" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="Campaign Manager, User" />
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium mb-1">Default Scopes</label>
+                    <input type="text" x-model="jitConfig.defaultScopes.join(', ')" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="tenant:techcorp" />
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium mb-1">Domain Allowlist</label>
+                    <textarea x-model="jitConfig.domainAllowlist.join('\n')" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" rows="3" placeholder="acme.com&#10;techcorp.com"></textarea>
+                  </div>
+                </div>
+              </div>
+
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <h3 class="text-lg font-medium mb-4">SCIM 2.0 Provisioning</h3>
+                <div class="space-y-4">
+                  <div class="flex items-center justify-between">
+                    <span class="text-sm font-medium">Enable SCIM provisioning</span>
+                    <input type="checkbox" x-model="scimConfig.enabled" class="rounded" />
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium mb-1">Base URL</label>
+                    <input type="text" x-model="scimConfig.baseUrl" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+                  </div>
+                  <div class="grid gap-4 md:grid-cols-2">
+                    <div>
+                      <label class="block text-sm font-medium mb-1">Rate Limit</label>
+                      <input type="number" x-model="scimConfig.rateLimit" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+                    </div>
+                    <div>
+                      <label class="block text-sm font-medium mb-1">Deprovision Mode</label>
+                      <select x-model="scimConfig.deprovisionMode" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                        <option value="suspend">Suspend</option>
+                        <option value="delete">Delete</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium mb-1">Last Sync</label>
+                    <span class="text-sm text-slate-600 dark:text-slate-400" x-text="new Date(scimConfig.lastSync).toLocaleString()"></span>
+                  </div>
+                </div>
+                <div class="flex gap-3 mt-4">
+                  <button @click="openScimToken()" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Generate SCIM Token</button>
+                  <button @click="testScimConnection()" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Test SCIM</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sessions & Tokens Tab -->
+          <div x-show="currentTab==='sessions-tokens'" x-transition>
+            <div class="space-y-6">
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <h3 class="text-lg font-medium mb-4">Session Configuration</h3>
+                <div class="grid gap-4 md:grid-cols-3">
+                  <div>
+                    <label class="block text-sm font-medium mb-1">Idle Timeout (seconds)</label>
+                    <input type="number" x-model="sessionPolicy.idleTimeout" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium mb-1">Absolute Lifetime (seconds)</label>
+                    <input type="number" x-model="sessionPolicy.absoluteLifetime" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium mb-1">Concurrent Limit</label>
+                    <input type="number" x-model="sessionPolicy.concurrentLimit" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+                  </div>
+                </div>
+                <div class="mt-4">
+                  <label class="block text-sm font-medium mb-1">Cookie Domain</label>
+                  <input type="text" x-model="sessionPolicy.cookieDomain" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+                </div>
+              </div>
+
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <h3 class="text-lg font-medium mb-4">Step-Up MFA Actions</h3>
+                <div class="space-y-3">
+                  <label class="flex items-center gap-2">
+                    <input type="checkbox" x-model="sessionPolicy.stepUpActions.includes('publish')" class="rounded" />
+                    <span class="text-sm">Require MFA for publishing campaigns</span>
+                  </label>
+                  <label class="flex items-center gap-2">
+                    <input type="checkbox" x-model="sessionPolicy.stepUpActions.includes('impersonate')" class="rounded" />
+                    <span class="text-sm">Require MFA for impersonation</span>
+                  </label>
+                  <label class="flex items-center gap-2">
+                    <input type="checkbox" x-model="sessionPolicy.stepUpActions.includes('rotate-keys')" class="rounded" />
+                    <span class="text-sm">Require MFA for key rotation</span>
+                  </label>
+                </div>
+                <div class="flex gap-3 mt-4">
+                  <button @click="saveSessionPolicy()" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Save Policy</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Health & Diagnostics Tab -->
+          <div x-show="currentTab==='health'" x-transition>
+            <div class="space-y-6">
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <h3 class="text-lg font-medium mb-4">System Health Status</h3>
+                <div class="grid gap-4 md:grid-cols-3">
+                  <div class="text-center">
+                    <div class="text-2xl font-bold" :class="healthStatus.overall === 'healthy' ? 'text-green-600' : 'text-red-600'" x-text="healthStatus.overall"></div>
+                    <div class="text-sm text-slate-500">Overall Status</div>
+                  </div>
+                  <div class="text-center">
+                    <div class="text-2xl font-bold text-blue-600" x-text="healthStatus.issues.length"></div>
+                    <div class="text-sm text-slate-500">Active Issues</div>
+                  </div>
+                  <div class="text-center">
+                    <div class="text-2xl font-bold text-purple-600" x-text="new Date(healthStatus.lastCheck).toLocaleString()"></div>
+                    <div class="text-sm text-slate-500">Last Check</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                  <h3 class="text-lg font-medium">Active Issues</h3>
+                </div>
+                <div class="p-4">
+                  <div class="space-y-3">
+                    <template x-for="issue in healthStatus.issues" :key="issue.idp">
+                      <div class="flex items-center justify-between p-3 border border-slate-200 dark:border-slate-800 rounded">
+                        <div>
+                          <span class="font-medium" x-text="issue.idp"></span>
+                          <span class="text-sm text-slate-500 ml-2" x-text="issue.message"></span>
+                        </div>
+                        <span class="px-2 py-1 rounded text-xs"
+                              :class="issue.severity === 'warning' ? 'bg-yellow-100 text-yellow-700' : 'bg-red-100 text-red-700'"
+                              x-text="issue.severity"></span>
+                      </div>
+                    </template>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex gap-3">
+                <button @click="openTraceEnable()" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Enable Trace Mode</button>
+                <button @click="downloadDiagnostics()" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Download Diagnostics</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Logs Tab -->
+          <div x-show="currentTab==='logs'" x-transition>
+            <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+              <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-lg font-medium">Activity Logs</h3>
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm text-slate-500" x-text="logs.length + ' entries'"></span>
+                  </div>
+                </div>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                  <thead class="text-left text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                    <tr>
+                      <th class="py-3 px-4">Timestamp</th>
+                      <th class="py-3 px-4">Actor</th>
+                      <th class="py-3 px-4">Action</th>
+                      <th class="py-3 px-4">Object</th>
+                      <th class="py-3 px-4">Status</th>
+                      <th class="py-3 px-4">Details</th>
+                      <th class="py-3 px-4">IP</th>
+                      <th class="py-3 px-4">Trace ID</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <template x-for="log in logs" :key="log.ts">
+                      <tr class="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                        <td class="py-3 px-4 text-sm" x-text="new Date(log.ts).toLocaleString()"></td>
+                        <td class="py-3 px-4" x-text="log.actor"></td>
+                        <td class="py-3 px-4" x-text="log.action"></td>
+                        <td class="py-3 px-4" x-text="log.object"></td>
+                        <td class="py-3 px-4">
+                          <span class="px-2 py-1 rounded text-xs font-medium"
+                                :class="log.status==='success' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'"
+                                x-text="log.status"></span>
+                        </td>
+                        <td class="py-3 px-4 text-sm">
+                          <span x-html="log.details.replace(/(secret|key|token)/gi, '<span class=\'redaction-mask\'>$1</span>')"></span>
+                        </td>
+                        <td class="py-3 px-4" x-text="log.ip"></td>
+                        <td class="py-3 px-4 text-sm font-mono" x-text="log.traceId"></td>
+                      </tr>
+                    </template>
+                  </tbody>
+                </table>
+              </div>
+              <div class="p-4 border-t border-slate-200 dark:border-slate-800">
+                <button @click="exportData()" class="px-4 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">Export Logs</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Audit Tab -->
+          <div x-show="currentTab==='audit'" x-transition>
+            <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+              <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-lg font-medium">Audit Ledger</h3>
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm text-slate-500">Immutable records</span>
+                  </div>
+                </div>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                  <thead class="text-left text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                    <tr>
+                      <th class="py-3 px-4">Timestamp</th>
+                      <th class="py-3 px-4">Actor</th>
+                      <th class="py-3 px-4">Action</th>
+                      <th class="py-3 px-4">Object</th>
+                      <th class="py-3 px-4">Before</th>
+                      <th class="py-3 px-4">After</th>
+                      <th class="py-3 px-4">Reason</th>
+                      <th class="py-3 px-4">IP</th>
+                      <th class="py-3 px-4">Evidence</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <template x-for="entry in audit" :key="entry.ts">
+                      <tr class="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                        <td class="py-3 px-4 text-sm" x-text="new Date(entry.ts).toLocaleString()"></td>
+                        <td class="py-3 px-4" x-text="entry.actor"></td>
+                        <td class="py-3 px-4" x-text="entry.action"></td>
+                        <td class="py-3 px-4" x-text="entry.object"></td>
+                        <td class="py-3 px-4 text-sm" x-text="entry.before"></td>
+                        <td class="py-3 px-4 text-sm" x-text="entry.after"></td>
+                        <td class="py-3 px-4 text-sm" x-text="entry.reason"></td>
+                        <td class="py-3 px-4" x-text="entry.ip"></td>
+                        <td class="py-3 px-4">
+                          <button @click="downloadEvidence(entry)" class="px-2 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Download</button>
+                        </td>
+                      </tr>
+                    </template>
+                  </tbody>
+                </table>
+              </div>
+              <div class="p-4 border-t border-slate-200 dark:border-slate-800">
+                <button @click="exportAuditPack()" class="px-4 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">Export Audit Pack</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Discovery & Login Hints Tab -->
+          <div x-show="currentTab==='discovery'" x-transition>
+            <div class="space-y-6">
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <h3 class="text-lg font-medium mb-4">Discovery Rules</h3>
+                <div class="space-y-4">
+                  <div class="grid gap-4 md:grid-cols-2">
+                    <div>
+                      <label class="block text-sm font-medium mb-1">Domain Pattern</label>
+                      <input type="text" placeholder="@company.com" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+                    </div>
+                    <div>
+                      <label class="block text-sm font-medium mb-1">Target IdP</label>
+                      <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                        <option value="">Select IdP...</option>
+                        <option value="idp1">Okta SAML</option>
+                        <option value="idp2">Azure AD OIDC</option>
+                        <option value="idp3">Google Workspace</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="grid gap-4 md:grid-cols-2">
+                    <div>
+                      <label class="block text-sm font-medium mb-1">Query Parameter</label>
+                      <input type="text" placeholder="?idp=azure" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+                    </div>
+                    <div>
+                      <label class="block text-sm font-medium mb-1">Scope</label>
+                      <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                        <option value="global">Global</option>
+                        <option value="reseller:r1">Reseller R1</option>
+                        <option value="tenant:t1">Tenant T1</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+                <div class="flex gap-3 mt-4">
+                  <button @click="openDiscoveryRuleEditor()" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Add Rule</button>
+                  <button @click="testDiscovery()" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Test Discovery</button>
+                </div>
+              </div>
+
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <h3 class="text-lg font-medium mb-4">Login Hints Configuration</h3>
+                <div class="space-y-4">
+                  <div class="flex items-center justify-between">
+                    <span class="text-sm font-medium">Pass domain hint to IdP</span>
+                    <input type="checkbox" checked class="rounded" />
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span class="text-sm font-medium">Pass login_hint parameter</span>
+                    <input type="checkbox" checked class="rounded" />
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium mb-1">Default login hint</label>
+                    <input type="text" placeholder="user@company.com" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+                  </div>
+                </div>
+              </div>
+
+              <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                <h3 class="text-lg font-medium mb-4">Reseller/Tenant Defaults</h3>
+                <div class="grid gap-4 md:grid-cols-2">
+                  <div>
+                    <label class="block text-sm font-medium mb-1">Reseller: TechCorp</label>
+                    <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                      <option value="">Select default IdP...</option>
+                      <option value="idp1">Okta SAML</option>
+                      <option value="idp2">Azure AD OIDC</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium mb-1">Tenant: TechCorp Marketing</label>
+                    <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                      <option value="">Select default IdP...</option>
+                      <option value="idp1">Okta SAML</option>
+                      <option value="idp2">Azure AD OIDC</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="flex gap-3 mt-4">
+                  <button @click="saveDefaults()" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Save Defaults</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Single Logout (SLO) Tab -->
+          <div x-show="currentTab==='slo'" x-transition>
+            <div class="space-y-6">
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <h3 class="text-lg font-medium mb-4">SAML Single Logout</h3>
+                <div class="space-y-4">
+                  <div class="flex items-center justify-between">
+                    <span class="text-sm font-medium">Enable SAML SLO</span>
+                    <input type="checkbox" x-model="sloConfig.samlEnabled" class="rounded" />
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium mb-1">Logout URL</label>
+                    <input type="text" placeholder="https://idp.example.com/slo" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+                  </div>
+                  <div class="grid gap-4 md:grid-cols-2">
+                    <div>
+                      <label class="block text-sm font-medium mb-1">Binding</label>
+                      <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                        <option>HTTP-Redirect</option>
+                        <option>HTTP-POST</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="block text-sm font-medium mb-1">NameID Format</label>
+                      <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                        <option>persistent</option>
+                        <option>transient</option>
+                        <option>emailAddress</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <h3 class="text-lg font-medium mb-4">OIDC RP-Initiated Logout</h3>
+                <div class="space-y-4">
+                  <div class="flex items-center justify-between">
+                    <span class="text-sm font-medium">Enable OIDC RP-Initiated Logout</span>
+                    <input type="checkbox" x-model="sloConfig.oidcEnabled" class="rounded" />
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium mb-1">End Session Endpoint</label>
+                    <input type="text" placeholder="https://idp.example.com/oidc/logout" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium mb-1">Post Logout Redirect URIs</label>
+                    <textarea x-model="sloConfig.postLogoutUris.join('\n')" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" rows="3"></textarea>
+                  </div>
+                </div>
+              </div>
+
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <h3 class="text-lg font-medium mb-4">Back-Channel Logout</h3>
+                <div class="space-y-4">
+                  <div class="flex items-center justify-between">
+                    <span class="text-sm font-medium">Enable back-channel logout</span>
+                    <input type="checkbox" class="rounded" />
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium mb-1">Logout Token Endpoint</label>
+                    <input type="text" placeholder="https://app.example.com/auth/logout" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+                  </div>
+                  <div class="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 p-4 rounded">
+                    <div class="flex items-start gap-2">
+                      <i data-lucide="alert-triangle" class="w-5 h-5 text-yellow-600 mt-0.5"></i>
+                      <div>
+                        <h4 class="font-medium text-yellow-800 dark:text-yellow-200">Compatibility Note</h4>
+                        <p class="text-sm text-yellow-700 dark:text-yellow-300 mt-1">
+                          Back-channel logout is not supported by all IdPs. Check your provider's documentation.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="flex gap-3 mt-4">
+                  <button @click="saveSloConfiguration()" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Save SLO Configuration</button>
+                  <button @click="testSlo()" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Test SLO</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Import/Export Tab -->
+          <div x-show="currentTab==='import-export'" x-transition>
+            <div class="space-y-6">
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <h3 class="text-lg font-medium mb-4">Export SSO Configuration</h3>
+                <div class="space-y-4">
+                  <div class="flex items-center gap-4">
+                    <input type="checkbox" checked class="rounded" />
+                    <span class="text-sm">Include IdP configurations</span>
+                  </div>
+                  <div class="flex items-center gap-4">
+                    <input type="checkbox" checked class="rounded" />
+                    <span class="text-sm">Include discovery rules</span>
+                  </div>
+                  <div class="flex items-center gap-4">
+                    <input type="checkbox" checked class="rounded" />
+                    <span class="text-sm">Include domain claims</span>
+                  </div>
+                  <div class="flex items-center gap-4">
+                    <input type="checkbox" checked class="rounded" />
+                    <span class="text-sm">Include enforcement rules</span>
+                  </div>
+                  <div class="flex items-center gap-4">
+                    <input type="checkbox" class="rounded" />
+                    <span class="text-sm">Include JIT & SCIM settings</span>
+                  </div>
+                  <div class="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 p-4 rounded">
+                    <div class="flex items-start gap-2">
+                      <i data-lucide="alert-triangle" class="w-5 h-5 text-red-600 mt-0.5"></i>
+                      <div>
+                        <h4 class="font-medium text-red-800 dark:text-red-200">Security Warning</h4>
+                        <p class="text-sm text-red-700 dark:text-red-300 mt-1">
+                          Secrets and certificates are never exported. Only configuration metadata will be included.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="flex gap-3 mt-4">
+                  <button @click="generateExportPack()" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Generate Export Pack</button>
+                  <button @click="downloadExportPack()" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Download Pack</button>
+                </div>
+              </div>
+
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <h3 class="text-lg font-medium mb-4">Import SSO Configuration</h3>
+                <div class="border-2 border-dashed border-slate-300 dark:border-slate-600 rounded-lg p-8 text-center">
+                  <i data-lucide="upload" class="w-12 h-12 mx-auto text-slate-400 mb-4"></i>
+                  <p class="text-sm text-slate-600 dark:text-slate-400 mb-2">Drag and drop your SSO configuration pack here</p>
+                  <p class="text-xs text-slate-500">or</p>
+                  <input type="file" accept=".json,.zip" class="mt-2" @change="handleFileImport($event)" />
+                </div>
+                <div class="mt-4 space-y-4">
+                  <div class="flex items-center gap-4">
+                    <input type="checkbox" class="rounded" />
+                    <span class="text-sm">Validate configuration before import</span>
+                  </div>
+                  <div class="flex items-center gap-4">
+                    <input type="checkbox" class="rounded" />
+                    <span class="text-sm">Create backup before import</span>
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium mb-1">Import Mode</label>
+                    <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                      <option>Merge (keep existing)</option>
+                      <option>Replace (overwrite existing)</option>
+                      <option>Preview only</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="flex gap-3 mt-4">
+                  <button @click="validateAndImport()" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Validate & Import</button>
+                  <button @click="viewImportPreview()" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">View Import Preview</button>
+                </div>
+              </div>
+
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <h3 class="text-lg font-medium mb-4">Import History</h3>
+                <div class="space-y-3">
+                  <div class="flex items-center justify-between p-3 border border-slate-200 dark:border-slate-800 rounded">
+                    <div>
+                      <span class="font-medium">SSO Config v2.1</span>
+                      <span class="text-sm text-slate-500 ml-2">Imported on 2024-09-10</span>
+                    </div>
+                    <span class="px-2 py-1 rounded text-xs bg-green-100 text-green-700">Success</span>
+                  </div>
+                  <div class="flex items-center justify-between p-3 border border-slate-200 dark:border-slate-800 rounded">
+                    <div>
+                      <span class="font-medium">Domain Claims Update</span>
+                      <span class="text-sm text-slate-500 ml-2">Imported on 2024-09-08</span>
+                    </div>
+                    <span class="px-2 py-1 rounded text-xs bg-yellow-100 text-yellow-700">Partial</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Settings Tab -->
+          <div x-show="currentTab==='settings'" x-transition>
+            <div class="space-y-6">
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <h3 class="text-lg font-medium mb-4">Global Settings</h3>
+                <div class="space-y-4">
+                  <div>
+                    <label class="block text-sm font-medium mb-1">Clock Skew Maximum</label>
+                    <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                      <option>5 minutes</option>
+                      <option>10 minutes</option>
+                      <option>15 minutes</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium mb-1">Assertion Age Maximum</label>
+                    <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                      <option>5 minutes</option>
+                      <option>10 minutes</option>
+                      <option>15 minutes</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium mb-1">Domain Claim TTL</label>
+                    <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                      <option>30 days</option>
+                      <option>60 days</option>
+                      <option>90 days</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium mb-1">SCIM Rate Limit</label>
+                    <input type="number" value="100" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- IdP Drawer -->
+    <div x-show="showDrawer" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div x-show="selectedIdp" class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-semibold" x-text="selectedIdp.name"></h2>
+            <button @click="closeDrawer()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <div class="space-y-6">
+            <div class="grid gap-4 md:grid-cols-2">
+              <div>
+                <label class="block text-sm font-medium mb-1">Type</label>
+                <span class="px-2 py-1 rounded text-xs font-medium bg-blue-100 text-blue-700" x-text="selectedIdp.type"></span>
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-1">Scope</label>
+                <span class="px-2 py-1 rounded text-xs uppercase font-medium bg-green-100 text-green-700" x-text="selectedIdp.scope"></span>
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-1">Status</label>
+                <span class="px-2 py-1 rounded text-xs font-medium"
+                      :class="selectedIdp.status==='active' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'"
+                      x-text="selectedIdp.status"></span>
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-1">Last Login</label>
+                <span class="text-sm" x-text="new Date(selectedIdp.lastLogin).toLocaleString()"></span>
+              </div>
+            </div>
+
+            <div x-show="selectedIdp.type === 'SAML'">
+              <h3 class="text-lg font-medium mb-4">SAML Configuration</h3>
+              <div class="grid gap-4 md:grid-cols-2">
+                <div>
+                  <label class="block text-sm font-medium mb-1">Issuer</label>
+                  <input type="text" x-model="selectedIdp.issuer" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium mb-1">Certificate Expiry</label>
+                  <span class="text-sm" x-text="new Date(selectedIdp.certExpiry).toLocaleDateString()"></span>
+                </div>
+              </div>
+            </div>
+
+            <div x-show="selectedIdp.type === 'OIDC'">
+              <h3 class="text-lg font-medium mb-4">OIDC Configuration</h3>
+              <div class="grid gap-4 md:grid-cols-2">
+                <div>
+                  <label class="block text-sm font-medium mb-1">Issuer</label>
+                  <input type="text" x-model="selectedIdp.issuer" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium mb-1">Client ID</label>
+                  <input type="text" x-model="selectedIdp.clientId" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex gap-3 pt-6 border-t border-slate-200 dark:border-slate-800">
+            <button @click="openTestLogin(selectedIdp)" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Test Login</button>
+            <button @click="closeDrawer()" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Close</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Test Login Modal -->
+    <div x-show="showTestLogin" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-md w-full">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-semibold">Test Login</h2>
+            <button @click="closeTestLogin()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <div x-show="selectedIdp" class="space-y-4">
+            <div class="text-center">
+              <i :data-lucide="selectedIdp.type === 'SAML' ? 'file-key-2' : 'key-round'" class="w-16 h-16 mx-auto text-brand-600 mb-4"></i>
+              <h3 class="text-lg font-medium" x-text="selectedIdp.name"></h3>
+              <p class="text-sm text-slate-500" x-text="selectedIdp.type + ' Provider'"></p>
+            </div>
+
+            <div class="bg-slate-50 dark:bg-slate-800 p-4 rounded">
+              <p class="text-sm text-center">Click the button below to initiate a test login flow.</p>
+              <p class="text-xs text-slate-500 mt-2">This will redirect you to the IdP for authentication.</p>
+            </div>
+          </div>
+
+          <div class="flex gap-3 pt-4">
+            <button @click="testLogin(selectedIdp)" class="flex-1 px-4 py-2 text-sm rounded bg-brand-600 text-white">Start Test Login</button>
+            <button @click="closeTestLogin()" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCIM Token Modal -->
+    <div x-show="showScimToken" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-md w-full">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-semibold">Generate SCIM Token</h2>
+            <button @click="closeScimToken()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <div class="space-y-4">
+            <div class="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 p-4 rounded">
+              <div class="flex items-start gap-2">
+                <i data-lucide="alert-triangle" class="w-5 h-5 text-yellow-600 mt-0.5"></i>
+                <div>
+                  <h4 class="font-medium text-yellow-800 dark:text-yellow-200">Important</h4>
+                  <p class="text-sm text-yellow-700 dark:text-yellow-300 mt-1">
+                    This token will be shown only once. Make sure to copy it securely.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-1">Token (Bearer)</label>
+              <div class="flex gap-2">
+                <input type="password" readonly value="scim_bearer_token_1234567890abcdef" class="flex-1 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono" />
+                <button class="px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
+                  <i data-lucide="copy" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex gap-3 pt-4">
+            <button @click="generateScimToken()" class="flex-1 px-4 py-2 text-sm rounded bg-brand-600 text-white">Generate New Token</button>
+            <button @click="closeScimToken()" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Close</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Keyboard Shortcuts Modal -->
+    <div x-show="showKeyboardShortcuts" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-md w-full">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-semibold">Keyboard Shortcuts</h2>
+            <button @click="closeKeyboardShortcuts()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <div class="space-y-3">
+            <div class="flex justify-between items-center py-2 border-b border-slate-100 dark:border-slate-800">
+              <span class="text-sm">Search</span>
+              <kbd class="px-2 py-1 text-xs bg-slate-100 dark:bg-slate-800 rounded">/</kbd>
+            </div>
+            <div class="flex justify-between items-center py-2 border-b border-slate-100 dark:border-slate-800">
+              <span class="text-sm">Close modals/drawers</span>
+              <kbd class="px-2 py-1 text-xs bg-slate-100 dark:bg-slate-800 rounded">Esc</kbd>
+            </div>
+            <div class="flex justify-between items-center py-2 border-b border-slate-100 dark:border-slate-800">
+              <span class="text-sm">Open IdP drawer</span>
+              <kbd class="px-2 py-1 text-xs bg-slate-100 dark:bg-slate-800 rounded">Enter</kbd>
+            </div>
+            <div class="flex justify-between items-center py-2 border-b border-slate-100 dark:border-slate-800">
+              <span class="text-sm">Toggle theme</span>
+              <kbd class="px-2 py-1 text-xs bg-slate-100 dark:bg-slate-800 rounded">Ctrl+T</kbd>
+            </div>
+            <div class="flex justify-between items-center py-2 border-b border-slate-100 dark:border-slate-800">
+              <span class="text-sm">Refresh data</span>
+              <kbd class="px-2 py-1 text-xs bg-slate-100 dark:bg-slate-800 rounded">F5</kbd>
+            </div>
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-slate-200 dark:border-slate-800">
+            <button @click="closeKeyboardShortcuts()" class="w-full px-4 py-2 text-sm rounded bg-brand-600 text-white">Got it</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Profile Modal -->
+    <div x-show="showProfile" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-md w-full">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-semibold">Profile</h2>
+            <button @click="closeProfile()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <div class="space-y-4">
+            <div class="flex items-center gap-4">
+              <img src="https://i.pravatar.cc/48" alt="avatar" class="w-12 h-12 rounded-full" />
+              <div>
+                <h3 class="font-semibold" x-text="user.name"></h3>
+                <p class="text-sm text-slate-500" x-text="user.email"></p>
+              </div>
+            </div>
+
+            <div class="pt-4 border-t border-slate-200 dark:border-slate-800">
+              <button @click="closeProfile(); openSettings()" class="w-full text-left px-3 py-2 text-sm rounded hover:bg-slate-50 dark:hover:bg-slate-800">Settings</button>
+              <button @click="signOut()" class="w-full text-left px-3 py-2 text-sm rounded text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40">Sign out</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Add IdP Wizard Modal -->
+    <div x-show="showAddIdpWizard" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-semibold">Add Identity Provider</h2>
+            <button @click="closeAddIdpWizard()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <!-- Wizard Progress -->
+          <div class="mb-6">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-sm font-medium">Step <span x-text="wizardStep"></span> of 7</span>
+            </div>
+            <div class="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2">
+              <div class="bg-brand-600 h-2 rounded-full transition-all duration-300" :style="`width: ${(wizardStep / 7) * 100}%`"></div>
+            </div>
+          </div>
+
+          <!-- Step 1: Type Selection -->
+          <div x-show="wizardStep === 1" class="space-y-4">
+            <h3 class="text-lg font-medium">Choose Provider Type</h3>
+            <div class="grid gap-4 md:grid-cols-2">
+              <div class="p-4 border border-slate-200 dark:border-slate-800 rounded cursor-pointer hover:border-brand-600 transition-colors"
+                   @click="wizardData.type = 'SAML'; nextWizardStep()">
+                <div class="flex items-center gap-3 mb-2">
+                  <i data-lucide="file-key-2" class="w-6 h-6 text-blue-600"></i>
+                  <span class="font-medium">SAML 2.0</span>
+                </div>
+                <p class="text-sm text-slate-600 dark:text-slate-400">Security Assertion Markup Language</p>
+              </div>
+              <div class="p-4 border border-slate-200 dark:border-slate-800 rounded cursor-pointer hover:border-brand-600 transition-colors"
+                   @click="wizardData.type = 'OIDC'; nextWizardStep()">
+                <div class="flex items-center gap-3 mb-2">
+                  <i data-lucide="key-round" class="w-6 h-6 text-green-600"></i>
+                  <span class="font-medium">OpenID Connect</span>
+                </div>
+                <p class="text-sm text-slate-600 dark:text-slate-400">OAuth 2.0 + Identity Layer</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 2: Scope Selection -->
+          <div x-show="wizardStep === 2" class="space-y-4">
+            <h3 class="text-lg font-medium">Select Scope</h3>
+            <div class="grid gap-4 md:grid-cols-3">
+              <div class="p-4 border border-slate-200 dark:border-slate-800 rounded cursor-pointer hover:border-brand-600 transition-colors"
+                   @click="wizardData.scope = 'global'; nextWizardStep()">
+                <div class="flex items-center gap-3 mb-2">
+                  <i data-lucide="globe" class="w-6 h-6 text-purple-600"></i>
+                  <span class="font-medium">Global</span>
+                </div>
+                <p class="text-sm text-slate-600 dark:text-slate-400">Platform-wide access</p>
+              </div>
+              <div class="p-4 border border-slate-200 dark:border-slate-800 rounded cursor-pointer hover:border-brand-600 transition-colors"
+                   @click="wizardData.scope = 'reseller'; nextWizardStep()">
+                <div class="flex items-center gap-3 mb-2">
+                  <i data-lucide="building-2" class="w-6 h-6 text-blue-600"></i>
+                  <span class="font-medium">Reseller</span>
+                </div>
+                <p class="text-sm text-slate-600 dark:text-slate-400">Reseller-level access</p>
+              </div>
+              <div class="p-4 border border-slate-200 dark:border-slate-800 rounded cursor-pointer hover:border-brand-600 transition-colors"
+                   @click="wizardData.scope = 'tenant'; nextWizardStep()">
+                <div class="flex items-center gap-3 mb-2">
+                  <i data-lucide="users" class="w-6 h-6 text-green-600"></i>
+                  <span class="font-medium">Tenant</span>
+                </div>
+                <p class="text-sm text-slate-600 dark:text-slate-400">Tenant-specific access</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 3: Metadata/Discovery -->
+          <div x-show="wizardStep === 3" class="space-y-4">
+            <h3 class="text-lg font-medium">Provider Configuration</h3>
+            <div x-show="wizardData.type === 'SAML'" class="space-y-4">
+              <div>
+                <label class="block text-sm font-medium mb-1">Metadata URL</label>
+                <input x-model="wizardData.metadata" type="text" placeholder="https://idp.example.com/saml/metadata" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+              </div>
+              <div class="flex gap-3">
+                <button @click="nextWizardStep()" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Fetch Metadata</button>
+              </div>
+            </div>
+            <div x-show="wizardData.type === 'OIDC'" class="space-y-4">
+              <div>
+                <label class="block text-sm font-medium mb-1">Issuer URL</label>
+                <input x-model="wizardData.metadata" type="text" placeholder="https://accounts.google.com" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+              </div>
+              <div class="flex gap-3">
+                <button @click="fetchDiscovery(); nextWizardStep()" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Fetch Discovery</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Wizard Navigation -->
+          <div class="flex gap-3 pt-6 border-t border-slate-200 dark:border-slate-800">
+            <button x-show="wizardStep > 1" @click="prevWizardStep()" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Back</button>
+            <div class="flex-1"></div>
+            <button x-show="wizardStep < 7" @click="nextWizardStep()" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Next</button>
+            <button x-show="wizardStep === 7" @click="closeAddIdpWizard()" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Create Provider</button>
+            <button @click="closeAddIdpWizard()" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Rotate Keys Modal -->
+    <div x-show="showRotateKeys" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-lg w-full">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-semibold">Rotate Keys</h2>
+            <button @click="closeRotateKeys()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <div class="space-y-6">
+            <div>
+              <label class="block text-sm font-medium mb-1">Select Provider</label>
+              <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                <option value="">Choose provider...</option>
+                <option value="idp1">Okta SAML</option>
+                <option value="idp2">Azure AD OIDC</option>
+                <option value="idp3">Google Workspace</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-1">Rotation Type</label>
+              <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                <option>Certificate Rotation</option>
+                <option>Client Secret Rotation</option>
+                <option>Key Pair Rotation</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-1">Overlap Period (days)</label>
+              <input type="number" value="7" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+            </div>
+
+            <div class="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 p-4 rounded">
+              <div class="flex items-start gap-2">
+                <i data-lucide="alert-triangle" class="w-5 h-5 text-yellow-600 mt-0.5"></i>
+                <div>
+                  <h4 class="font-medium text-yellow-800 dark:text-yellow-200">Production Impact</h4>
+                  <p class="text-sm text-yellow-700 dark:text-yellow-300 mt-1">
+                    Key rotation may temporarily affect authentication. Schedule during low-traffic periods.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <input type="checkbox" class="rounded" />
+              <label class="text-sm">Require dual approval for this rotation</label>
+            </div>
+          </div>
+
+          <div class="flex gap-3 pt-4">
+            <button @click="rotateKeys()" class="flex-1 px-4 py-2 text-sm rounded bg-red-600 text-white">Start Rotation</button>
+            <button @click="closeRotateKeys()" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Discovery Rule Editor Modal -->
+    <div x-show="showDiscoveryRuleEditor" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-lg w-full">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-semibold">Add Discovery Rule</h2>
+            <button @click="closeDiscoveryRuleEditor()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <div class="space-y-4">
+            <div>
+              <label class="block text-sm font-medium mb-1">Rule Type</label>
+              <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                <option value="domain">Email Domain</option>
+                <option value="param">Query Parameter</option>
+                <option value="path">URL Path</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-1">Match Pattern</label>
+              <input type="text" placeholder="@company.com or ?idp=azure" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-1">Target IdP</label>
+              <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                <option value="">Select IdP...</option>
+                <option value="idp1">Okta SAML</option>
+                <option value="idp2">Azure AD OIDC</option>
+                <option value="idp3">Google Workspace</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-1">Scope</label>
+              <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                <option value="global">Global</option>
+                <option value="reseller:r1">Reseller R1</option>
+                <option value="tenant:t1">Tenant T1</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-1">Priority</label>
+              <input type="number" value="1" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+            </div>
+
+            <div class="flex items-center gap-2">
+              <input type="checkbox" class="rounded" />
+              <label class="text-sm">Enable rule immediately</label>
+            </div>
+          </div>
+
+          <div class="flex gap-3 pt-4">
+            <button class="flex-1 px-4 py-2 text-sm rounded bg-brand-600 text-white">Save Rule</button>
+            <button @click="closeDiscoveryRuleEditor()" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Domain Claim Wizard Modal -->
+    <div x-show="showDomainClaimWizard" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-lg w-full">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-semibold">Claim Domain</h2>
+            <button @click="closeDomainClaimWizard()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <div class="space-y-4">
+            <div>
+              <label class="block text-sm font-medium mb-1">Domain</label>
+              <input type="text" placeholder="example.com" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-1">Owner Scope</label>
+              <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                <option value="global">Global</option>
+                <option value="reseller:r1">Reseller R1</option>
+                <option value="tenant:t1">Tenant T1</option>
+              </select>
+            </div>
+
+            <div class="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 p-4 rounded">
+              <div class="flex items-start gap-2">
+                <i data-lucide="info" class="w-5 h-5 text-blue-600 mt-0.5"></i>
+                <div>
+                  <h4 class="font-medium text-blue-800 dark:text-blue-200">DNS Verification Required</h4>
+                  <p class="text-sm text-blue-700 dark:text-blue-300 mt-1">
+                    You'll need to add a TXT record to your domain's DNS to verify ownership.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-1">TXT Record Value</label>
+              <div class="flex gap-2">
+                <input type="text" readonly value="acme-sso-verify-12345" class="flex-1 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono" />
+                <button class="px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
+                  <i data-lucide="copy" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 p-4 rounded">
+              <div class="flex items-start gap-2">
+                <i data-lucide="check-circle" class="w-5 h-5 text-green-600 mt-0.5"></i>
+                <div>
+                  <h4 class="font-medium text-green-800 dark:text-green-200">Next Steps</h4>
+                  <p class="text-sm text-green-700 dark:text-green-300 mt-1">
+                    1. Add the TXT record to your DNS<br>
+                    2. Click "Verify" to confirm ownership<br>
+                    3. Attach IdPs to the verified domain
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex gap-3 pt-4">
+            <button @click="generateTxtRecord()" class="flex-1 px-4 py-2 text-sm rounded bg-brand-600 text-white">Generate TXT Record</button>
+            <button @click="closeDomainClaimWizard()" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Enforcement Editor Modal -->
+    <div x-show="showEnforcementEditor" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-semibold">Enforcement Settings</h2>
+            <button @click="closeEnforcementEditor()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <div class="space-y-6">
+            <div>
+              <h3 class="text-lg font-medium mb-4">SSO Requirements</h3>
+              <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                  <span class="text-sm font-medium">Require SSO for all users</span>
+                  <input type="checkbox" x-model="enforcementRules.required" class="rounded" />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium mb-1">Grace Period Until</label>
+                  <input type="datetime-local" x-model="enforcementRules.graceUntil" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium mb-1">IP Address Exceptions</label>
+                  <textarea x-model="enforcementRules.exceptions.join('\n')" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" rows="3" placeholder="192.168.1.0/24&#10;10.0.0.0/8"></textarea>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <h3 class="text-lg font-medium mb-4">Break-Glass Access</h3>
+              <div class="space-y-4">
+                <div>
+                  <label class="block text-sm font-medium mb-1">Break-glass Users</label>
+                  <textarea x-model="enforcementRules.breakGlassUsers.join('\n')" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" rows="4" placeholder="admin@example.com&#10;emergency@example.com"></textarea>
+                </div>
+                <div class="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 p-4 rounded">
+                  <div class="flex items-start gap-2">
+                    <i data-lucide="shield" class="w-5 h-5 text-red-600 mt-0.5"></i>
+                    <div>
+                      <h4 class="font-medium text-red-800 dark:text-red-200">Security Critical</h4>
+                      <p class="text-sm text-red-700 dark:text-red-300 mt-1">
+                        Break-glass accounts provide emergency access when SSO is unavailable. Maintain at least 2 accounts.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <h3 class="text-lg font-medium mb-4">Advanced Settings</h3>
+              <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                  <span class="text-sm font-medium">Allow local login during outages</span>
+                  <input type="checkbox" checked class="rounded" />
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-sm font-medium">Require MFA for break-glass access</span>
+                  <input type="checkbox" checked class="rounded" />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium mb-1">Session timeout after SSO failure</label>
+                  <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                    <option>1 hour</option>
+                    <option>4 hours</option>
+                    <option>24 hours</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex gap-3 pt-6 border-t border-slate-200 dark:border-slate-800">
+            <button @click="saveEnforcement()" class="flex-1 px-4 py-2 text-sm rounded bg-brand-600 text-white">Save Settings</button>
+            <button @click="closeEnforcementEditor()" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Session Policy Editor Modal -->
+    <div x-show="showSessionPolicyEditor" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-2xl w-full">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-semibold">Session & Token Policy</h2>
+            <button @click="closeSessionPolicyEditor()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <div class="space-y-6">
+            <div>
+              <h3 class="text-lg font-medium mb-4">Session Settings</h3>
+              <div class="grid gap-4 md:grid-cols-3">
+                <div>
+                  <label class="block text-sm font-medium mb-1">Idle Timeout (seconds)</label>
+                  <input type="number" x-model="sessionPolicy.idleTimeout" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium mb-1">Absolute Lifetime (seconds)</label>
+                  <input type="number" x-model="sessionPolicy.absoluteLifetime" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium mb-1">Concurrent Limit</label>
+                  <input type="number" x-model="sessionPolicy.concurrentLimit" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <h3 class="text-lg font-medium mb-4">Token Settings</h3>
+              <div class="grid gap-4 md:grid-cols-2">
+                <div>
+                  <label class="block text-sm font-medium mb-1">Access Token Lifetime (seconds)</label>
+                  <input type="number" value="3600" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium mb-1">Refresh Token Lifetime (seconds)</label>
+                  <input type="number" value="86400" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <h3 class="text-lg font-medium mb-4">Cookie Settings</h3>
+              <div class="space-y-4">
+                <div>
+                  <label class="block text-sm font-medium mb-1">Cookie Domain</label>
+                  <input type="text" x-model="sessionPolicy.cookieDomain" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+                </div>
+                <div class="flex items-center gap-4">
+                  <input type="checkbox" checked class="rounded" />
+                  <label class="text-sm">Secure cookies only (HTTPS)</label>
+                </div>
+                <div class="flex items-center gap-4">
+                  <input type="checkbox" checked class="rounded" />
+                  <label class="text-sm">HttpOnly cookies</label>
+                </div>
+                <div class="flex items-center gap-4">
+                  <input type="checkbox" class="rounded" />
+                  <label class="text-sm">SameSite=Strict</label>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <h3 class="text-lg font-medium mb-4">Step-Up MFA</h3>
+              <div class="space-y-3">
+                <label class="flex items-center gap-2">
+                  <input type="checkbox" x-model="sessionPolicy.stepUpActions.includes('publish')" class="rounded" />
+                  <span class="text-sm">Require MFA for publishing campaigns</span>
+                </label>
+                <label class="flex items-center gap-2">
+                  <input type="checkbox" x-model="sessionPolicy.stepUpActions.includes('impersonate')" class="rounded" />
+                  <span class="text-sm">Require MFA for impersonation</span>
+                </label>
+                <label class="flex items-center gap-2">
+                  <input type="checkbox" x-model="sessionPolicy.stepUpActions.includes('rotate-keys')" class="rounded" />
+                  <span class="text-sm">Require MFA for key rotation</span>
+                </label>
+                <label class="flex items-center gap-2">
+                  <input type="checkbox" x-model="sessionPolicy.stepUpActions.includes('admin-access')" class="rounded" />
+                  <span class="text-sm">Require MFA for admin panel access</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex gap-3 pt-6 border-t border-slate-200 dark:border-slate-800">
+            <button @click="saveSessionPolicy()" class="flex-1 px-4 py-2 text-sm rounded bg-brand-600 text-white">Save Policy</button>
+            <button @click="closeSessionPolicyEditor()" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Trace Enable Modal -->
+    <div x-show="showTraceEnable" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-md w-full">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-semibold">Enable Login Trace</h2>
+            <button @click="closeTraceEnable()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <div class="space-y-4">
+            <div class="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 p-4 rounded">
+              <div class="flex items-start gap-2">
+                <i data-lucide="info" class="w-5 h-5 text-blue-600 mt-0.5"></i>
+                <div>
+                  <h4 class="font-medium text-blue-800 dark:text-blue-200">Debug Mode</h4>
+                  <p class="text-sm text-blue-700 dark:text-blue-300 mt-1">
+                    Login traces capture detailed authentication flows including SAML/OIDC exchanges for troubleshooting.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-1">User Email</label>
+              <input type="email" placeholder="user@company.com" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-1">Trace Duration</label>
+              <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                <option value="30">30 minutes</option>
+                <option value="60">1 hour</option>
+                <option value="120">2 hours</option>
+                <option value="240">4 hours</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-1">Reason for Trace</label>
+              <textarea class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" rows="3" placeholder="Describe the issue being investigated..."></textarea>
+            </div>
+
+            <div class="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 p-4 rounded">
+              <div class="flex items-start gap-2">
+                <i data-lucide="alert-triangle" class="w-5 h-5 text-yellow-600 mt-0.5"></i>
+                <div>
+                  <h4 class="font-medium text-yellow-800 dark:text-yellow-200">Privacy Notice</h4>
+                  <p class="text-sm text-yellow-700 dark:text-yellow-300 mt-1">
+                    Traces may contain sensitive authentication data. Access is logged and monitored.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex gap-3 pt-4">
+            <button @click="enableTrace()" class="flex-1 px-4 py-2 text-sm rounded bg-blue-600 text-white">Enable Trace</button>
+            <button @click="closeTraceEnable()" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Saved Views Modal -->
+    <div x-show="showSavedViews" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-md w-full">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-semibold">Saved Views</h2>
+            <button @click="closeSavedViews()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <div class="space-y-3">
+            <div class="p-3 border border-slate-200 dark:border-slate-800 rounded">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-medium">Active Users Only</span>
+                <button @click="loadSavedView('Active Users Only')" class="px-2 py-1 text-xs rounded bg-brand-600 text-white">Load</button>
+              </div>
+              <p class="text-xs text-slate-500 mt-1">Shows only active users with MFA enabled</p>
+            </div>
+            <div class="p-3 border border-slate-200 dark:border-slate-800 rounded">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-medium">Security Overview</span>
+                <button @click="loadSavedView('Security Overview')" class="px-2 py-1 text-xs rounded bg-brand-600 text-white">Load</button>
+              </div>
+              <p class="text-xs text-slate-500 mt-1">Users with recent security events</p>
+            </div>
+            <div class="p-3 border border-slate-200 dark:border-slate-800 rounded">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-medium">SSO Health</span>
+                <button @click="loadSavedView('SSO Health')" class="px-2 py-1 text-xs rounded bg-brand-600 text-white">Load</button>
+              </div>
+              <p class="text-xs text-slate-500 mt-1">IdP status and recent outages</p>
+            </div>
+            <div class="p-3 border border-slate-200 dark:border-slate-800 rounded">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-medium">Audit Summary</span>
+                <button @click="loadSavedView('Audit Summary')" class="px-2 py-1 text-xs rounded bg-brand-600 text-white">Load</button>
+              </div>
+              <p class="text-xs text-slate-500 mt-1">Recent configuration changes</p>
+            </div>
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-slate-200 dark:border-slate-800">
+            <button @click="closeSavedViews()" class="w-full px-4 py-2 text-sm rounded bg-brand-600 text-white">Close</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Import Preview Modal -->
+    <div x-show="showImportPreview" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-semibold">Import Preview</h2>
+            <button @click="closeImportPreview()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <div class="space-y-6">
+            <!-- Import Summary -->
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-slate-50 dark:bg-slate-800">
+              <h3 class="text-lg font-medium mb-3">Import Summary</h3>
+              <div class="grid gap-4 md:grid-cols-4">
+                <div class="text-center">
+                  <div class="text-2xl font-bold text-blue-600">3</div>
+                  <div class="text-sm text-slate-600 dark:text-slate-400">New IdPs</div>
+                </div>
+                <div class="text-center">
+                  <div class="text-2xl font-bold text-green-600">2</div>
+                  <div class="text-sm text-slate-600 dark:text-slate-400">Discovery Rules</div>
+                </div>
+                <div class="text-center">
+                  <div class="text-2xl font-bold text-purple-600">1</div>
+                  <div class="text-sm text-slate-600 dark:text-slate-400">Domain Claims</div>
+                </div>
+                <div class="text-center">
+                  <div class="text-2xl font-bold text-yellow-600">0</div>
+                  <div class="text-sm text-slate-600 dark:text-slate-400">Conflicts</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- New IdPs Section -->
+            <div class="rounded border border-slate-200 dark:border-slate-800">
+              <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                <h3 class="text-lg font-medium">New Identity Providers</h3>
+                <p class="text-sm text-slate-600 dark:text-slate-400">These providers will be added to your configuration</p>
+              </div>
+              <div class="p-4">
+                <div class="space-y-3">
+                  <div class="flex items-center justify-between p-3 border border-slate-200 dark:border-slate-800 rounded">
+                    <div class="flex items-center gap-3">
+                      <i data-lucide="file-key-2" class="w-5 h-5 text-blue-600"></i>
+                      <div>
+                        <span class="font-medium">Imported SAML Provider</span>
+                        <span class="text-sm text-slate-500 ml-2">saml.imported.com</span>
+                      </div>
+                    </div>
+                    <span class="px-2 py-1 rounded text-xs bg-green-100 text-green-700">New</span>
+                  </div>
+                  <div class="flex items-center justify-between p-3 border border-slate-200 dark:border-slate-800 rounded">
+                    <div class="flex items-center gap-3">
+                      <i data-lucide="key-round" class="w-5 h-5 text-green-600"></i>
+                      <div>
+                        <span class="font-medium">Imported OIDC Provider</span>
+                        <span class="text-sm text-slate-500 ml-2">oidc.imported.com</span>
+                      </div>
+                    </div>
+                    <span class="px-2 py-1 rounded text-xs bg-green-100 text-green-700">New</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Discovery Rules Section -->
+            <div class="rounded border border-slate-200 dark:border-slate-800">
+              <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                <h3 class="text-lg font-medium">Discovery Rules</h3>
+                <p class="text-sm text-slate-600 dark:text-slate-400">New discovery rules to be imported</p>
+              </div>
+              <div class="p-4">
+                <div class="space-y-3">
+                  <div class="flex items-center justify-between p-3 border border-slate-200 dark:border-slate-800 rounded">
+                    <div>
+                      <span class="font-medium">@imported.com</span>
+                      <span class="text-sm text-slate-500 ml-2">→ SAML Provider</span>
+                    </div>
+                    <span class="px-2 py-1 rounded text-xs bg-green-100 text-green-700">New</span>
+                  </div>
+                  <div class="flex items-center justify-between p-3 border border-slate-200 dark:border-slate-800 rounded">
+                    <div>
+                      <span class="font-medium">?idp=imported</span>
+                      <span class="text-sm text-slate-500 ml-2">→ OIDC Provider</span>
+                    </div>
+                    <span class="px-2 py-1 rounded text-xs bg-green-100 text-green-700">New</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Domain Claims Section -->
+            <div class="rounded border border-slate-200 dark:border-slate-800">
+              <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                <h3 class="text-lg font-medium">Domain Claims</h3>
+                <p class="text-sm text-slate-600 dark:text-slate-400">New domain claims to be imported</p>
+              </div>
+              <div class="p-4">
+                <div class="flex items-center justify-between p-3 border border-slate-200 dark:border-slate-800 rounded">
+                  <div>
+                    <span class="font-medium">imported.com</span>
+                    <span class="text-sm text-slate-500 ml-2">Owner: Global</span>
+                  </div>
+                  <span class="px-2 py-1 rounded text-xs bg-green-100 text-green-700">New</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Warnings Section -->
+            <div class="rounded border border-yellow-200 dark:border-yellow-800 bg-yellow-50 dark:bg-yellow-900/20">
+              <div class="p-4">
+                <div class="flex items-start gap-2">
+                  <i data-lucide="alert-triangle" class="w-5 h-5 text-yellow-600 mt-0.5"></i>
+                  <div>
+                    <h4 class="font-medium text-yellow-800 dark:text-yellow-200">Import Warnings</h4>
+                    <ul class="text-sm text-yellow-700 dark:text-yellow-300 mt-2 space-y-1">
+                      <li>• Some imported IdPs may require additional configuration after import</li>
+                      <li>• Domain verification will be required for imported domain claims</li>
+                      <li>• Certificate expiry dates should be monitored after import</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex gap-3 pt-6 border-t border-slate-200 dark:border-slate-800 mt-6">
+            <button @click="proceedWithImport()" class="flex-1 px-4 py-2 text-sm rounded bg-brand-600 text-white">Proceed with Import</button>
+            <button @click="closeImportPreview()" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div x-show="showSettings" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-semibold">Settings</h2>
+            <button @click="closeSettings()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <div class="space-y-6">
+            <div>
+              <h3 class="text-sm font-medium mb-3">Appearance</h3>
+              <div class="flex items-center justify-between">
+                <span class="text-sm">Theme</span>
+                <button @click="toggleTheme()" class="px-3 py-1 text-sm rounded border border-slate-200 dark:border-slate-700" x-text="theme === 'dark' ? 'Light' : 'Dark'"></button>
+              </div>
+            </div>
+
+            <div>
+              <h3 class="text-sm font-medium mb-3">Notifications</h3>
+              <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-sm">Email notifications</span>
+                  <input type="checkbox" class="rounded" />
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-sm">Push notifications</span>
+                  <input type="checkbox" class="rounded" checked />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-slate-200 dark:border-slate-800">
+            <button @click="closeSettings()" class="w-full px-4 py-2 text-sm rounded bg-brand-600 text-white">Save Settings</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,1688 @@
+<!DOCTYPE html>
+<html lang="en" x-data="apiKeysApp()" x-init="init()" :class="theme==='dark' ? 'dark' : ''">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin — API Keys</title>
+  <!-- Inter font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- TailwindCSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui'] },
+          colors: {
+            brand: {
+              50: '#eef2ff', 100: '#e0e7ff', 200: '#c7d2fe', 300: '#a5b4fc',
+              400: '#818cf8', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca',
+              800: '#3730a3', 900: '#312e81'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Alpine.js -->
+  <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <!-- Lucide icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script>
+    // Suppress Tailwind CDN production warning banner by overriding console.warn once
+    const _warn = console.warn; console.warn = function(msg){ if(String(msg||'').includes('cdn.tailwindcss.com should not be used in production')) return; _warn.apply(console, arguments); };
+  </script>
+  <style>
+    html, body { height: 100%; overflow-x: hidden; }
+    /* Hide cloaked elements until Alpine is ready */
+    [x-cloak] { display: none !important; }
+
+    /* ===========================================
+       STANDARDIZED SCROLLBAR SYSTEM
+       =========================================== */
+
+    /* Global Vertical Scrollbars - 8px width */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 9999px;
+      border: 1px solid transparent;
+      background-clip: padding-box;
+      transition: all 0.2s ease;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+      background-clip: padding-box;
+    }
+    ::-webkit-scrollbar-thumb:active {
+      background: #475569;
+      background-clip: padding-box;
+    }
+    ::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-button {
+      display: none;
+    }
+
+    /* Dark Mode Global Scrollbars */
+    .dark ::-webkit-scrollbar-track {
+      background: transparent;
+      border-radius: 9999px;
+    }
+    .dark ::-webkit-scrollbar-thumb {
+      background: #64748b;
+      border-radius: 9999px;
+      border: 1px solid transparent;
+      background-clip: padding-box;
+      transition: all 0.2s ease;
+    }
+    .dark ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+      background-clip: padding-box;
+    }
+    .dark ::-webkit-scrollbar-thumb:active {
+      background: #cbd5e1;
+      background-clip: padding-box;
+    }
+    .dark ::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+
+    /* Firefox Scrollbars */
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: #94a3b8 transparent;
+    }
+    .dark * {
+      scrollbar-color: #64748b transparent;
+    }
+
+    /* Content container for centered layout */
+    .content-container { max-width: 100%; margin: 0 auto; padding: 1rem; }
+    @media (min-width: 1024px) { .content-container { max-width: 100%; } }
+
+    /* ===========================================
+       SPECIALIZED SCROLLBAR CLASSES
+       =========================================== */
+
+    /* Horizontal Scrollbars - 6px height */
+    .scrollbar-horizontal::-webkit-scrollbar {
+      width: auto;
+      height: 6px;
+    }
+    .scrollbar-horizontal::-webkit-scrollbar-track {
+      background: transparent;
+      border-radius: 9999px;
+    }
+    .scrollbar-horizontal::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 9999px;
+      border: 1px solid transparent;
+      background-clip: padding-box;
+      transition: all 0.2s ease;
+    }
+    .scrollbar-horizontal::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+      background-clip: padding-box;
+    }
+    .dark .scrollbar-horizontal::-webkit-scrollbar-thumb {
+      background: #64748b;
+    }
+    .dark .scrollbar-horizontal::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Tab Navigation Scrollbars */
+    .scrollbar-tabs::-webkit-scrollbar {
+      width: auto;
+      height: 6px;
+    }
+    .scrollbar-tabs::-webkit-scrollbar-track {
+      background: transparent;
+      border-radius: 9999px;
+    }
+    .scrollbar-tabs::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+      border: 1px solid transparent;
+      background-clip: padding-box;
+      transition: all 0.2s ease;
+    }
+    .scrollbar-tabs::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+      background-clip: padding-box;
+    }
+    .dark .scrollbar-tabs::-webkit-scrollbar-thumb {
+      background: #475569;
+    }
+    .dark .scrollbar-tabs::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+    }
+
+    /* Table Scrollbars */
+    .scrollbar-table::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .scrollbar-table::-webkit-scrollbar-track {
+      background: transparent;
+      border-radius: 9999px;
+    }
+    .scrollbar-table::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+      border: 1px solid transparent;
+      background-clip: padding-box;
+      transition: all 0.2s ease;
+    }
+    .scrollbar-table::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+      background-clip: padding-box;
+    }
+    .dark .scrollbar-table::-webkit-scrollbar-thumb {
+      background: #475569;
+    }
+    .dark .scrollbar-table::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+    }
+
+    /* Main Content Scrollbars */
+    .main-content {
+      overflow-y: scroll;
+      scrollbar-gutter: stable;
+      min-height: calc(100vh - 160px);
+    }
+
+    /* Sidebar Scrollbars */
+    .sidebar-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .sidebar-scroll::-webkit-scrollbar-track {
+      background: transparent;
+      border-radius: 9999px;
+    }
+    .sidebar-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+      border: 1px solid transparent;
+      background-clip: padding-box;
+      transition: all 0.2s ease;
+    }
+    .sidebar-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+      background-clip: padding-box;
+    }
+    .dark .sidebar-scroll::-webkit-scrollbar-thumb {
+      background: #475569;
+    }
+    .dark .sidebar-scroll::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+    }
+
+    /* ===========================================
+       TAILWIND UTILITY CLASSES
+       =========================================== */
+
+    /* Custom scrollbar utilities that can be used in HTML */
+    .scrollbar-custom {
+      scrollbar-width: thin;
+      scrollbar-color: #94a3b8 transparent;
+    }
+    .dark .scrollbar-custom {
+      scrollbar-color: #64748b transparent;
+    }
+
+    .scrollbar-custom::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    .scrollbar-custom::-webkit-scrollbar-track {
+      background: transparent;
+      border-radius: 9999px;
+    }
+    .scrollbar-custom::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 9999px;
+      border: 1px solid transparent;
+      background-clip: padding-box;
+      transition: all 0.2s ease;
+    }
+    .scrollbar-custom::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+      background-clip: padding-box;
+    }
+    .dark .scrollbar-custom::-webkit-scrollbar-thumb {
+      background: #64748b;
+    }
+    .dark .scrollbar-custom::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#111827" />
+</head>
+<body class="bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased overflow-y-auto min-h-screen">
+  <!-- App state -->
+  <script>
+    function apiKeysApp() {
+      return {
+        theme: 'light',
+        env: 'Prod',
+        user: { name: 'Admin User', email: 'admin@example.com', avatar: '' },
+        activeTab: 'overview',
+        filters: { range: '24h', tz: 'UTC', env: 'prod', scope: 'global', status: 'active', search: '', density: 'comfortable' },
+        refreshing: false,
+        mobileSidebar: false,
+        kpis: { activeKeys: 1284, rotationsPending: 19, expiring30d: 61, revoked7d: 8, requests24h: 14200000, errors24h: 0.34 },
+        keys: [
+          { id: 'k1', label: 'Prod API Key', prefix: 'ak_prod_8F3k...', type: 'secret', env: 'prod', scope: 'global', owner: 'admin@example.com', status: 'active', lastUsed: '2025-09-12T10:00:00Z', created: '2025-01-01T00:00:00Z', quotaPlan: 'standard', scopes: ['campaigns.write', 'kb.read'], description: 'Main production API key', restrictions: { ipAllowlist: ['192.168.1.0/24'], originAllowlist: [] }, rateLimits: { rps: 100, burst: 200, dailyCap: 100000 } },
+          { id: 'k2', label: 'Stage Publishable Key', prefix: 'pk_stage_Bw2...', type: 'publishable', env: 'stage', scope: 'tenant:t1', owner: 'tenant@example.com', status: 'rotating', lastUsed: '2025-09-11T14:30:00Z', created: '2025-06-01T00:00:00Z', quotaPlan: 'high', scopes: ['webhooks.read'], description: 'Stage environment for tenant t1', restrictions: { ipAllowlist: [], originAllowlist: ['https://*.tenant1.com'] }, rateLimits: { rps: 200, burst: 500, dailyCap: 500000 } },
+          { id: 'k3', label: 'Dev Analytics Key', prefix: 'ak_dev_3Jr8...', type: 'secret', env: 'dev', scope: 'reseller:r1', owner: 'dev@example.com', status: 'expired', lastUsed: '2025-08-15T09:20:00Z', created: '2025-02-15T00:00:00Z', quotaPlan: 'low', scopes: ['reports.read'], description: 'Development analytics access', restrictions: { ipAllowlist: ['10.0.0.0/8'], originAllowlist: [] }, rateLimits: { rps: 10, burst: 20, dailyCap: 10000 } }
+        ],
+        selectedKey: null,
+        showCreateModal: false,
+        showEditModal: false,
+        showKeyDrawer: false,
+        showRotateModal: false,
+        showRestrictionModal: false,
+        showRateModal: false,
+        showScopeModal: false,
+        showTestConsole: false,
+        showDeveloperConfig: false,
+        showImportExport: false,
+        showSettings: false,
+        showNotifications: false,
+        showRotateKeysModal: false,
+        showHealthCheckModal: false,
+        showHelpModal: false,
+        newKeyForm: { label: '', type: 'secret', env: 'prod', scope: 'global', owner: '', description: '' },
+        editKeyForm: { label: '', description: '' },
+        rotateForm: { overlap: 7, reason: '' },
+        bulkRotateForm: {
+            selectedKeys: [],
+            overlapDays: 7,
+            reason: 'Scheduled rotation',
+            notifyUsers: true,
+            createBackup: true
+        },
+        healthCheckForm: {
+            checkType: 'all',
+            includeExpired: true,
+            includeInactive: false,
+            notifyOnFailure: true
+        },
+        healthCheckResults: {
+            totalKeys: 1284,
+            healthy: 0,
+            warnings: 0,
+            errors: 0,
+            checks: [],
+            isRunning: false,
+            completed: false
+        },
+        restrictionForm: { ipAllowlist: '', originAllowlist: '' },
+        rateForm: { rps: 100, burst: 200, dailyCap: 100000 },
+        scopeForm: { selectedScopes: [] },
+        testForm: { method: 'GET', url: '/api/campaigns', body: '', headers: '' },
+        testResponse: { status: '', headers: '', body: '' },
+        sdkForm: { language: 'javascript', environment: 'prod' },
+        importForm: { file: null },
+        settingsForm: { keyPrefix: 'ak_', length: 32, requireIpAllowlist: false, defaultRps: 100, defaultScopes: [], defaultIpAllowlist: '', defaultOriginAllowlist: '', defaultRateLimits: { rps: 100, burst: 200, dailyCap: 100000 } },
+        formErrors: {},
+        // Analytics data
+        analyticsData: {
+          requests: [120, 150, 180, 200, 220, 190, 160, 140, 170, 210, 230, 190],
+          errors: [5, 8, 12, 15, 10, 7, 6, 9, 11, 14, 8, 4],
+          topEndpoints: [
+            { endpoint: '/api/campaigns', count: 45230 },
+            { endpoint: '/api/webhooks', count: 32150 },
+            { endpoint: '/api/reports', count: 28900 }
+          ],
+          geoData: [
+            { country: 'US', requests: 45000 },
+            { country: 'EU', requests: 32000 },
+            { country: 'Asia', requests: 18000 }
+          ]
+        },
+        // Logs data
+        logs: [
+          { ts: '2025-09-12T10:30:00Z', actor: 'admin@example.com', action: 'create', object: 'API Key k1', status: 'success', details: 'Created prod API key' },
+          { ts: '2025-09-12T09:15:00Z', actor: 'system', action: 'rotate', object: 'API Key k2', status: 'success', details: 'Auto rotation completed' },
+          { ts: '2025-09-12T08:45:00Z', actor: 'dev@example.com', action: 'throttle', object: 'API Key k3', status: 'warning', details: 'Rate limit exceeded' }
+        ],
+        // Audit data
+        audit: [
+          { ts: '2025-09-12T10:30:00Z', actor: 'admin@example.com', action: 'key.create', object: 'k1', before: null, after: 'active', reason: 'New production key', ip: '192.168.1.100' },
+          { ts: '2025-09-12T09:15:00Z', actor: 'system', action: 'key.rotate', object: 'k2', before: 'active', after: 'rotating', reason: 'Scheduled rotation', ip: 'internal' }
+        ],
+        // Notifications data
+        notifications: [
+          { id: 1, title: 'New DSAR received', description: 'A data subject access request has been submitted for review.', timestamp: '5 mins ago', read: false },
+          { id: 2, title: 'API Key rotation due', description: 'Key "prod-api-key" is scheduled for rotation in 2 days.', timestamp: '1 hour ago', read: false },
+          { id: 3, title: 'System alert', description: 'High CPU usage detected on server-01.', timestamp: '3 hours ago', read: false },
+          { id: 4, title: 'Security update', description: 'New security policies have been applied.', timestamp: '1 day ago', read: true },
+          { id: 5, title: 'Compliance check', description: 'Monthly compliance audit completed successfully.', timestamp: '2 days ago', read: true }
+        ],
+        init() {
+          const saved = localStorage.getItem('theme');
+          this.theme = saved || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+          window.lucide && window.lucide.createIcons();
+          const params = new URLSearchParams(location.search);
+          ['range','tz','env','scope','status','search'].forEach(k=>{ if (params.get(k)) this.filters[k] = params.get(k); });
+          this.$watch(() => JSON.stringify(this.filters), () => this.persistFilters());
+        },
+        setActiveTab(tabId){ this.activeTab = tabId; this.toast('Switched to '+tabId); },
+        toggleTheme(){ this.theme = this.theme==='dark' ? 'light' : 'dark'; localStorage.setItem('theme', this.theme); },
+        persistFilters(){ const p = new URLSearchParams(); Object.entries(this.filters).forEach(([k,v])=>p.set(k,v)); window.history.replaceState({}, '', `${location.pathname}?${p.toString()}`); },
+        refresh(){ if (this.refreshing) return; this.refreshing = true; this.toast('Refreshing data...'); setTimeout(() => { this.refreshing = false; this.toast('Data refreshed!'); }, 1000); },
+        exportData(){ const rows = [['Label','Prefix','Type','Env','Scope','Owner','Status','Last Used','Created','Quota Plan'], ...this.keys.map(k=>[k.label,k.prefix,k.type,k.env,k.scope,k.owner,k.status,k.lastUsed,k.created,k.quotaPlan])]; const csv = rows.map(r=>r.map(v=>`"${String(v).replaceAll('"','""')}"`).join(',')).join('\n'); const blob = new Blob([csv], {type:'text/csv'}); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'api-keys.csv'; a.click(); URL.revokeObjectURL(a.href); this.toast('Exported api-keys.csv'); },
+        createKey(){ if (!this.newKeyForm.label || !this.newKeyForm.owner) { this.formErrors = { label: !this.newKeyForm.label ? 'Required' : '', owner: !this.newKeyForm.owner ? 'Required' : '' }; return; } this.keys.unshift({ id: 'k'+(this.keys.length+1), ...this.newKeyForm, prefix: this.newKeyForm.type === 'publishable' ? 'pk_' : 'ak_' + this.newKeyForm.env + '_' + Math.random().toString(36).substr(2,9)+'...', status: 'active', lastUsed: 'Never', created: new Date().toISOString(), quotaPlan: 'standard', scopes: [], description: this.newKeyForm.description, restrictions: { ipAllowlist: [], originAllowlist: [] }, rateLimits: { rps: 100, burst: 200, dailyCap: 100000 } }); this.toast('API Key created: ' + this.newKeyForm.label); this.showCreateModal = false; this.newKeyForm = { label: '', type: 'secret', env: 'prod', scope: 'global', owner: '', description: '' }; this.formErrors = {}; },
+        editKey(){ if (!this.editKeyForm.label) { this.formErrors = { label: 'Required' }; return; } const key = this.keys.find(k=>k.id===this.selectedKey); if (key) { key.label = this.editKeyForm.label; key.description = this.editKeyForm.description; this.toast('Key updated'); } this.showEditModal = false; this.formErrors = {}; },
+        deleteKey(id){ if (confirm('Delete key?')) { this.keys = this.keys.filter(k=>k.id!==id); this.toast('Key deleted'); } },
+        openEditModal(id){ this.selectedKey = id; const key = this.keys.find(k=>k.id===id); this.editKeyForm = { label: key.label, description: key.description || '' }; this.showEditModal = true; },
+        openKeyDrawer(id){ this.selectedKey = id; this.showKeyDrawer = true; },
+        closeKeyDrawer(){ this.showKeyDrawer = false; },
+        openRotateModal(id){ this.selectedKey = id; this.rotateForm = { overlap: 7, reason: '' }; this.showRotateModal = true; },
+        rotateKey(id){ const key = this.keys.find(k=>k.id===id); if (key) { key.status = 'rotating'; this.toast('Key rotation initiated for ' + key.label); } this.showRotateModal = false; },
+        openRestrictionModal(id){ this.selectedKey = id; const key = this.keys.find(k=>k.id===id); this.restrictionForm = { ipAllowlist: key.restrictions.ipAllowlist.join(', '), originAllowlist: key.restrictions.originAllowlist.join(', ') }; this.showRestrictionModal = true; },
+        saveRestrictions(){
+            // If called from modal (selectedKey exists), save to specific key
+            if (this.selectedKey) {
+                const key = this.keys.find(k=>k.id===this.selectedKey);
+                if (key) {
+                    key.restrictions.ipAllowlist = this.restrictionForm.ipAllowlist.split(',').map(ip => ip.trim()).filter(ip => ip);
+                    key.restrictions.originAllowlist = this.restrictionForm.originAllowlist.split(',').map(origin => origin.trim()).filter(origin => origin);
+                    this.toast('Restrictions updated for ' + key.label);
+                }
+                this.showRestrictionModal = false;
+            } else {
+                // If called from main tab, save as global default restrictions
+                this.settingsForm.defaultIpAllowlist = this.restrictionForm.ipAllowlist;
+                this.settingsForm.defaultOriginAllowlist = this.restrictionForm.originAllowlist;
+                this.toast('Default restrictions saved globally');
+            }
+        },
+        openRateModal(id){ this.selectedKey = id; const key = this.keys.find(k=>k.id===id); this.rateForm = key.rateLimits; this.showRateModal = true; },
+        saveRateLimits(){
+            // If called from modal (selectedKey exists), save to specific key
+            if (this.selectedKey) {
+                const key = this.keys.find(k=>k.id===this.selectedKey);
+                if (key) {
+                    key.rateLimits = this.rateForm;
+                    this.toast('Rate limits updated for ' + key.label);
+                }
+                this.showRateModal = false;
+            } else {
+                // If called from main tab, save as global default rate limits
+                this.settingsForm.defaultRateLimits = this.rateForm;
+                this.toast('Default rate limits saved globally');
+            }
+        },
+        openScopeModal(id){ this.selectedKey = id; const key = this.keys.find(k=>k.id===id); this.scopeForm.selectedScopes = key.scopes; this.showScopeModal = true; },
+        saveScopes(){
+            // If called from modal (selectedKey exists), save to specific key
+            if (this.selectedKey) {
+                const key = this.keys.find(k=>k.id===this.selectedKey);
+                if (key) {
+                    key.scopes = this.scopeForm.selectedScopes;
+                    this.toast('Scopes updated for ' + key.label);
+                }
+                this.showScopeModal = false;
+            } else {
+                // If called from main tab, save as global default scopes
+                this.settingsForm.defaultScopes = this.scopeForm.selectedScopes;
+                this.toast('Default scopes saved globally');
+            }
+        },
+        sendTestRequest(){ this.testResponse = { status: '200 OK', headers: 'Content-Type: application/json\nX-API-Key: pk_stage_Bw2...', body: '{"campaigns": [], "total": 0}' }; this.toast('Test request sent'); },
+        generateSdkConfig(){ this.toast('SDK config generated for ' + this.sdkForm.language); },
+        downloadSdkConfig(){ this.toast('SDK config downloaded'); },
+        uploadFile(){ this.toast('File uploaded successfully'); },
+        saveSettings(){
+            // Save the settings (in a real app, this would persist to backend)
+            this.toast(`Settings saved: Key prefix "${this.settingsForm.keyPrefix}", Length ${this.settingsForm.length}, Default RPS ${this.settingsForm.defaultRps}`);
+            this.showSettings = false;
+        },
+        toast(msg){ const toastEl = document.querySelector('[x-ref="toasts"]'); if (toastEl && toastEl.__x) { toastEl.__x.$data.addToast(msg); } else { const toast = document.createElement('div'); toast.className = 'fixed bottom-4 right-4 px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow z-50'; toast.textContent = msg; document.body.appendChild(toast); setTimeout(() => toast.remove(), 3000); } },
+        // Enhanced actions for buttons
+        createKeyDummy(){
+            // Open the create modal instead of just showing a toast
+            this.showCreateModal = true;
+        },
+        rotateKeysDummy(){
+            // Pre-select some keys for rotation and open modal
+            this.bulkRotateForm.selectedKeys = this.keys.filter(k =>
+                k.status === 'active' && (k.env === 'prod' || k.env === 'stage')
+            ).slice(0, 5).map(k => k.id);
+            this.showRotateKeysModal = true;
+        },
+
+        runHealthChecksDummy(){
+            // Open health check modal
+            this.showHealthCheckModal = true;
+        },
+
+        executeBulkRotation(){
+            if (this.bulkRotateForm.selectedKeys.length === 0) {
+                this.toast('No keys selected for rotation');
+                return;
+            }
+
+            this.toast(`Starting rotation for ${this.bulkRotateForm.selectedKeys.length} keys...`);
+
+            // Simulate rotation process
+            this.bulkRotateForm.selectedKeys.forEach(keyId => {
+                const key = this.keys.find(k => k.id === keyId);
+                if (key) {
+                    key.status = 'rotating';
+                }
+            });
+
+            setTimeout(() => {
+                this.toast('Bulk rotation completed successfully!');
+                this.showRotateKeysModal = false;
+                this.bulkRotateForm.selectedKeys = [];
+            }, 2000);
+        },
+
+        executeHealthCheck(){
+            this.healthCheckResults.isRunning = true;
+            this.healthCheckResults.completed = false;
+            this.healthCheckResults.checks = [];
+            this.toast('Running health checks...');
+
+            // Simulate health check process
+            const checks = [
+                { name: 'Certificate Validation', status: 'running', message: 'Checking SSL certificates...' },
+                { name: 'Key Expiration Check', status: 'running', message: 'Verifying key expiration dates...' },
+                { name: 'Access Pattern Analysis', status: 'running', message: 'Analyzing key usage patterns...' },
+                { name: 'Security Compliance', status: 'running', message: 'Checking security compliance...' },
+                { name: 'Rate Limit Verification', status: 'running', message: 'Verifying rate limits...' }
+            ];
+
+            this.healthCheckResults.checks = checks;
+
+            // Simulate check completion with delays
+            checks.forEach((check, index) => {
+                setTimeout(() => {
+                    const statuses = ['success', 'warning', 'error'];
+                    const randomStatus = statuses[Math.floor(Math.random() * statuses.length)];
+                    check.status = randomStatus;
+
+                    if (randomStatus === 'success') {
+                        check.message = 'Check completed successfully';
+                        this.healthCheckResults.healthy++;
+                    } else if (randomStatus === 'warning') {
+                        check.message = 'Minor issues found, review recommended';
+                        this.healthCheckResults.warnings++;
+                    } else {
+                        check.message = 'Critical issues detected, immediate attention required';
+                        this.healthCheckResults.errors++;
+                    }
+
+                    // Check if all checks are complete
+                    if (index === checks.length - 1) {
+                        setTimeout(() => {
+                            this.healthCheckResults.isRunning = false;
+                            this.healthCheckResults.completed = true;
+                            this.toast(`Health check completed: ${this.healthCheckResults.healthy} healthy, ${this.healthCheckResults.warnings} warnings, ${this.healthCheckResults.errors} errors`);
+                        }, 500);
+                    }
+                }, (index + 1) * 1000);
+            });
+        },
+
+        resetHealthCheck(){
+            this.healthCheckResults = {
+                totalKeys: 1284,
+                healthy: 0,
+                warnings: 0,
+                errors: 0,
+                checks: [],
+                isRunning: false,
+                completed: false
+            };
+        },
+
+        reissueKey(id){
+            const key = this.keys.find(k => k.id === id);
+            if (key) {
+                // Generate new prefix for reissued key
+                const newPrefix = key.type === 'publishable' ? 'pk_' : 'ak_' + key.env + '_' + Math.random().toString(36).substr(2,9)+'...';
+                key.prefix = newPrefix;
+                key.lastUsed = 'Never';
+                key.created = new Date().toISOString();
+                this.toast('Key reissued successfully: ' + key.label);
+            }
+        },
+        disableKey(id){
+            const key = this.keys.find(k => k.id === id);
+            if (key && key.status !== 'disabled') {
+                key.status = 'disabled';
+                this.toast('Key disabled: ' + key.label);
+            } else if (key && key.status === 'disabled') {
+                key.status = 'active';
+                this.toast('Key enabled: ' + key.label);
+            }
+        },
+        revokeKey(id){
+            const key = this.keys.find(k => k.id === id);
+            if (key && confirm('Are you sure you want to revoke this key? This action cannot be undone.')) {
+                key.status = 'revoked';
+                this.toast('Key revoked: ' + key.label);
+            }
+        },
+        copySdkConfig(id){
+            const key = this.keys.find(k => k.id === id);
+            if (key) {
+                const config = `{
+  apiKey: '${key.prefix}',
+  baseUrl: 'https://api.example.com',
+  timeout: 30000
+}`;
+                navigator.clipboard.writeText(config).then(() => {
+                    this.toast('SDK config copied to clipboard');
+                }).catch(() => {
+                    this.toast('Failed to copy to clipboard');
+                });
+            }
+        },
+        downloadJson(id){
+            const key = this.keys.find(k => k.id === id);
+            if (key) {
+                const dataStr = JSON.stringify(key, null, 2);
+                const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+                const exportFileDefaultName = `api-key-${key.id}.json`;
+                const linkElement = document.createElement('a');
+                linkElement.setAttribute('href', dataUri);
+                linkElement.setAttribute('download', exportFileDefaultName);
+                linkElement.click();
+                this.toast('JSON downloaded: ' + exportFileDefaultName);
+            }
+        },
+        markCompromised(id){
+            const key = this.keys.find(k => k.id === id);
+            if (key && confirm('Mark this key as compromised? This will revoke it immediately.')) {
+                key.status = 'revoked';
+                this.toast('Key marked as compromised and revoked: ' + key.label);
+            }
+        },
+        getTempToken(){
+            // Generate a temporary token for testing
+            const tempToken = 'temp_' + Math.random().toString(36).substr(2,16);
+            this.testForm.headers = 'Authorization: Bearer ' + tempToken;
+            this.toast('Temporary token generated and added to headers');
+        },
+        exportPack(){
+            // Export key metadata (without secrets)
+            const packData = this.keys.map(key => ({
+                id: key.id,
+                label: key.label,
+                type: key.type,
+                env: key.env,
+                scope: key.scope,
+                owner: key.owner,
+                status: key.status,
+                created: key.created,
+                quotaPlan: key.quotaPlan,
+                scopes: key.scopes,
+                restrictions: key.restrictions,
+                rateLimits: key.rateLimits
+            }));
+            const dataStr = JSON.stringify(packData, null, 2);
+            const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+            const exportFileDefaultName = 'api-keys-pack.json';
+            const linkElement = document.createElement('a');
+            linkElement.setAttribute('href', dataUri);
+            linkElement.setAttribute('download', exportFileDefaultName);
+            linkElement.click();
+            this.toast('Key pack exported: ' + exportFileDefaultName);
+        },
+        importPack(){
+            // Trigger file input for import
+            const fileInput = document.getElementById('import-file-input');
+            if (fileInput) {
+                fileInput.click();
+            } else {
+                this.toast('Import functionality not available');
+            }
+        },
+        openNotifications(){ this.showNotifications = !this.showNotifications; },
+        markAllNotificationsAsRead(){ this.notifications.forEach(n => n.read = true); this.toast('All notifications marked as read'); },
+        dismissNotification(id){ this.notifications = this.notifications.filter(n => n.id !== id); this.toast('Notification dismissed'); },
+        markNotificationAsRead(id){ const notification = this.notifications.find(n => n.id === id); if (notification) notification.read = true; },
+        handleFileImport(event){
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    try {
+                        const importedKeys = JSON.parse(e.target.result);
+                        // Validate and merge imported keys
+                        if (Array.isArray(importedKeys)) {
+                            importedKeys.forEach(key => {
+                                if (!this.keys.find(k => k.id === key.id)) {
+                                    // Add new key with a new ID to avoid conflicts
+                                    const newKey = { ...key, id: 'k' + (this.keys.length + 1) };
+                                    this.keys.push(newKey);
+                                }
+                            });
+                            this.toast(`Imported ${importedKeys.length} keys successfully`);
+                        } else {
+                            this.toast('Invalid file format');
+                        }
+                    } catch (error) {
+                        this.toast('Error parsing file: ' + error.message);
+                    }
+                };
+                reader.readAsText(file);
+            }
+            // Reset file input
+            event.target.value = '';
+        },
+        openHelp(){ this.showHelpModal = true; },
+        openProfile(){ this.toast('Opening profile'); },
+        openSettings(){ this.toast('Opening settings'); },
+        signOut(){ this.toast('Signed out'); },
+      }
+    }
+  </script>
+
+  <!-- Hidden file input for import functionality -->
+  <input type="file" id="import-file-input" accept=".json" style="display: none;" @change="handleFileImport($event)" />
+
+  <!-- App wrapper -->
+  <div class="w-full h-screen">
+    <!-- Sidebar -->
+    <aside class="hidden lg:flex fixed left-0 top-0 bottom-0 w-72 flex-col border-r border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 backdrop-blur z-50">
+      <div class="h-16 flex items-center gap-3 px-5 border-b border-slate-200 dark:border-slate-800">
+        <div class="w-8 h-8 rounded bg-brand-600 text-white grid place-content-center font-bold">A</div>
+        <div>
+          <div class="text-sm font-semibold">Admin</div>
+          <div class="text-xs text-slate-500">Environment: <span class="font-medium" x-text="env"></span></div>
+        </div>
+      </div>
+      <nav class="flex-1 overflow-y-auto py-3 sidebar-scroll">
+        <ul class="text-sm space-y-1 px-3">
+          <li><a href="index.html" class="flex items-center gap-3 px-3 py-2 rounded transition text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">Dashboard</a></li>
+          <li><a href="#" class="flex items-center gap-3 px-3 py-2 rounded transition text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">Tenants</a></li>
+          <li><a href="#" class="flex items-center gap-3 px-3 py-2 rounded transition text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">Resellers</a></li>
+          <li><a href="#" class="flex items-center gap-3 px-3 py-2 rounded transition text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">Plans & Packages</a></li>
+          <li><a href="#" class="flex items-center gap-3 px-3 py-2 rounded transition text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">Global Channels Registry</a></li>
+          <li><a href="#" class="flex items-center gap-3 px-3 py-2 rounded transition text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">Templates & Catalog</a></li>
+          <li><a href="#" class="flex items-center gap-3 px-3 py-2 rounded transition text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">Compliance & Policies</a></li>
+          <li><a href="#" class="flex items-center gap-3 px-3 py-2 rounded transition text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">Security & Platform Keys</a></li>
+          <li><a href="#" class="flex items-center gap-3 px-3 py-2 rounded transition text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">Domains & White‑Label</a></li>
+          <li><a href="#" class="flex items-center gap-3 px-3 py-2 rounded transition text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">Deliverability</a></li>
+          <li><a href="#" class="flex items-center gap-3 px-3 py-2 rounded transition text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">Message Trace & DLQ</a></li>
+          <li><a href="#" class="flex items-center gap-3 px-3 py-2 rounded transition text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">Webhooks</a></li>
+          <li><a href="#" class="flex items-center gap-3 px-3 py-2 rounded transition text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">System Health & Queues</a></li>
+          <li><a href="#" class="flex items-center gap-3 px-3 py-2 rounded transition text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">Reports & Analytics</a></li>
+          <li><a href="#" class="flex items-center gap-3 px-3 py-2 rounded transition text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">Audit Log</a></li>
+          <li><a href="#" class="flex items-center gap-3 px-3 py-2 rounded transition text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">Admin Users & Roles</a></li>
+          <li><a href="#" class="flex items-center gap-3 px-3 py-2 rounded transition text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">Access Control & SSO</a></li>
+          <li><a href="#" class="flex items-center gap-3 px-3 py-2 rounded transition text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">Notifications</a></li>
+          <li><a class="flex items-center gap-3 px-3 py-2 rounded transition bg-brand-50 dark:bg-slate-800 text-brand-700 dark:text-white" href="#">API Keys</a></li>
+          <li><a href="#" class="flex items-center gap-3 px-3 py-2 rounded transition text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">Settings</a></li>
+        </ul>
+      </nav>
+      <div class="p-3 border-t border-slate-200 dark:border-slate-800">
+        <button @click="toggleTheme()" class="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">
+          <i data-lucide="moon" class="w-4 h-4" x-show="$data.theme==='light'"></i>
+          <i data-lucide="sun" class="w-4 h-4" x-show="$data.theme==='dark'"></i>
+          <span>Toggle Theme</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <div class="lg:pl-72 flex flex-col min-w-0 h-screen">
+      <!-- Topbar -->
+      <header class="h-16 flex items-center gap-3 px-4 border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 backdrop-blur sticky top-0 z-40">
+        <button class="lg:hidden inline-flex items-center justify-center p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="mobileSidebar=true"><i data-lucide="menu" class="w-5 h-5"></i></button>
+        <div class="hidden lg:flex items-center gap-2 text-slate-500">
+          <i data-lucide="home" class="w-4 h-4"></i>
+          <span class="text-xs">Home</span>
+          <span class="text-xs">›</span>
+          <span class="text-xs">Admin</span>
+          <span class="text-xs">›</span>
+          <span class="text-xs font-medium">API Keys</span>
+        </div>
+        <div class="flex-1 min-w-0 flex items-center justify-center">
+          <div class="w-full max-w-2xl relative">
+            <input x-model.debounce.300ms="filters.search" @keydown.slash.window.prevent="$el.focus()" type="text" placeholder="Search API keys (press /)" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded pl-9 pr-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button @click="openNotifications()" class="relative p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" :class="showNotifications ? 'bg-slate-100 dark:bg-slate-800' : ''">
+            <i data-lucide="bell" class="w-5 h-5"></i>
+            <span class="absolute -top-0.5 -right-0.5 w-2 h-2 bg-red-500 rounded-full" x-show="notifications.filter(n => !n.read).length > 0" aria-live="polite" aria-label="You have unread notifications"></span>
+          </button>
+          <button @click="openHelp()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="help-circle" class="w-5 h-5"></i></button>
+          <div class="relative" x-data="{open:false}" @keydown.escape.window="open=false">
+            <button @click="open=!open" class="inline-flex items-center gap-2 px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
+              <img :src="user.avatar || 'https://i.pravatar.cc/28'" alt="avatar" class="w-7 h-7 rounded-full object-cover" />
+              <i data-lucide="chevron-down" class="w-4 h-4"></i>
+            </button>
+            <div x-show="open" x-transition @click.outside="open=false" class="absolute right-0 mt-2 w-52 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded shadow-lg overflow-hidden z-50">
+              <button @click="open=false; openProfile()" class="w-full text-left flex items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="user" class="w-4 h-4"></i> Profile</button>
+              <button @click="open=false; openSettings()" class="w-full text-left flex items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="settings" class="w-4 h-4"></i> Settings</button>
+              <button @click="signOut()" class="w-full text-left flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40"><i data-lucide="log-out" class="w-4 h-4"></i> Sign out</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Scroll container: only content scrolls -->
+      <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden main-content">
+      <!-- Filter bar + Quick actions -->
+      <div class="sticky top-0 z-30 bg-white/95 dark:bg-slate-950/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+        <div class="px-4 py-3 grid grid-cols-1 gap-3 xl:grid-cols-12">
+          <div class="xl:col-span-9 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-2">
+            <select x-model="filters.range" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>24h</option><option>7d</option><option>30d</option><option>90d</option><option>ytd</option></select>
+            <select x-model="filters.tz" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>UTC</option><option>Asia/Kolkata</option><option>America/New_York</option></select>
+            <select x-model="filters.env" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="prod">Prod</option><option value="stage">Stage</option><option value="dev">Dev</option></select>
+            <select x-model="filters.scope" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="global">Global</option><option value="reseller">Reseller</option><option value="tenant">Tenant</option></select>
+            <select x-model="filters.status" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="active">Active</option><option value="rotating">Rotating</option><option value="expired">Expired</option><option value="revoked">Revoked</option><option value="disabled">Disabled</option></select>
+          </div>
+          <div class="xl:col-span-3 flex flex-wrap gap-2 items-center justify-end">
+            <button @click="refresh()" :disabled="refreshing" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed">
+              <i data-lucide="refresh-cw" :class="refreshing ? 'animate-spin' : ''" class="w-4 h-4"></i>
+              <span x-text="refreshing ? 'Refreshing...' : 'Refresh'"></span>
+            </button>
+            <button @click="exportData()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"><i data-lucide="download" class="w-4 h-4"></i> Export</button>
+          </div>
+        </div>
+        <div class="px-4 pb-3 flex flex-wrap gap-2">
+          <button @click="showCreateModal=true" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-brand-600 text-white"><i data-lucide="plus" class="w-4 h-4"></i> Create Key</button>
+          <button @click="rotateKeysDummy()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-blue-600 text-white"><i data-lucide="rotate-cw" class="w-4 h-4"></i> Rotate Keys</button>
+          <button @click="runHealthChecksDummy()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-emerald-600 text-white"><i data-lucide="activity" class="w-4 h-4"></i> Run Health Checks</button>
+        </div>
+      </div>
+
+      <!-- Content -->
+      <main class="p-4 space-y-6">
+        <!-- KPI Banner -->
+        <section class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6">
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900"><div class="text-xs text-slate-500">Active Keys</div><div class="mt-2 text-2xl font-semibold" x-text="kpis.activeKeys"></div></div>
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900"><div class="text-xs text-slate-500">Rotations Pending</div><div class="mt-2 text-2xl font-semibold" x-text="kpis.rotationsPending"></div></div>
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900"><div class="text-xs text-slate-500">Expiring (30d)</div><div class="mt-2 text-2xl font-semibold" x-text="kpis.expiring30d"></div></div>
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900"><div class="text-xs text-slate-500">Revoked (7d)</div><div class="mt-2 text-2xl font-semibold" x-text="kpis.revoked7d"></div></div>
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900"><div class="text-xs text-slate-500">Requests (24h)</div><div class="mt-2 text-2xl font-semibold" x-text="(kpis.requests24h / 1000000).toFixed(1) + 'M'"></div></div>
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900"><div class="text-xs text-slate-500">Errors (24h)</div><div class="mt-2 text-2xl font-semibold" x-text="kpis.errors24h + '%'"></div></div>
+        </section>
+
+        <!-- Tabs -->
+        <section>
+          <div class="border-b border-slate-200 dark:border-slate-800">
+            <nav class="overflow-x-auto scrollbar-tabs scroll-smooth w-full pb-1">
+              <div class="flex space-x-8 whitespace-nowrap min-w-max">
+                <button @click="setActiveTab('overview')" :class="activeTab==='overview' ? 'border-brand-500 text-brand-600' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'" class="py-2 px-1 border-b-2 font-medium text-sm">Overview</button>
+                <button @click="setActiveTab('registry')" :class="activeTab==='registry' ? 'border-brand-500 text-brand-600' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'" class="py-2 px-1 border-b-2 font-medium text-sm">Key Registry</button>
+                <button @click="setActiveTab('scopes')" :class="activeTab==='scopes' ? 'border-brand-500 text-brand-600' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'" class="py-2 px-1 border-b-2 font-medium text-sm">Scopes & Permissions</button>
+                <button @click="setActiveTab('restrictions')" :class="activeTab==='restrictions' ? 'border-brand-500 text-brand-600' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'" class="py-2 px-1 border-b-2 font-medium text-sm">Restrictions</button>
+                <button @click="setActiveTab('rates')" :class="activeTab==='rates' ? 'border-brand-500 text-brand-600' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'" class="py-2 px-1 border-b-2 font-medium text-sm">Rate Limits & Quotas</button>
+                <button @click="setActiveTab('rotation')" :class="activeTab==='rotation' ? 'border-brand-500 text-brand-600' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'" class="py-2 px-1 border-b-2 font-medium text-sm">Rotation & Expiry</button>
+                <button @click="setActiveTab('analytics')" :class="activeTab==='analytics' ? 'border-brand-500 text-brand-600' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'" class="py-2 px-1 border-b-2 font-medium text-sm">Usage Analytics</button>
+                <button @click="setActiveTab('console')" :class="activeTab==='console' ? 'border-brand-500 text-brand-600' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'" class="py-2 px-1 border-b-2 font-medium text-sm">Test Console</button>
+                <button @click="setActiveTab('config')" :class="activeTab==='config' ? 'border-brand-500 text-brand-600' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'" class="py-2 px-1 border-b-2 font-medium text-sm">Developer Config</button>
+                <button @click="setActiveTab('import')" :class="activeTab==='import' ? 'border-brand-500 text-brand-600' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'" class="py-2 px-1 border-b-2 font-medium text-sm">Import/Export</button>
+                <button @click="setActiveTab('logs')" :class="activeTab==='logs' ? 'border-brand-500 text-brand-600' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'" class="py-2 px-1 border-b-2 font-medium text-sm">Logs</button>
+                <button @click="setActiveTab('audit')" :class="activeTab==='audit' ? 'border-brand-500 text-brand-600' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'" class="py-2 px-1 border-b-2 font-medium text-sm">Audit</button>
+                <button @click="setActiveTab('settings')" :class="activeTab==='settings' ? 'border-brand-500 text-brand-600' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'" class="py-2 px-1 border-b-2 font-medium text-sm">Settings</button>
+              </div>
+            </nav>
+          </div>
+
+          <!-- Tab Content -->
+          <div class="py-4">
+            <!-- Overview Tab -->
+            <div x-show="activeTab==='overview'" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900"><h3 class="font-medium mb-2">Keys by Status</h3><p>Active: 1200, Rotating: 50, Expired: 20, Revoked: 10, Disabled: 4</p><button @click="setActiveTab('registry')" class="text-xs px-2 py-1 rounded bg-brand-600 text-white mt-2">Open Registry</button></div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900"><h3 class="font-medium mb-2">Expirations</h3><p>Next 7d: 5, 30d: 61</p><button @click="setActiveTab('rotation')" class="text-xs px-2 py-1 rounded bg-brand-600 text-white mt-2">Open Rotation</button></div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900"><h3 class="font-medium mb-2">Request Volume (24h)</h3><p>Total: 14.2M, p95: 150ms</p><button @click="setActiveTab('analytics')" class="text-xs px-2 py-1 rounded bg-brand-600 text-white mt-2">Open Analytics</button></div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900"><h3 class="font-medium mb-2">Top Errors</h3><p>401: 500, 403: 200, 429: 100</p><button @click="setActiveTab('analytics')" class="text-xs px-2 py-1 rounded bg-brand-600 text-white mt-2">View Details</button></div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900"><h3 class="font-medium mb-2">Restriction Coverage</h3><p>IP allowlists: 80%, Origins: 60%</p><button @click="setActiveTab('restrictions')" class="text-xs px-2 py-1 rounded bg-brand-600 text-white mt-2">Open Restrictions</button></div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900"><h3 class="font-medium mb-2">Quick Actions</h3><button @click="showCreateModal=true" class="text-xs px-2 py-1 rounded bg-brand-600 text-white mt-2">Create Key</button><button @click="rotateKeysDummy()" class="text-xs px-2 py-1 rounded bg-blue-600 text-white mt-2 ml-2">Rotate Keys</button><button @click="runHealthChecksDummy()" class="text-xs px-2 py-1 rounded bg-emerald-600 text-white mt-2 ml-2">Run Checks</button></div>
+            </div>
+
+            <!-- Key Registry Tab -->
+                  <thead class="text-left text-slate-500">
+                    <tr><th class="py-2">Label</th><th class="py-2">Prefix</th><th class="py-2">Type</th><th class="py-2">Env</th><th class="py-2">Scope</th><th class="py-2">Owner</th><th class="py-2">Status</th><th class="py-2">Last Used</th><th class="py-2">Created</th><th class="py-2">Quota Plan</th><th class="py-2 text-right">Actions</th></tr>
+                  </thead>
+                  <tbody>
+                    <template x-for="key in keys" :key="key.id">
+                      <tr class="border-t border-slate-100 dark:border-slate-800">
+                        <td class="py-2 font-medium" x-text="key.label"></td>
+                        <td class="py-2" x-text="key.prefix"></td>
+                        <td class="py-2" x-text="key.type"></td>
+                        <td class="py-2" x-text="key.env"></td>
+                        <td class="py-2" x-text="key.scope"></td>
+                        <td class="py-2" x-text="key.owner"></td>
+                        <td class="py-2"><span class="text-xs px-2 py-1 rounded" :class="key.status==='active'?'bg-emerald-100 text-emerald-700':key.status==='rotating'?'bg-blue-100 text-blue-700':key.status==='expired'?'bg-red-100 text-red-700':key.status==='revoked'?'bg-gray-100 text-gray-700':'bg-slate-100 text-slate-700'" x-text="key.status"></span></td>
+                        <td class="py-2" x-text="key.lastUsed"></td>
+                        <td class="py-2" x-text="key.created"></td>
+                        <td class="py-2" x-text="key.quotaPlan"></td>
+                        <td class="py-2 flex items-center gap-1 justify-end flex-wrap">
+                          <button @click="openKeyDrawer(key.id)" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800" title="View details"><i data-lucide="eye" class="w-3 h-3"></i></button>
+                          <button @click="openEditModal(key.id)" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800" title="Edit key"><i data-lucide="edit" class="w-3 h-3"></i></button>
+                          <button @click="rotateKey(key.id)" class="text-xs px-2 py-1 rounded bg-blue-600 text-white hover:bg-blue-700" title="Rotate key"><i data-lucide="rotate-cw" class="w-3 h-3"></i></button>
+                          <button @click="reissueKey(key.id)" class="text-xs px-2 py-1 rounded bg-orange-600 text-white hover:bg-orange-700" title="Reissue key"><i data-lucide="refresh-cw" class="w-3 h-3"></i></button>
+                          <button @click="disableKey(key.id)" class="text-xs px-2 py-1 rounded bg-yellow-600 text-white hover:bg-yellow-700" title="Disable/Enable"><i data-lucide="pause" class="w-3 h-3"></i></button>
+                          <button @click="revokeKey(key.id)" class="text-xs px-2 py-1 rounded bg-red-600 text-white hover:bg-red-700" title="Revoke key"><i data-lucide="x-circle" class="w-3 h-3"></i></button>
+                          <button @click="copySdkConfig(key.id)" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800" title="Copy config"><i data-lucide="copy" class="w-3 h-3"></i></button>
+                          <button @click="downloadJson(key.id)" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800" title="Download JSON"><i data-lucide="download" class="w-3 h-3"></i></button>
+                        </td>
+                      </tr>
+                    </template>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Scopes & Permissions Tab -->
+            <div x-show="activeTab==='scopes'">
+              <div class="space-y-6">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-lg font-semibold">API Scopes & Permissions</h3>
+                  <button @click="saveScopes()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-brand-600 text-white">Save Scopes</button>
+                </div>
+                <div class="grid gap-4 md:grid-cols-2">
+                  <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                    <h4 class="font-medium mb-3">Available Scopes</h4>
+                    <div class="space-y-2 max-h-60 overflow-y-auto scrollbar-custom">
+                      <label class="flex items-center gap-2" x-for="scope in ['campaigns.write', 'campaigns.read', 'webhooks.write', 'webhooks.read', 'kb.write', 'kb.read', 'reports.read', 'admin.read', 'admin.write']" :key="scope">
+                        <input type="checkbox" :checked="scopeForm.selectedScopes.includes(scope)" @change="scopeForm.selectedScopes.includes(scope) ? scopeForm.selectedScopes.splice(scopeForm.selectedScopes.indexOf(scope), 1) : scopeForm.selectedScopes.push(scope)" class="rounded">
+                        <span class="text-sm" x-text="scope"></span>
+                      </label>
+                    </div>
+                  </div>
+                  <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                    <h4 class="font-medium mb-3">Selected Scopes</h4>
+                    <div class="space-y-1">
+                      <div x-for="scope in scopeForm.selectedScopes" :key="scope" class="flex items-center justify-between bg-slate-50 dark:bg-slate-800 px-2 py-1 rounded text-sm">
+                        <span x-text="scope"></span>
+                        <button @click="scopeForm.selectedScopes.splice(scopeForm.selectedScopes.indexOf(scope), 1)" class="text-red-500 hover:text-red-700">×</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <!-- Restrictions Tab -->
+            <div x-show="activeTab==='restrictions'">
+              <div class="space-y-6">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-lg font-semibold">IP & Origin Restrictions</h3>
+                  <button @click="saveRestrictions()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-brand-600 text-white">Save Restrictions</button>
+                </div>
+                <div class="grid gap-4 md:grid-cols-2">
+                  <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                    <h4 class="font-medium mb-3">IP Allowlist (CIDRs)</h4>
+                    <textarea x-model="restrictionForm.ipAllowlist" rows="4" placeholder="192.168.1.0/24, 10.0.0.0/8" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"></textarea>
+                    <p class="text-xs text-slate-500 mt-1">Comma-separated CIDR ranges</p>
+                  </div>
+                  <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                    <h4 class="font-medium mb-3">HTTP Origin Allowlist</h4>
+                    <textarea x-model="restrictionForm.originAllowlist" rows="4" placeholder="https://*.example.com, https://app.example.com" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"></textarea>
+                    <p class="text-xs text-slate-500 mt-1">For publishable keys (browser usage)</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <!-- Rate Limits & Quotas Tab -->
+            <div x-show="activeTab==='rates'">
+              <div class="space-y-6">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-lg font-semibold">Rate Limits & Quotas</h3>
+                  <button @click="saveRateLimits()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-brand-600 text-white">Save Limits</button>
+                </div>
+                <div class="grid gap-4 md:grid-cols-3">
+                  <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                    <h4 class="font-medium mb-3">Requests per Second</h4>
+                    <input type="number" x-model.number="rateForm.rps" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+                  </div>
+                  <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                    <h4 class="font-medium mb-3">Burst Limit</h4>
+                    <input type="number" x-model.number="rateForm.burst" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+                  </div>
+                  <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                    <h4 class="font-medium mb-3">Daily Cap</h4>
+                    <input type="number" x-model.number="rateForm.dailyCap" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+                  </div>
+                </div>
+              </div>
+            </div>
+            <!-- Rotation & Expiry Tab -->
+            <div x-show="activeTab==='rotation'">
+              <div class="space-y-6">
+                <h3 class="text-lg font-semibold">Key Rotation & Expiry Management</h3>
+                <div class="grid gap-4 md:grid-cols-2">
+                  <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                    <h4 class="font-medium mb-3">Keys Needing Rotation</h4>
+                    <div class="space-y-2">
+                      <div x-for="key in keys.filter(k => k.status === 'rotating')" :key="key.id" class="flex items-center justify-between p-2 border border-slate-200 dark:border-slate-700 rounded">
+                        <span x-text="key.label"></span>
+                        <button @click="openRotateModal(key.id)" class="text-xs px-2 py-1 rounded bg-blue-600 text-white">Rotate</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                    <h4 class="font-medium mb-3">Expiring Soon</h4>
+                    <div class="space-y-2">
+                      <div x-for="key in keys.filter(k => k.status === 'expired')" :key="key.id" class="flex items-center justify-between p-2 border border-red-200 dark:border-red-800 rounded">
+                        <span x-text="key.label"></span>
+                        <button @click="markCompromised(key.id)" class="text-xs px-2 py-1 rounded bg-red-600 text-white">Revoke</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <!-- Usage Analytics Tab -->
+            <div x-show="activeTab==='analytics'">
+              <div class="space-y-6">
+                <h3 class="text-lg font-semibold">API Key Usage Analytics</h3>
+                <div class="grid gap-4 md:grid-cols-2">
+                  <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                    <h4 class="font-medium mb-3">Requests Over Time</h4>
+                    <div class="h-32 bg-slate-50 dark:bg-slate-800 rounded flex items-end justify-between px-2">
+                      <div x-for="value in analyticsData.requests" :key="$index" :style="`height: ${value/2.5}%`" class="bg-brand-500 rounded-t w-4"></div>
+                    </div>
+                  </div>
+                  <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                    <h4 class="font-medium mb-3">Top Endpoints</h4>
+                    <div class="space-y-2">
+                      <div x-for="endpoint in analyticsData.topEndpoints" :key="endpoint.endpoint" class="flex justify-between text-sm">
+                        <span x-text="endpoint.endpoint"></span>
+                        <span x-text="endpoint.count.toLocaleString()"></span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                  <h4 class="font-medium mb-3">Geographic Distribution</h4>
+                  <div class="space-y-2">
+                    <div x-for="geo in analyticsData.geoData" :key="geo.country" class="flex justify-between text-sm">
+                      <span x-text="geo.country"></span>
+                      <span x-text="geo.requests.toLocaleString()"></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <!-- Test Console Tab -->
+            <div x-show="activeTab==='console'">
+              <div class="space-y-6">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-lg font-semibold">API Test Console</h3>
+                  <button @click="getTempToken()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-blue-600 text-white">Get Temp Token</button>
+                </div>
+                <div class="grid gap-4 md:grid-cols-2">
+                  <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                    <h4 class="font-medium mb-3">Request</h4>
+                    <div class="space-y-3">
+                      <select x-model="testForm.method" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+                        <option>GET</option><option>POST</option><option>PUT</option><option>DELETE</option>
+                      </select>
+                      <input x-model="testForm.url" placeholder="/api/campaigns" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+                      <textarea x-model="testForm.body" rows="4" placeholder="Request body (JSON)" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"></textarea>
+                      <button @click="sendTestRequest()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-brand-600 text-white">Send Request</button>
+                    </div>
+                  </div>
+                  <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                    <h4 class="font-medium mb-3">Response</h4>
+                    <div class="space-y-3">
+                      <div><strong>Status:</strong> <span x-text="testResponse.status" class="text-green-600"></span></div>
+                      <div><strong>Headers:</strong></div>
+                      <pre class="text-xs bg-slate-50 dark:bg-slate-800 p-2 rounded overflow-x-auto scrollbar-horizontal" x-text="testResponse.headers"></pre>
+                      <div><strong>Body:</strong></div>
+                      <pre class="text-xs bg-slate-50 dark:bg-slate-800 p-2 rounded overflow-x-auto scrollbar-horizontal" x-text="testResponse.body"></pre>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <!-- Developer Config Tab -->
+            <div x-show="activeTab==='config'">
+              <div class="space-y-6">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-lg font-semibold">Developer Configuration</h3>
+                  <div class="flex gap-2">
+                    <button @click="generateSdkConfig()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-blue-600 text-white">Generate</button>
+                    <button @click="downloadSdkConfig()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-green-600 text-white">Download</button>
+                  </div>
+                </div>
+                <div class="grid gap-4 md:grid-cols-2">
+                  <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                    <h4 class="font-medium mb-3">SDK Configuration</h4>
+                    <select x-model="sdkForm.language" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900 mb-3">
+                      <option value="javascript">JavaScript/Node.js</option>
+                      <option value="python">Python</option>
+                      <option value="java">Java</option>
+                      <option value="csharp">C#</option>
+                    </select>
+                    <pre class="text-xs bg-slate-50 dark:bg-slate-800 p-3 rounded overflow-x-auto scrollbar-horizontal">// Example JavaScript SDK usage
+const client = new APIClient({
+  baseUrl: 'https://api.example.com',
+  apiKey: process.env.API_KEY
+});
+
+const campaigns = await client.campaigns.list();</pre>
+                  </div>
+                  <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                    <h4 class="font-medium mb-3">Environment Config</h4>
+                    <pre class="text-xs bg-slate-50 dark:bg-slate-800 p-3 rounded overflow-x-auto scrollbar-horizontal"># .env file
+API_BASE_URL=https://api.example.com
+API_KEY_PREFIX=ak_prod_xxxx
+# Store full key securely (vault/KMS)</pre>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <!-- Import/Export Tab -->
+            <div x-show="activeTab==='import'">
+              <div class="space-y-6">
+                <h3 class="text-lg font-semibold">Import/Export API Key Packs</h3>
+                <div class="grid gap-4 md:grid-cols-2">
+                  <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                    <h4 class="font-medium mb-3">Export Pack</h4>
+                    <p class="text-sm text-slate-600 dark:text-slate-400 mb-3">Export API key metadata (no secrets) for backup or migration</p>
+                    <button @click="exportPack()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-blue-600 text-white">Export Pack</button>
+                  </div>
+                  <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                    <h4 class="font-medium mb-3">Import Pack</h4>
+                    <input type="file" accept=".json" @change="handleFileImport($event)" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900 mb-3">
+                    <button @click="importPack()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-green-600 text-white">Import Pack</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <!-- Logs Tab -->
+            <div x-show="activeTab==='logs'">
+              <div class="space-y-6">
+                <h3 class="text-lg font-semibold">API Key Operation Logs</h3>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-sm">
+                    <thead class="text-left text-slate-500">
+                      <tr><th class="py-2">Timestamp</th><th class="py-2">Actor</th><th class="py-2">Action</th><th class="py-2">Object</th><th class="py-2">Status</th><th class="py-2">Details</th></tr>
+                    </thead>
+                    <tbody>
+                      <tr x-for="log in logs" :key="$index" class="border-t border-slate-100 dark:border-slate-800">
+                        <td class="py-2" x-text="new Date(log.ts).toLocaleString()"></td>
+                        <td class="py-2" x-text="log.actor"></td>
+                        <td class="py-2" x-text="log.action"></td>
+                        <td class="py-2" x-text="log.object"></td>
+                        <td class="py-2"><span :class="log.status === 'success' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'" class="text-xs px-2 py-1 rounded" x-text="log.status"></span></td>
+                        <td class="py-2" x-text="log.details"></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+            <!-- Audit Tab -->
+            <div x-show="activeTab==='audit'">
+              <div class="space-y-6">
+                <h3 class="text-lg font-semibold">API Key Audit Trail</h3>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-sm">
+                    <thead class="text-left text-slate-500">
+                      <tr><th class="py-2">Timestamp</th><th class="py-2">Actor</th><th class="py-2">Action</th><th class="py-2">Object</th><th class="py-2">Before</th><th class="py-2">After</th><th class="py-2">Reason</th><th class="py-2">IP</th></tr>
+                    </thead>
+                    <tbody>
+                      <tr x-for="entry in audit" :key="$index" class="border-t border-slate-100 dark:border-slate-800">
+                        <td class="py-2" x-text="new Date(entry.ts).toLocaleString()"></td>
+                        <td class="py-2" x-text="entry.actor"></td>
+                        <td class="py-2" x-text="entry.action"></td>
+                        <td class="py-2" x-text="entry.object"></td>
+                        <td class="py-2" x-text="entry.before || '-'"></td>
+                        <td class="py-2" x-text="entry.after || '-'"></td>
+                        <td class="py-2" x-text="entry.reason"></td>
+                        <td class="py-2" x-text="entry.ip"></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+            <!-- Settings Tab -->
+            <div x-show="activeTab==='settings'">
+              <div class="space-y-6">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-lg font-semibold">API Key Settings</h3>
+                  <button @click="saveSettings()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-brand-600 text-white">Save Settings</button>
+                </div>
+                <div class="grid gap-4 md:grid-cols-2">
+                  <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                    <h4 class="font-medium mb-3">Key Format</h4>
+                    <div class="space-y-3">
+                      <div><label class="block text-sm text-slate-600 dark:text-slate-400 mb-1">Prefix</label><input x-model="settingsForm.keyPrefix" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"></div>
+                      <div><label class="block text-sm text-slate-600 dark:text-slate-400 mb-1">Length</label><input type="number" x-model.number="settingsForm.length" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"></div>
+                    </div>
+                  </div>
+                  <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                    <h4 class="font-medium mb-3">Security Defaults</h4>
+                    <div class="space-y-3">
+                      <label class="flex items-center gap-2">
+                        <input type="checkbox" x-model="settingsForm.requireIpAllowlist" class="rounded">
+                        <span class="text-sm">Require IP allowlist for secret keys</span>
+                      </label>
+                      <div><label class="block text-sm text-slate-600 dark:text-slate-400 mb-1">Default RPS</label><input type="number" x-model.number="settingsForm.defaultRps" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modals -->
+  <!-- Create Key Modal -->
+  <div x-show="showCreateModal" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="showCreateModal=false"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Create API Key</h3><button @click="showCreateModal=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <form @submit.prevent="createKey()" class="mt-3 grid gap-3 text-sm">
+        <div><label class="block text-slate-500 mb-1">Label</label><input x-model="newKeyForm.label" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" required /><span x-show="formErrors.label" x-text="formErrors.label" class="text-red-600 text-xs"></span></div>
+        <div><label class="block text-slate-500 mb-1">Type</label><select x-model="newKeyForm.type" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="secret">Secret</option><option value="publishable">Publishable</option></select></div>
+        <div><label class="block text-slate-500 mb-1">Environment</label><select x-model="newKeyForm.env" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="prod">Prod</option><option value="stage">Stage</option><option value="dev">Dev</option></select></div>
+        <div><label class="block text-slate-500 mb-1">Scope</label><select x-model="newKeyForm.scope" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="global">Global</option><option value="reseller">Reseller</option><option value="tenant">Tenant</option></select></div>
+        <div><label class="block text-slate-500 mb-1">Owner</label><input x-model="newKeyForm.owner" type="email" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" required /><span x-show="formErrors.owner" x-text="formErrors.owner" class="text-red-600 text-xs"></span></div>
+        <div><label class="block text-slate-500 mb-1">Description</label><textarea x-model="newKeyForm.description" rows="3" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"></textarea></div>
+        <div class="flex justify-end gap-2"><button type="button" @click="showCreateModal=false" class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700">Cancel</button><button type="submit" class="px-3 py-2 text-sm rounded bg-brand-600 text-white">Create</button></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Key Modal -->
+  <div x-show="showEditModal" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="showEditModal=false"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Edit API Key</h3><button @click="showEditModal=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <form @submit.prevent="editKey()" class="mt-3 grid gap-3 text-sm">
+        <div><label class="block text-slate-500 mb-1">Label</label><input x-model="editKeyForm.label" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" required /><span x-show="formErrors.label" x-text="formErrors.label" class="text-red-600 text-xs"></span></div>
+        <div><label class="block text-slate-500 mb-1">Description</label><textarea x-model="editKeyForm.description" rows="3" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"></textarea></div>
+        <div class="flex justify-end gap-2"><button type="button" @click="showEditModal=false" class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700">Cancel</button><button type="submit" class="px-3 py-2 text-sm rounded bg-brand-600 text-white">Save</button></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Key Drawer Modal -->
+  <div x-show="showKeyDrawer" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="closeKeyDrawer()"></div>
+    <div class="absolute right-0 top-0 bottom-0 w-96 bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 overflow-y-auto">
+      <div class="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800">
+        <h3 class="font-semibold">API Key Details</h3>
+        <button @click="closeKeyDrawer()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div x-show="selectedKey" class="p-4 space-y-4">
+        <div class="space-y-3">
+          <div><strong>Label:</strong> <span x-text="keys.find(k=>k.id===selectedKey)?.label"></span></div>
+          <div><strong>Prefix:</strong> <span x-text="keys.find(k=>k.id===selectedKey)?.prefix"></span></div>
+          <div><strong>Type:</strong> <span x-text="keys.find(k=>k.id===selectedKey)?.type"></span></div>
+          <div><strong>Status:</strong> <span x-text="keys.find(k=>k.id===selectedKey)?.status"></span></div>
+          <div><strong>Last Used:</strong> <span x-text="keys.find(k=>k.id===selectedKey)?.lastUsed"></span></div>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button @click="openEditModal(selectedKey)" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-blue-600 text-white hover:bg-blue-700"><i data-lucide="edit" class="w-4 h-4"></i>Edit</button>
+          <button @click="openRotateModal(selectedKey)" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-green-600 text-white hover:bg-green-700"><i data-lucide="rotate-cw" class="w-4 h-4"></i>Rotate</button>
+          <button @click="openRestrictionModal(selectedKey)" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-purple-600 text-white hover:bg-purple-700"><i data-lucide="shield" class="w-4 h-4"></i>Restrictions</button>
+          <button @click="openRateModal(selectedKey)" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-orange-600 text-white hover:bg-orange-700"><i data-lucide="gauge" class="w-4 h-4"></i>Rate Limits</button>
+          <button @click="openScopeModal(selectedKey)" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-indigo-600 text-white hover:bg-indigo-700"><i data-lucide="key" class="w-4 h-4"></i>Scopes</button>
+          <button @click="copySdkConfig(selectedKey)" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="copy" class="w-4 h-4"></i>Copy Config</button>
+          <button @click="downloadJson(selectedKey)" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="download" class="w-4 h-4"></i>Download JSON</button>
+          <button @click="markCompromised(selectedKey)" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-red-600 text-white hover:bg-red-700"><i data-lucide="alert-triangle" class="w-4 h-4"></i>Mark Compromised</button>
+          <button @click="revokeKey(selectedKey)" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-red-700 text-white hover:bg-red-800"><i data-lucide="x-circle" class="w-4 h-4"></i>Revoke</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rotate Key Modal -->
+  <div x-show="showRotateModal" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="showRotateModal=false"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Rotate API Key</h3><button @click="showRotateModal=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <form @submit.prevent="rotateKey(selectedKey)" class="mt-3 grid gap-3 text-sm">
+        <div><label class="block text-slate-500 mb-1">Overlap Days</label><input type="number" x-model.number="rotateForm.overlap" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"></div>
+        <div><label class="block text-slate-500 mb-1">Reason</label><input x-model="rotateForm.reason" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"></div>
+        <div class="flex justify-end gap-2"><button type="button" @click="showRotateModal=false" class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700">Cancel</button><button type="submit" class="px-3 py-2 text-sm rounded bg-green-600 text-white">Rotate</button></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Restriction Modal -->
+  <div x-show="showRestrictionModal" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="showRestrictionModal=false"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Edit Restrictions</h3><button @click="showRestrictionModal=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <form @submit.prevent="saveRestrictions()" class="mt-3 grid gap-3 text-sm">
+        <div><label class="block text-slate-500 mb-1">IP Allowlist</label><textarea x-model="restrictionForm.ipAllowlist" rows="3" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"></textarea></div>
+        <div><label class="block text-slate-500 mb-1">Origin Allowlist</label><textarea x-model="restrictionForm.originAllowlist" rows="3" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"></textarea></div>
+        <div class="flex justify-end gap-2"><button type="button" @click="showRestrictionModal=false" class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700">Cancel</button><button type="submit" class="px-3 py-2 text-sm rounded bg-purple-600 text-white">Save</button></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Rate Modal -->
+  <div x-show="showRateModal" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="showRateModal=false"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Edit Rate Limits</h3><button @click="showRateModal=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <form @submit.prevent="saveRateLimits()" class="mt-3 grid gap-3 text-sm">
+        <div><label class="block text-slate-500 mb-1">Requests per Second</label><input type="number" x-model.number="rateForm.rps" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"></div>
+        <div><label class="block text-slate-500 mb-1">Burst Limit</label><input type="number" x-model.number="rateForm.burst" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"></div>
+        <div><label class="block text-slate-500 mb-1">Daily Cap</label><input type="number" x-model.number="rateForm.dailyCap" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"></div>
+        <div class="flex justify-end gap-2"><button type="button" @click="showRateModal=false" class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700">Cancel</button><button type="submit" class="px-3 py-2 text-sm rounded bg-orange-600 text-white">Save</button></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Scope Modal -->
+  <div x-show="showScopeModal" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="showScopeModal=false"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Edit Scopes</h3><button @click="showScopeModal=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div class="space-y-2 max-h-60 overflow-y-auto scrollbar-thin">
+          <label class="flex items-center gap-2" x-for="scope in ['campaigns.write', 'campaigns.read', 'webhooks.write', 'webhooks.read', 'kb.write', 'kb.read', 'reports.read', 'admin.read', 'admin.write']" :key="scope">
+            <input type="checkbox" :checked="scopeForm.selectedScopes.includes(scope)" @change="scopeForm.selectedScopes.includes(scope) ? scopeForm.selectedScopes.splice(scopeForm.selectedScopes.indexOf(scope), 1) : scopeForm.selectedScopes.push(scope)" class="rounded">
+            <span x-text="scope"></span>
+          </label>
+        </div>
+        <div class="flex justify-end gap-2"><button @click="showScopeModal=false" class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700">Cancel</button><button @click="saveScopes()" class="px-3 py-2 text-sm rounded bg-indigo-600 text-white">Save</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Developer Config Modal -->
+  <div x-show="showDeveloperConfig" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="showDeveloperConfig=false"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Developer Configuration</h3><button @click="showDeveloperConfig=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 space-y-4">
+        <div class="grid gap-4 md:grid-cols-2">
+          <div><label class="block text-sm text-slate-600 dark:text-slate-400 mb-1">Language</label><select x-model="sdkForm.language" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>javascript</option><option>python</option><option>java</option><option>go</option></select></div>
+          <div><label class="block text-sm text-slate-600 dark:text-slate-400 mb-1">Environment</label><select x-model="sdkForm.environment" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>prod</option><option>stage</option><option>dev</option></select></div>
+        </div>
+        <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-slate-50 dark:bg-slate-800"><pre class="text-xs">// SDK Configuration
+const config = {
+  apiKey: 'ak_prod_xxxx...',
+  baseUrl: 'https://api.example.com',
+  timeout: 30000
+};</pre></div>
+        <div class="flex justify-end gap-2"><button @click="showDeveloperConfig=false" class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700">Close</button><button @click="downloadSdkConfig()" class="px-3 py-2 text-sm rounded bg-green-600 text-white">Download</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import/Export Modal -->
+  <div x-show="showImportExport" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="showImportExport=false"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Import/Export</h3><button @click="showImportExport=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 space-y-4">
+        <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+          <h4 class="font-medium mb-2">Export Options</h4>
+          <div class="space-y-2">
+            <label class="flex items-center gap-2"><input type="checkbox" checked class="rounded"><span class="text-sm">Include metadata</span></label>
+            <label class="flex items-center gap-2"><input type="checkbox" class="rounded"><span class="text-sm">Include scopes</span></label>
+            <label class="flex items-center gap-2"><input type="checkbox" class="rounded"><span class="text-sm">Include restrictions</span></label>
+          </div>
+          <button @click="exportPack()" class="mt-3 inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-blue-600 text-white">Export Pack</button>
+        </div>
+        <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+          <h4 class="font-medium mb-2">Import Pack</h4>
+          <input type="file" accept=".json" @change="handleFileImport($event)" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+          <button @click="importPack()" class="mt-3 inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-green-600 text-white">Import Pack</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div x-show="showSettings" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="showSettings=false"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Global Settings</h3><button @click="showSettings=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 space-y-4">
+        <div><label class="block text-sm text-slate-600 dark:text-slate-400 mb-1">Key Prefix</label><input x-model="settingsForm.keyPrefix" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"></div>
+        <div><label class="block text-sm text-slate-600 dark:text-slate-400 mb-1">Key Length</label><input type="number" x-model.number="settingsForm.length" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"></div>
+        <div><label class="block text-sm text-slate-600 dark:text-slate-400 mb-1">Default RPS</label><input type="number" x-model.number="settingsForm.defaultRps" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"></div>
+        <label class="flex items-center gap-2"><input type="checkbox" x-model="settingsForm.requireIpAllowlist" class="rounded"><span class="text-sm">Require IP allowlist for secret keys</span></label>
+        <div class="flex justify-end gap-2"><button @click="showSettings=false" class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700">Cancel</button><button @click="saveSettings()" class="px-3 py-2 text-sm rounded bg-brand-600 text-white">Save</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notifications Panel -->
+  <div x-show="showNotifications" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/20" @click="showNotifications=false"></div>
+    <div class="absolute right-4 top-16 w-80 max-h-96 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg overflow-hidden">
+      <!-- Header -->
+      <div class="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800">
+        <h3 class="font-semibold text-sm">Notifications</h3>
+        <button @click="markAllNotificationsAsRead()" class="text-xs text-brand-600 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300">
+          Mark all as read
+        </button>
+      </div>
+
+      <!-- Notifications List -->
+      <div class="max-h-80 overflow-y-auto scrollbar-thin">
+        <div x-show="notifications.length === 0" class="p-4 text-sm text-slate-500 dark:text-slate-400 text-center">
+          No notifications
+        </div>
+        <div x-show="notifications.length > 0">
+          <template x-for="notification in notifications" :key="notification.id">
+            <div class="border-b border-slate-100 dark:border-slate-800 last:border-b-0 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer" @click="markNotificationAsRead(notification.id)">
+              <div class="p-4">
+                <div class="flex items-start justify-between">
+                  <div class="flex-1">
+                    <h4 class="text-sm font-medium text-slate-900 dark:text-slate-100" :class="!notification.read ? 'font-semibold' : ''" x-text="notification.title"></h4>
+                    <p class="text-xs text-slate-600 dark:text-slate-400 mt-1" x-text="notification.description"></p>
+                    <p class="text-xs text-slate-500 dark:text-slate-500 mt-1" x-text="notification.timestamp"></p>
+                  </div>
+                  <div class="flex items-center gap-2 ml-2">
+                    <span x-show="!notification.read" class="w-2 h-2 bg-blue-500 rounded-full" title="Unread"></span>
+                    <button @click="dismissNotification(notification.id)" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300" title="Dismiss">
+                      <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="border-t border-slate-200 dark:border-slate-800 p-3">
+        <button @click="showNotifications=false" class="w-full text-center text-sm text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toasts -->
+  <div class="fixed bottom-4 right-4 space-y-2 z-50" x-data="{
+    items: [],
+    addToast(message) {
+      this.items.push(message);
+      setTimeout(() => {
+        this.items.shift();
+      }, 3000);
+    }
+  }" x-ref="toasts">
+    <template x-for="(t,idx) in items" :key="idx">
+      <div class="px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow animate-in slide-in-from-right-2 fade-in duration-300">
+        <span x-text="t"></span>
+      </div>
+    </template>
+  </div>
+
+  <!-- Mobile sidebar drawer -->
+  <div class="fixed inset-0 z-50 lg:hidden" x-show="mobileSidebar" x-transition x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="mobileSidebar=false"></div>
+    <aside class="absolute left-0 top-0 bottom-0 w-72 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 p-3 overflow-y-auto">
+      <div class="flex items-center justify-between h-12">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded bg-brand-600 text-white grid place-content-center font-bold">A</div>
+          <div class="text-sm font-semibold">Admin</div>
+        </div>
+        <button @click="mobileSidebar=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <nav class="flex-1 overflow-y-auto py-3">
+        <ul class="text-sm space-y-1 px-3">
+          <li><a href="index.html" class="flex items-center gap-3 px-3 py-2 rounded transition text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">Dashboard</a></li>
+          <li><a href="#" class="flex items-center gap-3 px-3 py-2 rounded transition text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">Tenants</a></li>
+          <li><a href="#" class="flex items-center gap-3 px-3 py-2 rounded transition text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">Resellers</a></li>
+          <li><a href="#" class="flex items-center gap-3 px-3 py-2 rounded transition text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">Plans & Packages</a></li>
+          <li><a href="#" class="flex items-center gap-3 px-3 py-2 rounded transition text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">Global Channels Registry</a></li>
+          <li><a href="#" class="flex items-center gap-3 px-3 py-2 rounded transition text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">Templates & Catalog</a></li>
+          <li><a href="#" class="flex items-center gap-3 px-3 py-2 rounded transition text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">Compliance & Policies</a></li>
+          <li><a href="#" class="flex items-center gap-3 px-3 py-2 rounded transition text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">Security & Platform Keys</a></li>
+          <li><a href="#" class="flex items-center gap-3 px-3 py-2 rounded transition text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">Domains & White‑Label</a></li>
+          <li><a href="#" class="flex items-center gap-3 px-3 py-2 rounded transition text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">Deliverability</a></li>
+          <li><a href="#" class="flex items-center gap-3 px-3 py-2 rounded transition text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">Message Trace & DLQ</a></li>
+          <li><a href="#" class="flex items-center gap-3 px-3 py-2 rounded transition text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">Webhooks</a></li>
+          <li><a href="#" class="flex items-center gap-3 px-3 py-2 rounded transition text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">System Health & Queues</a></li>
+          <li><a href="#" class="flex items-center gap-3 px-3 py-2 rounded transition text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">Reports & Analytics</a></li>
+          <li><a href="#" class="flex items-center gap-3 px-3 py-2 rounded transition text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">Audit Log</a></li>
+          <li><a href="#" class="flex items-center gap-3 px-3 py-2 rounded transition text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">Admin Users & Roles</a></li>
+          <li><a href="#" class="flex items-center gap-3 px-3 py-2 rounded transition text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">Access Control & SSO</a></li>
+          <li><a href="#" class="flex items-center gap-3 px-3 py-2 rounded transition text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">Notifications</a></li>
+          <li><a class="flex items-center gap-3 px-3 py-2 rounded transition bg-brand-50 dark:bg-slate-800 text-brand-700 dark:text-white" href="#">API Keys</a></li>
+          <li><a href="#" class="flex items-center gap-3 px-3 py-2 rounded transition text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">Settings</a></li>
+        </ul>
+      </nav>
+      <div class="p-2">
+        <button @click="toggleTheme()" class="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"><i data-lucide="sun" class="w-4 h-4"></i> Toggle Theme</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Bulk Rotate Keys Modal -->
+  <div x-show="showRotateKeysModal" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="showRotateKeysModal=false"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Bulk Key Rotation</h3><button @click="showRotateKeysModal=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+
+      <div class="mt-4 space-y-4">
+        <!-- Selected Keys Summary -->
+        <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-slate-50 dark:bg-slate-800">
+          <h4 class="font-medium mb-2">Selected Keys for Rotation</h4>
+          <div class="flex items-center gap-2 mb-2">
+            <span class="text-sm text-slate-600 dark:text-slate-400">Keys selected:</span>
+            <span class="font-semibold" x-text="bulkRotateForm.selectedKeys.length"></span>
+          </div>
+          <div class="space-y-1 max-h-32 overflow-y-auto scrollbar-thin">
+            <template x-for="keyId in bulkRotateForm.selectedKeys" :key="keyId">
+              <div class="flex items-center justify-between text-sm bg-white dark:bg-slate-700 px-2 py-1 rounded">
+                <span x-text="keys.find(k => k.id === keyId)?.label || keyId"></span>
+                <span x-text="keys.find(k => k.id === keyId)?.env || ''" class="text-xs text-slate-500"></span>
+              </div>
+            </template>
+          </div>
+        </div>
+
+        <!-- Rotation Settings -->
+        <div class="grid gap-4 md:grid-cols-2">
+          <div>
+            <label class="block text-sm text-slate-600 dark:text-slate-400 mb-1">Overlap Period (days)</label>
+            <input type="number" x-model.number="bulkRotateForm.overlapDays" min="1" max="30" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+          </div>
+          <div>
+            <label class="block text-sm text-slate-600 dark:text-slate-400 mb-1">Reason</label>
+            <input x-model="bulkRotateForm.reason" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+          </div>
+        </div>
+
+        <!-- Options -->
+        <div class="space-y-2">
+          <label class="flex items-center gap-2">
+            <input type="checkbox" x-model="bulkRotateForm.notifyUsers" class="rounded">
+            <span class="text-sm">Notify key owners</span>
+          </label>
+          <label class="flex items-center gap-2">
+            <input type="checkbox" x-model="bulkRotateForm.createBackup" class="rounded">
+            <span class="text-sm">Create backup of old keys</span>
+          </label>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex justify-end gap-2 pt-4 border-t border-slate-200 dark:border-slate-800">
+          <button @click="showRotateKeysModal=false" class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700">Cancel</button>
+          <button @click="executeBulkRotation()" class="px-3 py-2 text-sm rounded bg-blue-600 text-white hover:bg-blue-700">
+            <i data-lucide="rotate-cw" class="w-4 h-4 inline mr-1"></i>
+            Start Rotation
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help Modal -->
+  <div x-show="showHelpModal" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="showHelpModal=false"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-semibold">Help & Documentation</h3>
+        <button @click="showHelpModal=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <h4 class="font-medium mb-2">API Keys Management</h4>
+          <p class="text-sm text-slate-600 dark:text-slate-400">Manage API keys, permissions, restrictions, and rotation policies for your platform.</p>
+        </div>
+        <div>
+          <h4 class="font-medium mb-2">Getting Started</h4>
+          <ul class="text-sm text-slate-600 dark:text-slate-400 space-y-1">
+            <li>• Create API keys with appropriate scopes and restrictions</li>
+            <li>• Configure rate limits and quotas for different environments</li>
+            <li>• Set up automatic key rotation and expiration policies</li>
+            <li>• Monitor usage analytics and security compliance</li>
+          </ul>
+        </div>
+      </div>
+      <div class="flex justify-end mt-6">
+        <button @click="showHelpModal=false" class="px-4 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Health Check Modal -->
+  <div x-show="showHealthCheckModal" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="showHealthCheckModal=false"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-4xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-semibold">API Keys Health Check</h3>
+        <button @click="showHealthCheckModal=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="mt-4 space-y-4">
+        <!-- Health Check Form -->
+        <div x-show="!healthCheckResults.isRunning && !healthCheckResults.completed" class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+          <h4 class="font-medium mb-3">Health Check Configuration</h4>
+          <div class="grid gap-4 md:grid-cols-2">
+            <div>
+              <label class="block text-sm text-slate-600 dark:text-slate-400 mb-1">Check Type</label>
+              <select x-model="healthCheckForm.checkType" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+                <option value="all">All Checks</option>
+                <option value="security">Security Only</option>
+                <option value="performance">Performance Only</option>
+                <option value="compliance">Compliance Only</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm text-slate-600 dark:text-slate-400 mb-1">Scope</label>
+              <div class="space-y-2">
+                <label class="flex items-center gap-2">
+                  <input type="checkbox" x-model="healthCheckForm.includeExpired" class="rounded">
+                  <span class="text-sm">Include expired keys</span>
+                </label>
+                <label class="flex items-center gap-2">
+                  <input type="checkbox" x-model="healthCheckForm.includeInactive" class="rounded">
+                  <span class="text-sm">Include inactive keys</span>
+                </label>
+              </div>
+            </div>
+          </div>
+          <div class="mt-3">
+            <label class="flex items-center gap-2">
+              <input type="checkbox" x-model="healthCheckForm.notifyOnFailure" class="rounded">
+              <span class="text-sm">Send notification on failures</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Running State -->
+        <div x-show="healthCheckResults.isRunning" class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-blue-50 dark:bg-blue-900/20">
+          <div class="flex items-center gap-3 mb-3">
+            <div class="animate-spin rounded-full h-5 w-5 border-2 border-blue-600 border-t-transparent"></div>
+            <span class="font-medium">Running health checks...</span>
+          </div>
+          <div class="space-y-2">
+            <template x-for="check in healthCheckResults.checks" :key="check.name">
+              <div class="flex items-center justify-between text-sm">
+                <span x-text="check.name"></span>
+                <div class="flex items-center gap-2">
+                  <span x-text="check.message" class="text-slate-600 dark:text-slate-400"></span>
+                  <div class="w-3 h-3 rounded-full" :class="check.status === 'running' ? 'bg-blue-500 animate-pulse' : check.status === 'success' ? 'bg-green-500' : check.status === 'warning' ? 'bg-yellow-500' : 'bg-red-500'"></div>
+                </div>
+              </div>
+            </template>
+          </div>
+        </div>
+
+        <!-- Results Summary -->
+        <div x-show="healthCheckResults.completed" class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+          <h4 class="font-medium mb-3">Health Check Results</h4>
+          <div class="grid gap-3 md:grid-cols-3 mb-4">
+            <div class="text-center p-3 rounded bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800">
+              <div class="text-2xl font-bold text-green-600 dark:text-green-400" x-text="healthCheckResults.healthy"></div>
+              <div class="text-sm text-green-600 dark:text-green-400">Healthy</div>
+            </div>
+            <div class="text-center p-3 rounded bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800">
+              <div class="text-2xl font-bold text-yellow-600 dark:text-yellow-400" x-text="healthCheckResults.warnings"></div>
+              <div class="text-sm text-yellow-600 dark:text-yellow-400">Warnings</div>
+            </div>
+            <div class="text-center p-3 rounded bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800">
+              <div class="text-2xl font-bold text-red-600 dark:text-red-400" x-text="healthCheckResults.errors"></div>
+              <div class="text-sm text-red-600 dark:text-red-400">Errors</div>
+            </div>
+          </div>
+
+          <!-- Detailed Results -->
+          <div class="space-y-2 max-h-60 overflow-y-auto scrollbar-thin">
+            <template x-for="check in healthCheckResults.checks" :key="check.name">
+              <div class="flex items-center justify-between p-2 rounded text-sm" :class="check.status === 'success' ? 'bg-green-50 dark:bg-green-900/20' : check.status === 'warning' ? 'bg-yellow-50 dark:bg-yellow-900/20' : 'bg-red-50 dark:bg-red-900/20'">
+                <span x-text="check.name" class="font-medium"></span>
+                <div class="flex items-center gap-2">
+                  <span x-text="check.message"></span>
+                  <i :data-lucide="check.status === 'success' ? 'check-circle' : check.status === 'warning' ? 'alert-triangle' : 'x-circle'" class="w-4 h-4" :class="check.status === 'success' ? 'text-green-600' : check.status === 'warning' ? 'text-yellow-600' : 'text-red-600'"></i>
+                </div>
+              </div>
+            </template>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex justify-end gap-2 pt-4 border-t border-slate-200 dark:border-slate-800">
+          <button @click="showHealthCheckModal=false" class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700">Close</button>
+          <button x-show="!healthCheckResults.isRunning && !healthCheckResults.completed" @click="executeHealthCheck()" class="px-3 py-2 text-sm rounded bg-emerald-600 text-white hover:bg-emerald-700">
+            <i data-lucide="activity" class="w-4 h-4 inline mr-1"></i>
+            Run Health Check
+          </button>
+          <button x-show="healthCheckResults.completed" @click="resetHealthCheck()" class="px-3 py-2 text-sm rounded bg-blue-600 text-white hover:bg-blue-700">
+            <i data-lucide="refresh-cw" class="w-4 h-4 inline mr-1"></i>
+            Run Again
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+

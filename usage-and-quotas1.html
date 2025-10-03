@@ -1,0 +1,1384 @@
+﻿<!DOCTYPE html>
+<html lang="en" x-data="usageApp()" x-init="init()" :class="theme==='dark' ? 'dark' : ''">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin — Usage & Quotas</title>
+  <!-- Inter font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- TailwindCSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui'] },
+          colors: {
+            brand: {
+              50: '#eef2ff', 100: '#e0e7ff', 200: '#c7d2fe', 300: '#a5b4fc',
+              400: '#818cf8', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca',
+              800: '#3730a3', 900: '#312e81'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <script>
+    function usageApp(){
+      return {
+        theme: 'light',
+        env: 'Prod',
+        mobileSidebar: false,
+        // Notifications & Help
+        showNotifications: false,
+        notifications: [
+          { id: 1, title: 'Usage Near Cap', description: 'Tenant tnt_123 reached 85% SMS/day', timestamp: '5m', read: false },
+          { id: 2, title: 'Backfill Complete', description: 'Last 7d backfill finished successfully', timestamp: '1h', read: true }
+        ],
+        helpOpen: false,
+
+        // ROUTE + FILTERS
+        currentTab: 'overview',
+        tabs: [
+          { id:'overview', label:'Overview', icon:'gauge' },
+          { id:'aggregates', label:'Aggregates', icon:'bar-chart-2' },
+          { id:'by-reseller', label:'By Reseller', icon:'layers' },
+          { id:'by-tenant', label:'By Tenant', icon:'users' },
+          { id:'by-channel', label:'By Channel', icon:'git-compare' },
+          { id:'by-module', label:'By Module', icon:'grid' },
+          { id:'quota-profiles', label:'Quota Profiles', icon:'sliders' },
+          { id:'overrides', label:'Overrides', icon:'square-pen' },
+          { id:'alerts', label:'Alerts', icon:'bell' },
+          { id:'enforcement', label:'Enforcement', icon:'shield-alert' },
+          { id:'forecasts', label:'Forecasts', icon:'trending-up' },
+          { id:'backfill', label:'Backfill', icon:'history' },
+          { id:'exports', label:'Exports', icon:'download' },
+          { id:'logs', label:'Logs', icon:'list' },
+          { id:'audit', label:'Audit', icon:'file-text' },
+          { id:'settings', label:'Settings', icon:'settings' }
+        ],
+        filters: { scope:'all', env:'prod', range:'24h', tz:'UTC', channel:'*', module:'*', status:'*', density:'comfortable', q:'', sort:'ts:desc', page:1 },
+
+        // KPIs
+        kpis: { totalMessages: 723000, apiCalls: 128000, webhooks: 56000, storageGb: 45, queueP95: 182, nearCap: 12, breaches: 3 },
+
+        // FORM + TABLE STATE
+        form: { name:'', email:'', errors:{} },
+        users: [
+          { id: 1, name: 'John Doe', email: 'john@example.com', status: 'Active' },
+          { id: 2, name: 'Jane Smith', email: 'jane@example.com', status: 'Invited' },
+          { id: 3, name: 'Acme Ops', email: 'ops@acme.co', status: 'Paused' }
+        ],
+
+        // MODALS
+        modal: { open:false, mode:'create', id:null, name:'', email:'', status:'Active', error:'' },
+        savedViewsOpen: false,
+        forecastOpen: false,
+        forecastJobOpen: false,
+        forecastJob: { range:'7d', scope:'all', model:'standard' },
+        backfillOpen: false,
+        backfillRange: '7d',
+        backfillSubjects: 'reseller:all',
+        overrideOpen: false,
+        overrideLevel: 'tenant',
+        overrideSubject: 'tnt_123',
+        overrideField: 'messages_per_day.sms',
+        overrideMode: 'soft',
+        overrideStart: '',
+        overrideEnd: '',
+        overrideReason: 'Temporary capacity increase (demo)',
+        traceOpen: false,
+        deliverabilityOpen: false,
+        quotaProfileOpen: false,
+        createQuotaProfileOpen: false,
+        newQuotaProfile: { name:'', status:'active', msgPerDay:'', apiPerSec:'', storageGb:'', connections:'', linkedPlans:'' },
+        addThresholdOpen: false,
+        addRecipientOpen: false,
+        newThreshold: { subject:'', metric:'messages_per_day.sms', threshold:'85', unit:'%', channel:'all' },
+        newRecipient: { name:'', email:'', role:'admin', channels:[] },
+        addExemptionOpen: false,
+        newExemption: { subject:'', reason:'', duration:'1h', scope:'tenant' },
+
+        // CHART HANDLES
+        charts: { overview:null, forecast:null },
+        chartRetry: 0,
+        refreshing: false,
+
+        init(){
+          const saved = localStorage.getItem('theme');
+          this.theme = saved || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+          window.lucide && window.lucide.createIcons();
+          const params = new URLSearchParams(location.search);
+          const tab = params.get('tab'); if (tab) this.currentTab = tab;
+          ['scope','env','range','tz','channel','module','status','density','q','sort','page'].forEach(k=>{ const v=params.get(k); if(v) this.filters[k]=v; });
+          this.$watch(() => JSON.stringify(this.filters), () => { this.persistFilters(); this.renderCharts(); });
+          this.$watch('currentTab', () => { this.persistFilters(); if(this.currentTab==='overview'){ queueMicrotask(()=>this.renderCharts()); } });
+          queueMicrotask(()=>{ this.renderCharts(); this.renderForecastChart(); });
+          window.addEventListener('load', ()=>{ try { this.renderCharts(); this.renderForecastChart(); } catch(_){} });
+        },
+        // HELPERS
+        setTab(t){ this.currentTab = t; },
+        // keyboard navigation for tabs
+        nextTab(){ const i=this.tabs.findIndex(tb=>tb.id===this.currentTab); this.currentTab=this.tabs[(i+1)%this.tabs.length].id; },
+        prevTab(){ const i=this.tabs.findIndex(tb=>tb.id===this.currentTab); this.currentTab=this.tabs[(i-1+this.tabs.length)%this.tabs.length].id; },
+        toggleTheme(){ this.theme = this.theme==='dark' ? 'light' : 'dark'; localStorage.setItem('theme', this.theme); queueMicrotask(()=>{ this.renderCharts(); this.renderForecastChart(); window.lucide && window.lucide.createIcons(); }); },
+        persistFilters(){ const p=new URLSearchParams(location.search); Object.entries(this.filters).forEach(([k,v])=>p.set(k,String(v))); p.set('tab', this.currentTab); window.history.replaceState({},'',`${location.pathname}?${p.toString()}`); },
+
+        // BUTTONS / ACTIONS
+        runForecast(){ this.forecastJobOpen = true; },
+        submitForecast(){ this.forecastJobOpen = false; this.forecastOpen = true; this.toast('Forecast job started (demo)'); setTimeout(()=>this.renderForecastChart(),100); },
+        openOverride(){ this.overrideStart = new Date().toISOString().slice(0,16); this.overrideOpen = true; this.toast('Open Override Editor'); },
+        openBackfill(){ this.backfillOpen = true; this.toast('Open Backfill/Recalculate'); },
+        startBackfill(){ this.toast('Backfill started (demo)'); this.backfillOpen = false; },
+        saveOverride(){ this.toast('Override saved (demo)'); this.overrideOpen = false; },
+        brushDrill(){ this.toast('Brush/Drill: Drilling into selected data range'); this.filters.range = '24h'; this.filters.status = 'warn'; this.toast('Applied drill-down filters'); },
+        openByTenant(){ this.setTab('by-tenant'); this.toast('Switched to By Tenant view'); },
+        openTrace(){ this.setTab('logs'); this.toast('Switched to Message Trace (Logs) view'); },
+        openDeliverability(){ this.deliverabilityOpen = true; this.toast('Opening Deliverability Analytics'); },
+        createQuotaProfile(){ this.createQuotaProfileOpen = true; this.toast('Opening Create Quota Profile'); },
+        validateProfiles(){ this.toast('Validating all quota profiles...'); setTimeout(()=>{ this.toast('Profile validation complete - no issues found'); }, 1500); },
+        openQuotaProfile(name){ this.quotaProfileOpen = true; this.toast('Opening profile: ' + name); },
+        duplicateQuotaProfile(name){ this.toast('Duplicating profile: ' + name); this.toast('Profile duplicated successfully'); },
+        saveNewQuotaProfile(){
+          if(!this.newQuotaProfile.name.trim()){ this.toast('Profile name is required'); return; }
+          this.toast('Creating quota profile: ' + this.newQuotaProfile.name);
+          // Reset form and close modal
+          this.newQuotaProfile = { name:'', status:'active', msgPerDay:'', apiPerSec:'', storageGb:'', connections:'', linkedPlans:'' };
+          this.createQuotaProfileOpen = false;
+          this.toast('Quota profile created successfully');
+        },
+        addThreshold(){ this.addThresholdOpen = true; this.toast('Opening Add Threshold'); },
+        addRecipient(){ this.addRecipientOpen = true; this.toast('Opening Add Recipient'); },
+        acknowledgeAlert(subject){ this.toast('Alert acknowledged for: ' + subject); },
+        closeAlert(subject){ this.toast('Alert closed for: ' + subject); },
+        saveNewThreshold(){
+          if(!this.newThreshold.subject.trim()){ this.toast('Subject is required'); return; }
+          this.toast('Creating threshold alert for: ' + this.newThreshold.subject);
+          this.newThreshold = { subject:'', metric:'messages_per_day.sms', threshold:'85', unit:'%', channel:'all' };
+          this.addThresholdOpen = false;
+          this.toast('Threshold alert created successfully');
+        },
+        saveNewRecipient(){
+          if(!this.newRecipient.name.trim() || !this.newRecipient.email.trim()){ this.toast('Name and Email are required'); return; }
+          this.toast('Adding recipient: ' + this.newRecipient.name);
+          this.newRecipient = { name:'', email:'', role:'admin', channels:[] };
+          this.addRecipientOpen = false;
+          this.toast('Recipient added successfully');
+        },
+        savePolicy(type){ this.toast('Saved ' + type.charAt(0).toUpperCase() + type.slice(1) + ' policy settings'); },
+        pauseEnforcement(){ this.toast('Enforcement paused - all limits temporarily disabled'); },
+        overrideEnforcement(){ this.toast('Enforcement override activated - manual control enabled'); },
+        addExemption(){ this.addExemptionOpen = true; this.toast('Opening Add Exemption'); },
+        saveNewExemption(){
+          if(!this.newExemption.subject.trim() || !this.newExemption.reason.trim()){ this.toast('Subject and Reason are required'); return; }
+          this.toast('Creating exemption for: ' + this.newExemption.subject);
+          this.newExemption = { subject:'', reason:'', duration:'1h', scope:'tenant' };
+          this.addExemptionOpen = false;
+          this.toast('Exemption added successfully');
+        },
+        exportEvidencePack(){
+          this.toast('Generating audit evidence pack...');
+          setTimeout(() => {
+            const evidencePack = {
+              metadata: {
+                generatedAt: new Date().toISOString(),
+                period: this.filters.range,
+                environment: this.env,
+                generatedBy: 'Admin System'
+              },
+              usageData: {
+                totalMessages: this.kpis.totalMessages,
+                apiCalls: this.kpis.apiCalls,
+                webhooks: this.kpis.webhooks,
+                storageUsed: this.kpis.storageGb + ' GB',
+                queueLatency: this.kpis.queueP95 + ' ms',
+                alerts: {   
+                  
+                  nearCap: this.kpis.nearCap,
+                  breaches: this.kpis.breaches
+                }
+              },
+              activePolicies: [
+                { type: 'quota', name: 'Standard', limits: '50k msg/day, 50 API RPS' },
+                { type: 'enforcement', name: 'Soft', behavior: 'Warning only' }
+              ],
+              recentAlerts: [
+                { subject: 'tnt_123', metric: 'sms/day', threshold: '85%', status: 'Open' }
+              ],
+              compliance: {
+                gdprCompliant: true,
+                auditRetention: '7 years',
+                dataEncryption: 'AES-256',
+                accessControl: 'Role-based'
+              }
+            };
+
+            try {
+              const blob = new Blob([JSON.stringify(evidencePack, null, 2)], { type: 'application/json' });
+              const a = document.createElement('a');
+              a.href = URL.createObjectURL(blob);
+              a.download = `audit-evidence-${new Date().toISOString().slice(0,10)}.json`;
+              a.click();
+              URL.revokeObjectURL(a.href);
+              this.toast('Audit evidence pack exported successfully');
+            } catch (e) {
+              this.toast('Export failed');
+            }
+          }, 1500);
+        },
+        openSavedViews(){ this.savedViewsOpen = true; },
+        refresh(){ if(this.refreshing) return; this.refreshing = true; this.toast('Refreshing data...'); setTimeout(()=>{ this.renderCharts(); this.refreshing = false; this.toast('Refresh complete'); }, 600); },
+        exportData(fmt='csv'){
+          try {
+            if (fmt === 'json') {
+              const blob = new Blob([JSON.stringify(this.users, null, 2)], { type: 'application/json' });
+              const a = document.createElement('a');
+              a.href = URL.createObjectURL(blob);
+              a.download = 'usage-users.json';
+              a.click();
+              URL.revokeObjectURL(a.href);
+              this.toast('Exported usage-users.json');
+              return;
+            }
+            const rows = [["Name","Email","Status"], ...this.users.map(u => [u.name, u.email, u.status])];
+            const csv = rows.map(r => r.map(v => `"${String(v).replaceAll('"','""')}"`).join(',')).join('\n');
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'usage-users.csv';
+            a.click();
+            URL.revokeObjectURL(a.href);
+            this.toast('Exported usage-users.csv');
+          } catch (e) {
+            this.toast('Export failed');
+          }
+        },
+
+        // Notifications
+        openNotifications(){ this.showNotifications = !this.showNotifications; },
+        markAllNotificationsAsRead(){ this.notifications.forEach(n=>n.read=true); this.toast('All notifications marked as read'); },
+        dismissNotification(id){ this.notifications = this.notifications.filter(n=>n.id!==id); this.toast('Notification dismissed'); },
+
+        // FORM
+        submitForm(){
+          this.form.errors = {};
+          if(!this.form.name) this.form.errors.name = 'This field is required';
+          if(!this.form.email) this.form.errors.email = 'This field is required';
+          if(Object.keys(this.form.errors).length){ this.toast('Please fix form errors'); return; }
+          const id = Date.now();
+          this.users.unshift({ id, name: this.form.name, email: this.form.email, status: 'Active' });
+          this.toast('Form submitted (demo)');
+          this.form.name=''; this.form.email='';
+        },
+
+        // TABLE
+        onEdit(u){ this.modal = { open:true, mode:'edit', id:u.id, name:u.name, email:u.email, status:u.status, error:'' }; this.toast('Edit button clicked'); },
+        onDelete(u){ this.toast('Delete button clicked for '+u.name); },
+
+        // MODAL CRUD
+        openCreate(){ this.modal = { open:true, mode:'create', id:null, name:'Demo User', email:'demo@example.com', status:'Active', error:'' }; this.toast('Create button clicked'); },
+        saveModal(){
+          if(!this.modal.name || !this.modal.email){ this.modal.error='Name and Email required'; return; }
+          if(this.modal.mode==='create'){
+            const id = Date.now();
+            this.users.unshift({ id, name:this.modal.name, email:this.modal.email, status:this.modal.status });
+            this.toast('Item created (demo)');
+          } else {
+            const idx = this.users.findIndex(x=>x.id===this.modal.id);
+            if(idx>-1){ this.users[idx].name=this.modal.name; this.users[idx].email=this.modal.email; this.users[idx].status=this.modal.status; this.toast('Item updated (demo)'); }
+          }
+          this.modal.open=false;
+        },
+
+        // CHARTS
+        generateOverviewData(){
+          const channels = ['WA','SMS','Email','Voice','RCS'];
+          const base = [420,380,245,30,18];
+          let multiplier = 1;
+          switch(this.filters.range){
+            case '24h': multiplier = 0.1; break;
+            case '7d': multiplier = 0.5; break;
+            case '30d': multiplier = 1; break;
+            case '90d': multiplier = 2; break;
+            case 'mtd': multiplier = 1.2; break;
+            case 'ytd': multiplier = 6; break;
+            default: multiplier = 1;
+          }
+          let labels = channels.slice();
+          let values = base.map(v => Math.max(1, Math.round(v * multiplier * (0.8 + Math.random()*0.4))));
+          const colors = ['#22c55e','#f59e0b','#3b82f6','#06b6d4','#a855f7'];
+          const channelMap = { whatsapp:'WA', sms:'SMS', email:'Email', voice:'Voice', rcs:'RCS' };
+          const selected = this.filters.channel && this.filters.channel !== '*' ? channelMap[this.filters.channel] : null;
+          if (selected) {
+            const idx = labels.indexOf(selected);
+            if (idx > -1) { labels = [labels[idx]]; values = [values[idx]]; }
+          }
+          return { labels, values, colors };
+        },
+
+        renderCharts(){
+          if (typeof Chart === 'undefined') { if (this.chartRetry < 20) { this.chartRetry++; setTimeout(()=>this.renderCharts(), 150); } return; }
+          const isDark = document.documentElement.classList.contains('dark');
+          const grid = isDark ? '#1f2937' : '#e5e7eb';
+          const text = isDark ? '#e5e7eb' : '#334155';
+          const el = document.getElementById('overviewUsage');
+          if(el){
+            this.charts.overview && this.charts.overview.destroy && this.charts.overview.destroy();
+            const { labels, values, colors } = this.generateOverviewData();
+            this.charts.overview = new Chart(el.getContext('2d'), {
+              type: 'bar',
+              data: {
+                labels,
+                datasets: [ { label:'Messages', data: values, backgroundColor: colors } ]
+              },
+              options: { responsive:true, maintainAspectRatio:false, scales:{ x:{ ticks:{ color:text }, grid:{ color:grid } }, y:{ ticks:{ color:text }, grid:{ color:grid } } }, plugins:{ legend:{ labels:{ color:text } } } }
+            });
+          }
+        },
+        renderForecastChart(){
+          if (typeof Chart === 'undefined') { return; }
+          const isDark = document.documentElement.classList.contains('dark');
+          const grid = isDark ? '#1f2937' : '#e5e7eb';
+          const text = isDark ? '#e5e7eb' : '#334155';
+          const el = document.getElementById('forecastChart');
+          if(el){
+            this.charts.forecast && this.charts.forecast.destroy && this.charts.forecast.destroy();
+            const labels = Array.from({length: 14}, (_,i)=> 'D+'+i);
+            const usage = labels.map((_,i)=> 40 + i*3 + (Math.random()*6-3));
+            const cap = labels.map(()=> 80);
+            this.charts.forecast = new Chart(el.getContext('2d'), {
+              type: 'line',
+              data: { labels, datasets:[
+                { label:'Projected Usage', data: usage, borderColor:'#6366f1', backgroundColor:'rgba(99,102,241,0.15)', fill:true, tension:0.35, borderWidth:3, pointRadius:0 },
+                { label:'Cap', data: cap, borderColor:'#ef4444', borderDash:[6,6], fill:false, tension:0, borderWidth:2, pointRadius:0 }
+              ] },
+              options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{ labels:{ color:text } } }, scales:{ x:{ grid:{ color:grid }, ticks:{ color:text } }, y:{ grid:{ color:grid }, ticks:{ color:text }, beginAtZero:true } } }
+            });
+          }
+        },
+
+        // UTIL
+        formatNumber(n){ return Intl.NumberFormat().format(n); },
+        toast(msg){ const toastEl = document.querySelector('[x-ref="toasts"]'); if (toastEl && toastEl.__x) { toastEl.__x.$data.addToast(msg); return; } window.__queuedToasts = window.__queuedToasts || []; window.__queuedToasts.push(msg); setTimeout(()=>{ const el=document.querySelector('[x-ref="toasts"]'); if(el && el.__x && window.__queuedToasts && window.__queuedToasts.length){ window.__queuedToasts.forEach(m=>el.__x.$data.addToast(m)); window.__queuedToasts=[]; } }, 50); },
+
+        // SIDEBAR
+        sidebar: [
+          { label:'Dashboard', href:'index.html' },
+          { label:'Resellers', href:'tenants-all-clients.html' },
+          { label:'Tenants', href:'Tenants-details.html' },
+          { label:'Global Catalog', href:'global-catalog.html' },
+          { label:'Plans & Packages', href:'plans-packages.html' },
+          { label:'Billing & Finance', href:'Billing-Finance.html' },
+          { label:'Usage & Quotas', href:'usage-and-quotas1.html' },
+          { label:'Global Channels Registry', href:'Global channels-Registry.html' },
+          { label:'Templates & Catalog', href:'content-Template-catalog.html' },
+          { label:'Compliance & Policies', href:'orchestration-policies.html' },
+          { label:'Security & Platform Keys', href:'security-&-secrets.html' },
+          { label:'Domains & Routing', href:'Dominandwhitelabel.html' },
+          { label:'Deliverability', href:'Deliverablility.html' },
+          { label:'Message Trace & DLQ', href:'interactive-crud.html' },
+          { label:'Webhooks', href:'Webhooks.html' },
+          { label:'System Health & Queues', href:'system.health.html' },
+          { label:'Reports & Analytics', href:'#' },
+          { label:'Audit Log', href:'compliance-Audit-Detailed.html' },
+          { label:'Admin Users & Roles', href:'user-management.html' },
+          { label:'Access Control & SSO', href:'#' },
+          { label:'Settings', href:'#' }
+        ]
+      }
+    }
+  </script>
+  <!-- Alpine.js -->
+  <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <!-- Lucide icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script>
+    // Suppress Tailwind CDN production warning banner by overriding console.warn once
+    const _warn = console.warn; console.warn = function(msg){ if(String(msg||'').includes('cdn.tailwindcss.com should not be used in production')) return; _warn.apply(console, arguments); };
+  </script>
+  <style>
+    html, body { height: 100%; overflow-x: hidden; }
+    [x-cloak] { display: none !important; }
+    /* Scrollbars (match index.html style) */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 9999px; border: 1px solid transparent; background-clip: padding-box; transition: all 0.2s ease; }
+    ::-webkit-scrollbar-thumb:hover { background: #64748b; background-clip: padding-box; }
+    .dark ::-webkit-scrollbar-thumb { background: #64748b; }
+    .dark ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .main-content { overflow-y: auto; scrollbar-gutter: stable; min-height: calc(100vh - 160px); }
+  </style>
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#111827" />
+</head>
+<body class="bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased">
+  <div class="w-full h-screen">
+    <!-- Sidebar -->
+    <aside class="hidden lg:flex fixed left-0 top-0 bottom-0 w-72 flex-col border-r border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 backdrop-blur z-50">
+      <div class="h-16 flex items-center gap-3 px-5 border-b border-slate-200 dark:border-slate-800">
+        <div class="w-8 h-8 rounded bg-brand-600 text-white grid place-content-center font-bold">A</div>
+        <div>
+          <div class="text-sm font-semibold">Admin</div>
+          <div class="text-xs text-slate-500">Environment: <span class="font-medium" x-text="env"></span></div>
+        </div>
+      </div>
+      <nav class="flex-1 overflow-y-auto py-3">
+        <ul class="text-sm space-y-1 px-3">
+          <template x-for="item in sidebar" :key="item.label">
+            <li>
+              <a :href="item.href || '#'"
+                 :class="item.label==='Usage & Quotas' ? 'bg-brand-50 dark:bg-slate-800 text-brand-700 dark:text-white' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'"
+                 class="flex items-center gap-3 px-3 py-2 rounded transition">
+                <span x-text="item.label"></span>
+              </a>
+            </li>
+          </template>
+        </ul>
+      </nav>
+      <div class="p-3 border-t border-slate-200 dark:border-slate-800">
+        <button @click="toggleTheme()" class="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+          <i data-lucide="moon" class="w-4 h-4" x-show="$data.theme==='light'"></i>
+          <i data-lucide="sun" class="w-4 h-4" x-show="$data.theme==='dark'"></i>
+          <span>Toggle Theme</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <div class="lg:pl-72 flex flex-col min-w-0 h-screen">
+      <!-- Topbar -->
+      <header class="h-16 flex items-center gap-3 px-4 border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 backdrop-blur sticky top-2 z-40">
+        <button class="lg:hidden inline-flex items-center justify-center p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="mobileSidebar=true" aria-label="Open menu"><i data-lucide="menu" class="w-5 h-5"></i></button>
+        <div class="hidden lg:flex items-center gap-2 text-slate-500">
+          <i data-lucide="home" class="w-4 h-4"></i>
+          <span class="text-xs">Home</span>
+          <span class="text-xs">›</span>
+          <span class="text-xs">Admin</span>
+          <span class="text-xs">›</span>
+          <span class="text-xs font-medium">Usage & Quotas</span>
+        </div>
+        <div class="flex-1 min-w-0 flex items-center justify-center">
+          <div class="w-full max-w-2xl relative">
+            <input x-model.debounce.300ms="filters.q" @keydown.slash.window.prevent="$el.focus()" type="text" placeholder="Omnisearch (press /)" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded pl-9 pr-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-500" aria-label="Search" />
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button class="relative p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="openNotifications()" aria-label="Notifications">
+            <i data-lucide="bell" class="w-5 h-5"></i>
+            <span class="absolute -top-0.5 -right-0.5 w-2 h-2 bg-red-500 rounded-full" x-show="notifications.filter(n=>!n.read).length>0"></span>
+          </button>
+          <button class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="helpOpen=true" aria-label="Help"><i data-lucide="help-circle" class="w-5 h-5"></i></button>
+        </div>
+      </header>
+
+      <!-- Sticky Filters -->
+      <div class="sticky top-16 z-30 bg-white/95 dark:bg-slate-950/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+        <div class="px-4 py-3 mx-auto w-full max-w-7xl">
+          <div class="grid grid-cols-1 gap-3 xl:grid-cols-12">
+            <div class="xl:col-span-9 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-2">
+              <select x-model="filters.scope" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="all">All</option><option value="reseller:1">Reseller:R1</option><option value="tenant:1">Tenant:T1</option></select>
+              <select x-model="filters.env" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="prod">Prod</option><option value="stage">Stage</option><option value="dev">Dev</option><option value="*">*</option></select>
+              <select x-model="filters.range" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>24h</option><option>7d</option><option>30d</option><option>90d</option><option>mtd</option><option>ytd</option></select>
+              <select x-model="filters.tz" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>UTC</option><option>Asia/Kolkata</option><option>America/New_York</option></select>
+              <select x-model="filters.channel" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="*">All Channels</option><option value="whatsapp">WhatsApp</option><option value="sms">SMS</option><option value="email">Email</option><option value="rcs">RCS</option><option value="voice">Voice</option></select>
+              <select x-model="filters.module" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="*">All Modules</option><option value="inbox">Inbox</option><option value="bot">Bot</option><option value="campaigns">Campaigns</option><option value="webhooks">Webhooks</option><option value="api">API</option><option value="storage">Storage</option><option value="indexing">Indexing</option><option value="dlq">DLQ</option><option value="compute">Compute</option></select>
+              <select x-model="filters.status" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="*">Any Status</option><option value="ok">OK</option><option value="warn">Near-cap</option><option value="breached">Breached</option></select>
+              <select x-model="filters.density" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select>
+            </div>
+            <div class="xl:col-span-3 flex flex-wrap gap-2 items-center justify-end">
+              <button @click="refresh()" :disabled="refreshing" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-brand-500">
+                <i data-lucide="refresh-cw" :class="refreshing ? 'animate-spin' : ''" class="w-4 h-4"></i>
+                <span x-text="refreshing ? 'Refreshing...' : 'Refresh'"></span>
+              </button>
+              <button @click="exportData('csv')" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                Export
+              </button>
+              <button @click="openSavedViews()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                <i data-lucide="bookmark" class="w-4 h-4"></i>
+                Saved Views
+              </button>
+            </div>
+          </div>
+          <!-- Tabs -->
+          <div class="pt-3 overflow-x-auto scrollbar-tabs" @keydown.arrow-right.prevent="nextTab()" @keydown.arrow-left.prevent="prevTab()">
+            <div role="tablist" aria-label="Usage tabs" class="flex items-center gap-2 text-sm min-w-max">
+              <template x-for="t in tabs" :key="t.id">
+                <button :id="'tab-'+t.id" role="tab" :aria-selected="currentTab===t.id" :aria-controls="'panel-'+t.id" :tabindex="currentTab===t.id? '0':'-1'" @click="setTab(t.id)" :class="currentTab===t.id ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'" class="inline-flex items-center gap-2 px-3 py-1.5 rounded focus:outline-none focus:ring-2 focus:ring-brand-500">
+                  <i :data-lucide="t.icon" class="w-4 h-4"></i>
+                  <span x-text="t.label"></span>
+                </button>
+              </template>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Content -->
+      <main class="p-4 main-content">
+        <div class="mx-auto w-full max-w-7xl space-y-6">
+          <!-- KPI Chips Row -->
+          <section class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6">
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-3 bg-white dark:bg-slate-900"><div class="text-xs text-slate-500">Total messages</div><div class="text-xl font-semibold" x-text="formatNumber(kpis.totalMessages)"></div></div>
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-3 bg-white dark:bg-slate-900"><div class="text-xs text-slate-500">API calls</div><div class="text-xl font-semibold" x-text="formatNumber(kpis.apiCalls)"></div></div>
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-3 bg-white dark:bg-slate-900"><div class="text-xs text-slate-500">Webhooks</div><div class="text-xl font-semibold" x-text="formatNumber(kpis.webhooks)"></div></div>
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-3 bg-white dark:bg-slate-900"><div class="text-xs text-slate-500">Storage used (GB)</div><div class="text-xl font-semibold" x-text="kpis.storageGb"></div></div>
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-3 bg-white dark:bg-slate-900"><div class="text-xs text-slate-500">Queue time p95 (ms)</div><div class="text-xl font-semibold" x-text="kpis.queueP95"></div></div>
+            <div class="rounded border border-slate-200 dark:border-slate-800 p-3 bg-white dark:bg-slate-900"><div class="text-xs text-slate-500">Near cap / Breaches</div><div class="text-xl font-semibold" x-text="kpis.nearCap+' / '+kpis.breaches"></div></div>
+          </section>
+
+          <!-- OVERVIEW TAB -->
+          <section x-show="currentTab==='overview'" :aria-labelledby="'tab-overview'" :id="'panel-overview'" role="tabpanel" x-transition>
+            <div class="grid gap-3 lg:grid-cols-3">
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900 lg:col-span-2">
+                <div class="flex items-center gap-2 mb-2"><i data-lucide="bar-chart-2" class="w-4 h-4"></i><h3 class="font-medium">Usage Summary</h3></div>
+                <canvas id="overviewUsage" class="w-full h-56"></canvas>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="flex items-center gap-2 mb-2"><i data-lucide="zap" class="w-4 h-4"></i><h3 class="font-medium">Quick Actions</h3></div>
+                <div class="grid gap-2 text-sm">
+                  <button class="px-3 py-2 rounded border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500" @click="openOverride()">Create Override</button>
+                  <button class="px-3 py-2 rounded border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500" @click="runForecast()">Run Forecast</button>
+                  <button class="px-3 py-2 rounded border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500" @click="openBackfill()">Backfill / Recalculate</button>
+                  <button class="px-3 py-2 rounded bg-brand-600 text-white focus:outline-none focus:ring-2 focus:ring-brand-500" @click="openCreate()">Create Item (Modal)</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Demo Form -->
+            <div class="grid gap-3 lg:grid-cols-3 mt-3">
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="flex items-center gap-2 mb-3"><i data-lucide="square-pen" class="w-4 h-4"></i><h3 class="font-medium">Demo Form</h3></div>
+                <div class="grid gap-3 text-sm">
+                  <div>
+                    <label for="name" class="block text-slate-500 mb-1">Name</label>
+                    <input id="name" x-model="form.name" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="John Doe" />
+                    <p class="text-xs text-red-600 mt-1" x-text="form.errors.name"></p>
+                  </div>
+                  <div>
+                    <label for="email" class="block text-slate-500 mb-1">Email</label>
+                    <input id="email" x-model="form.email" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="john@example.com" />
+                    <p class="text-xs text-red-600 mt-1" x-text="form.errors.email"></p>
+                  </div>
+                  <div class="flex justify-end gap-2">
+                    <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500" @click="form.name=''; form.email=''; form.errors={}; toast('Form cleared')">Clear</button>
+                    <button class="px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900" @click="submitForm()">Submit</button>
+                  </div>
+                </div>
+              </div>
+              <div class="lg:col-span-2 rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="flex items-center justify-between mb-2">
+                  <div class="flex items-center gap-2"><i data-lucide="users" class="w-4 h-4"></i><h3 class="font-medium">Users (Dummy Data)</h3></div>
+                  <div class="flex items-center gap-2 text-sm">
+                    <div class="relative" x-data="{open:false}">
+                      <button class="px-2 py-1 rounded border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500" @click="open=!open" aria-haspopup="menu" aria-expanded="open" title="Bulk actions">Bulk</button>
+                      <div x-show="open" @click.outside="open=false" x-transition class="absolute right-0 mt-2 w-40 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded shadow z-10">
+                        <button class="w-full text-left px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800" @click="toast('Bulk Notify'); open=false">Notify</button>
+                        <button class="w-full text-left px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800" @click="toast('Bulk Export'); open=false">Export</button>
+                      </div>
+                    </div>
+                    <button class="px-2 py-1 rounded border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500" @click="toast('Create clicked'); openCreate()" title="Create user">Create</button>
+                    <button class="px-2 py-1 rounded border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500" @click="toast('Save clicked')" title="Save changes">Save</button>
+                    <button class="px-2 py-1 rounded border border-red-300 text-red-600 focus:outline-none focus:ring-2 focus:ring-red-500" @click="toast('Delete clicked')" title="Delete selected">Delete</button>
+                  </div>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-sm">
+                    <thead class="text-left text-slate-500">
+                      <tr>
+                        <th class="py-2">Name</th>
+                        <th class="py-2">Email</th>
+                        <th class="py-2">Status</th>
+                        <th class="py-2 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <template x-for="u in users" :key="u.id">
+                        <tr class="border-t border-slate-100 dark:border-slate-800">
+                          <td class="py-2 font-medium" x-text="u.name"></td>
+                          <td class="py-2" x-text="u.email"></td>
+                          <td class="py-2"><span class="text-xs px-2 py-1 rounded" :class="u.status==='Active' ? 'bg-emerald-100 text-emerald-700' : (u.status==='Paused' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-700')" x-text="u.status"></span></td>
+                          <td class="py-2">
+                            <div class="flex items-center gap-2 justify-end">
+                              <button class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500" @click="onEdit(u)" title="Edit">Edit</button>
+                              <button class="text-xs px-2 py-1 rounded bg-red-600 text-white focus:outline-none focus:ring-2 focus:ring-red-500" @click="onDelete(u)" title="Delete">Delete</button>
+                              <div class="relative" x-data="{open:false}">
+                                <button class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500" @click="open=!open" aria-haspopup="menu" aria-expanded="open" title="More actions"><i data-lucide="more-horizontal" class="w-4 h-4"></i></button>
+                                <div x-show="open" @click.outside="open=false" x-transition class="absolute right-0 mt-2 w-40 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded shadow z-10">
+                                  <button class="w-full text-left px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800" @click="toast('Notify '+u.name); open=false">Notify</button>
+                                  <button class="w-full text-left px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800" @click="toast('View details of '+u.name); open=false">View Details</button>
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+                      </template>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- AGGREGATES TAB -->
+          <section x-show="currentTab==='aggregates'" :aria-labelledby="'tab-aggregates'" :id="'panel-aggregates'" role="tabpanel" x-transition class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center gap-2 mb-2"><i data-lucide="bar-chart-2" class="w-4 h-4"></i><h3 class="font-medium">Aggregates</h3></div>
+            <p class="text-sm text-slate-600 dark:text-slate-400">Platform overview across dimensions. Buttons below are wired with dummy actions.</p>
+            <div class="mt-3 flex flex-wrap gap-2">
+              <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500" @click="brushDrill()">Brush/Drill</button>
+              <button class="px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500" @click="openByTenant()">Open By Tenant</button>
+            </div>
+          </section>
+
+          <!-- BY-RESELLER TAB -->
+          <section x-show="currentTab==='by-reseller'" :aria-labelledby="'tab-by-reseller'" :id="'panel-by-reseller'" role="tabpanel" x-transition class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center gap-2 mb-2"><i data-lucide="layers" class="w-4 h-4"></i><h3 class="font-medium">By Reseller</h3></div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead class="text-left text-slate-500">
+                  <tr><th class="py-2">Reseller</th><th class="py-2">Tenants</th><th class="py-2">Messages</th><th class="py-2">Near/Breached</th><th class="py-2 text-right">Actions</th></tr>
+                </thead>
+                <tbody>
+                  <tr class="border-t border-slate-100 dark:border-slate-800"><td class="py-2">TechCorp</td><td class="py-2">12</td><td class="py-2">520,000</td><td class="py-2">2/1</td><td class="py-2 text-right"><button class="text-xs px-2 py-1 rounded border focus:outline-none focus:ring-2 focus:ring-brand-500" @click="toast('Open Reseller')">Open</button> <button class="text-xs px-2 py-1 rounded border focus:outline-none focus:ring-2 focus:ring-brand-500" @click="openOverride()">Create Override</button></td></tr>
+                  <tr class="border-t border-slate-100 dark:border-slate-800"><td class="py-2">GlobalSys</td><td class="py-2">8</td><td class="py-2">410,000</td><td class="py-2">1/0</td><td class="py-2 text-right"><button class="text-xs px-2 py-1 rounded border focus:outline-none focus:ring-2 focus:ring-brand-500" @click="toast('Open Reseller')">Open</button> <button class="text-xs px-2 py-1 rounded border focus:outline-none focus:ring-2 focus:ring-brand-500" @click="openOverride()">Create Override</button></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- BY-TENANT TAB -->
+          <section x-show="currentTab==='by-tenant'" :aria-labelledby="'tab-by-tenant'" :id="'panel-by-tenant'" role="tabpanel" x-transition class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center gap-2 mb-2"><i data-lucide="users" class="w-4 h-4"></i><h3 class="font-medium">By Tenant</h3></div>
+            <p class="text-sm text-slate-600 dark:text-slate-400">Virtualized table placeholder with actions.</p>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead class="text-left text-slate-500">
+                  <tr><th class="py-2">Tenant</th><th class="py-2">Reseller</th><th class="py-2">Messages</th><th class="py-2">Status</th><th class="py-2 text-right">Actions</th></tr>
+                </thead>
+                <tbody>
+                  <tr class="border-t border-slate-100 dark:border-slate-800"><td class="py-2">BlueApps</td><td class="py-2">R1</td><td class="py-2">124,000</td><td class="py-2"><span class="text-xs px-2 py-1 rounded bg-emerald-100 text-emerald-700">OK</span></td><td class="py-2 text-right"><button class="text-xs px-2 py-1 rounded border focus:outline-none focus:ring-2 focus:ring-brand-500" @click="toast('Open Tenant Drawer')">Open</button> <button class="text-xs px-2 py-1 rounded border focus:outline-none focus:ring-2 focus:ring-brand-500" @click="openOverride()">Create Override</button></td></tr>
+                  <tr class="border-t border-slate-100 dark:border-slate-800"><td class="py-2">Sunrise Co</td><td class="py-2">R2</td><td class="py-2">98,000</td><td class="py-2"><span class="text-xs px-2 py-1 rounded bg-amber-100 text-amber-700">Near</span></td><td class="py-2 text-right"><button class="text-xs px-2 py-1 rounded border focus:outline-none focus:ring-2 focus:ring-brand-500" @click="toast('Open Tenant Drawer')">Open</button> <button class="text-xs px-2 py-1 rounded border focus:outline-none focus:ring-2 focus:ring-brand-500" @click="openOverride()">Create Override</button></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- BY-CHANNEL TAB -->
+          <section x-show="currentTab==='by-channel'" :aria-labelledby="'tab-by-channel'" :id="'panel-by-channel'" role="tabpanel" x-transition class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center gap-2 mb-2"><i data-lucide="git-compare" class="w-4 h-4"></i><h3 class="font-medium">By Channel</h3></div>
+            <p class="text-sm text-slate-600 dark:text-slate-400">Compare WA/SMS/Email/Voice; provider costs are informational only.</p>
+            <div class="mt-2 flex gap-2 text-sm"><button class="px-3 py-1.5 rounded border focus:outline-none focus:ring-2 focus:ring-brand-500" @click="openTrace()">Open Trace</button><button class="px-3 py-1.5 rounded border focus:outline-none focus:ring-2 focus:ring-brand-500" @click="openDeliverability()">Open Deliverability</button></div>
+          </section>
+
+          <!-- BY-MODULE TAB -->
+          <section x-show="currentTab==='by-module'" :aria-labelledby="'tab-by-module'" :id="'panel-by-module'" role="tabpanel" x-transition class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center gap-2 mb-2"><i data-lucide="grid" class="w-4 h-4"></i><h3 class="font-medium">By Module</h3></div>
+            <div class="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+              <template x-for="m in ['Inbox','Bot & Flows','Knowledge Base','Campaigns','Webhooks','API','Storage','Indexing','Voice']" :key="m">
+                <div class="rounded border border-slate-200 dark:border-slate-800 p-3 bg-white dark:bg-slate-900">
+                  <div class="flex items-center justify-between"><h4 class="font-medium text-sm" x-text="m"></h4><button class="text-xs px-2 py-1 rounded border focus:outline-none focus:ring-2 focus:ring-brand-500" @click="openOverride()" title="Edit Quota">Edit Quota</button></div>
+                  <div class="mt-2 text-xs text-slate-500">Usage vs Cap (demo)</div>
+                  <div class="mt-1 h-2 bg-slate-200 dark:bg-slate-800 rounded"><div class="h-2 bg-brand-600 rounded" :style="'width:'+ (20+Math.random()*60).toFixed(0)+'%' "></div></div>
+                </div>
+              </template>
+            </div>
+          </section>
+
+          <!-- QUOTA PROFILES TAB -->
+          <section x-show="currentTab==='quota-profiles'" :aria-labelledby="'tab-quota-profiles'" :id="'panel-quota-profiles'" role="tabpanel" x-transition class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center gap-2 mb-2"><i data-lucide="sliders" class="w-4 h-4"></i><h3 class="font-medium">Quota Profiles</h3></div>
+            <div class="flex gap-2 mb-2">
+              <button class="px-3 py-2 text-sm rounded border focus:outline-none focus:ring-2 focus:ring-brand-500" @click="createQuotaProfile()">Create Profile</button>
+              <button class="px-3 py-2 text-sm rounded border focus:outline-none focus:ring-2 focus:ring-brand-500" @click="validateProfiles()">Validate</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead class="text-left text-slate-500"><tr><th class="py-2">Profile</th><th class="py-2">Summary</th><th class="py-2">Linked Plans</th><th class="py-2">Status</th><th class="py-2 text-right">Actions</th></tr></thead>
+                <tbody>
+                  <tr class="border-t border-slate-100 dark:border-slate-800"><td class="py-2">Standard</td><td class="py-2">50k msg/day; API 50 rps</td><td class="py-2">Basic, Growth</td><td class="py-2"><span class="text-xs px-2 py-1 rounded bg-emerald-100 text-emerald-700">Active</span></td><td class="py-2 text-right"><button class="text-xs px-2 py-1 rounded border focus:outline-none focus:ring-2 focus:ring-brand-500" @click="openQuotaProfile('Standard')">Open</button> <button class="text-xs px-2 py-1 rounded border focus:outline-none focus:ring-2 focus:ring-brand-500" @click="duplicateQuotaProfile('Standard')">Duplicate</button></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- OVERRIDES TAB -->
+          <section x-show="currentTab==='overrides'" :aria-labelledby="'tab-overrides'" :id="'panel-overrides'" role="tabpanel" x-transition class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center gap-2 mb-2"><i data-lucide="square-pen" class="w-4 h-4"></i><h3 class="font-medium">Overrides</h3></div>
+            <div class="mb-2"><button class="px-3 py-2 text-sm rounded bg-emerald-600 text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" @click="openOverride()">Create Override</button></div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead class="text-left text-slate-500"><tr><th class="py-2">Level</th><th class="py-2">Subject</th><th class="py-2">Field</th><th class="py-2">Window</th><th class="py-2">Mode</th><th class="py-2">Status</th><th class="py-2 text-right">Actions</th></tr></thead>
+                <tbody>
+                  <tr class="border-t border-slate-100 dark:border-slate-800"><td class="py-2">Tenant</td><td class="py-2">tnt_123</td><td class="py-2">sms/day: 50k → 100k</td><td class="py-2">2025-09-10 → 2025-10-10</td><td class="py-2">Soft</td><td class="py-2">Active</td><td class="py-2 text-right"><button class="text-xs px-2 py-1 rounded border focus:outline-none focus:ring-2 focus:ring-brand-500" @click="openOverride()">Edit</button> <button class="text-xs px-2 py-1 rounded border focus:outline-none focus:ring-2 focus:ring-brand-500" @click="toast('Expire now')">Expire now</button></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- ALERTS TAB -->
+          <section x-show="currentTab==='alerts'" :aria-labelledby="'tab-alerts'" :id="'panel-alerts'" role="tabpanel" x-transition class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center gap-2 mb-2"><i data-lucide="bell" class="w-4 h-4"></i><h3 class="font-medium">Alerts & Notifications</h3></div>
+            <div class="flex gap-2 mb-2 text-sm"><button class="px-3 py-2 rounded border focus:outline-none focus:ring-2 focus:ring-brand-500" @click="addThreshold()">Add Threshold</button><button class="px-3 py-2 rounded border focus:outline-none focus:ring-2 focus:ring-brand-500" @click="addRecipient()">Add Recipient</button></div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead class="text-left text-slate-500"><tr><th class="py-2">Subject</th><th class="py-2">Metric</th><th class="py-2">Threshold</th><th class="py-2">At</th><th class="py-2">Status</th><th class="py-2 text-right">Actions</th></tr></thead>
+                <tbody>
+                  <tr class="border-t border-slate-100 dark:border-slate-800"><td class="py-2">tnt_123</td><td class="py-2">sms/day</td><td class="py-2">85%</td><td class="py-2">2025-09-10 10:00</td><td class="py-2">Open</td><td class="py-2 text-right"><button class="text-xs px-2 py-1 rounded border focus:outline-none focus:ring-2 focus:ring-brand-500" @click="acknowledgeAlert('tnt_123')">Acknowledge</button> <button class="text-xs px-2 py-1 rounded border focus:outline-none focus:ring-2 focus:ring-brand-500" @click="closeAlert('tnt_123')">Close</button></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- ENFORCEMENT TAB -->
+          <section x-show="currentTab==='enforcement'" :aria-labelledby="'tab-enforcement'" :id="'panel-enforcement'" role="tabpanel" x-transition class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center gap-2 mb-2"><i data-lucide="shield-alert" class="w-4 h-4"></i><h3 class="font-medium">Enforcement</h3></div>
+            <div class="grid gap-3 md:grid-cols-2">
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-3">
+                <h4 class="font-medium text-sm mb-2">Policy Matrix (demo)</h4>
+                <div class="text-sm space-y-2">
+                  <div class="flex items-center justify-between"><span>Soft (warn)</span><button class="px-2 py-1 rounded border focus:outline-none focus:ring-2 focus:ring-brand-500" @click="savePolicy('soft')">Save</button></div>
+                  <div class="flex items-center justify-between"><span>Degrade (throttle)</span><button class="px-2 py-1 rounded border focus:outline-none focus:ring-2 focus:ring-brand-500" @click="savePolicy('degrade')">Save</button></div>
+                  <div class="flex items-center justify-between"><span>Hard block</span><button class="px-2 py-1 rounded border focus:outline-none focus:ring-2 focus:ring-brand-500" @click="savePolicy('hard')">Save</button></div>
+                </div>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-3">
+                <h4 class="font-medium text-sm mb-2">Live Controls</h4>
+                <div class="flex flex-wrap gap-2 text-sm">
+                  <button class="px-3 py-2 rounded border focus:outline-none focus:ring-2 focus:ring-brand-500" @click="pauseEnforcement()">Pause Enforcement</button>
+                  <button class="px-3 py-2 rounded border focus:outline-none focus:ring-2 focus:ring-brand-500" @click="overrideEnforcement()">Override Enforcement</button>
+                  <button class="px-3 py-2 rounded border focus:outline-none focus:ring-2 focus:ring-brand-500" @click="addExemption()">Add Exemption</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- FORECASTS TAB -->
+          <section x-show="currentTab==='forecasts'" :aria-labelledby="'tab-forecasts'" :id="'panel-forecasts'" role="tabpanel" x-transition class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center gap-2 mb-2"><i data-lucide="trending-up" class="w-4 h-4"></i><h3 class="font-medium">Forecasts & Anomalies</h3></div>
+            <p class="text-sm text-slate-600 dark:text-slate-400">Predicted usage vs cap (demo). Use the header action to open results drawer.</p>
+            <div class="mt-2"><button class="px-3 py-2 text-sm rounded border focus:outline-none focus:ring-2 focus:ring-brand-500" @click="runForecast()">Run Forecast</button></div>
+          </section>
+
+          <!-- BACKFILL TAB -->
+          <section x-show="currentTab==='backfill'" :aria-labelledby="'tab-backfill'" :id="'panel-backfill'" role="tabpanel" x-transition class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center gap-2 mb-2"><i data-lucide="history" class="w-4 h-4"></i><h3 class="font-medium">Backfill & Recalculate</h3></div>
+            <p class="text-sm text-slate-600 dark:text-slate-400">Data hygiene & reconciliation (demo). Use header button to open modal.</p>
+            <div class="mt-2"><button class="px-3 py-2 text-sm rounded border focus:outline-none focus:ring-2 focus:ring-brand-500" @click="openBackfill()">Open Backfill</button></div>
+          </section>
+
+          <!-- EXPORTS TAB -->
+          <section x-show="currentTab==='exports'" :aria-labelledby="'tab-exports'" :id="'panel-exports'" role="tabpanel" x-transition class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center gap-2 mb-2"><i data-lucide="download" class="w-4 h-4"></i><h3 class="font-medium">Exports</h3></div>
+            <div class="flex gap-2 text-sm">
+              <button class="px-3 py-2 rounded border focus:outline-none focus:ring-2 focus:ring-brand-500" @click="exportData('csv')">Export CSV</button>
+              <button class="px-3 py-2 rounded border focus:outline-none focus:ring-2 focus:ring-brand-500" @click="exportData('json')">Export JSON</button>
+            </div>
+          </section>
+
+          <!-- LOGS TAB -->
+          <section x-show="currentTab==='logs'" :aria-labelledby="'tab-logs'" :id="'panel-logs'" role="tabpanel" x-transition class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center gap-2 mb-2"><i data-lucide="list" class="w-4 h-4"></i><h3 class="font-medium">Logs</h3></div>
+            <p class="text-sm text-slate-600 dark:text-slate-400">Operational logs placeholder. Filters and export wired with dummy actions.</p>
+            <div class="mt-2 flex gap-2 text-sm"><button class="px-3 py-2 rounded border focus:outline-none focus:ring-2 focus:ring-brand-500" @click="toast('Filter applied')">Apply Filter</button><button class="px-3 py-2 rounded border focus:outline-none focus:ring-2 focus:ring-brand-500" @click="exportData('csv')">Export</button></div>
+          </section>
+
+          <!-- AUDIT TAB -->
+          <section x-show="currentTab==='audit'" :aria-labelledby="'tab-audit'" :id="'panel-audit'" role="tabpanel" x-transition class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center gap-2 mb-2"><i data-lucide="file-text" class="w-4 h-4"></i><h3 class="font-medium">Audit</h3></div>
+            <p class="text-sm text-slate-600 dark:text-slate-400">Immutable audit placeholder. Export evidence wired with dummy action.</p>
+            <div class="mt-2"><button class="px-3 py-2 text-sm rounded border focus:outline-none focus:ring-2 focus:ring-brand-500" @click="exportEvidencePack()">Export Evidence Pack</button></div>
+          </section>
+
+          <!-- SETTINGS TAB -->
+          <section x-show="currentTab==='settings'" :aria-labelledby="'tab-settings'" :id="'panel-settings'" role="tabpanel" x-transition class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center gap-2 mb-2"><i data-lucide="settings" class="w-4 h-4"></i><h3 class="font-medium">Settings</h3></div>
+            <div class="grid gap-3 md:grid-cols-2 text-sm">
+              <div><label class="block text-slate-500 mb-1" for="resetDay">Reset policy (day)</label><input id="resetDay" type="number" min="1" max="28" value="1" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+              <div><label class="block text-slate-500 mb-1" for="thresholds">Threshold defaults</label><input id="thresholds" value="70/85/100" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+              <div><label class="block text-slate-500 mb-1" for="enfDefault">Enforcement default</label><select id="enfDefault" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>Soft</option><option>Degrade</option><option>Hard</option></select></div>
+              <div><label class="block text-slate-500 mb-1" for="forecastModel">Forecast model</label><select id="forecastModel" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>On</option><option>Off</option></select></div>
+            </div>
+            <div class="mt-3 flex justify-end"><button class="px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900" @click="toast('Settings saved (demo)')">Save Settings</button></div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Forecast Job Modal (dummy form) -->
+  <div x-show="forecastJobOpen" x-transition x-cloak class="fixed inset-0 z-50" @keydown.escape.window="forecastJobOpen=false">
+    <div class="absolute inset-0 bg-black/40" @click="forecastJobOpen=false"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-semibold">Run Forecast (Demo)</h3>
+        <button @click="forecastJobOpen=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div>
+          <label class="block text-slate-500 mb-1">Range</label>
+          <select x-model="forecastJob.range" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="24h">Last 24h</option><option value="7d">Last 7d</option><option value="30d">Last 30d</option></select>
+        </div>
+        <div>
+          <label class="block text-slate-500 mb-1">Scope</label>
+          <select x-model="forecastJob.scope" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="all">All</option><option value="reseller:all">All Resellers</option><option value="tenant:top50">Top 50 Tenants</option></select>
+        </div>
+        <div>
+          <label class="block text-slate-500 mb-1">Model</label>
+          <select x-model="forecastJob.model" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="standard">Standard</option><option value="conservative">Conservative</option><option value="aggressive">Aggressive</option></select>
+        </div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="forecastJobOpen=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900" @click="submitForecast()">Run</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Saved Views Modal -->
+  <div x-show="savedViewsOpen" x-transition x-cloak class="fixed inset-0 z-50" @keydown.escape.window="savedViewsOpen=false" x-init="window.addEventListener('open-saved-views', ()=>{ savedViewsOpen=true; })">
+    <div class="absolute inset-0 bg-black/40" @click="savedViewsOpen=false"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg overflow-hidden">
+      <div class="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800">
+        <h3 class="font-semibold">Saved Views</h3>
+        <button @click="savedViewsOpen=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-4 space-y-2 text-sm">
+        <div class="p-3 rounded border border-slate-200 dark:border-slate-700 flex items-center justify-between">
+          <div>
+            <div class="font-medium">Default View</div>
+            <div class="text-slate-500">Standard filters</div>
+          </div>
+          <div class="flex gap-2">
+            <button class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700" @click="savedViewsOpen=false; toast('Loaded Default View')">Load</button>
+            <button class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700" @click="toast('Set as default (demo)')">Set Default</button>
+          </div>
+        </div>
+        <div class="p-3 rounded border border-slate-200 dark:border-slate-700 flex items-center justify-between">
+          <div>
+            <div class="font-medium">Near-cap — Last 7d</div>
+            <div class="text-slate-500">status=warn, range=7d</div>
+          </div>
+          <div class="flex gap-2">
+            <button class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700" @click="filters.status='warn'; filters.range='7d'; savedViewsOpen=false; toast('Loaded Near-cap view')">Load</button>
+            <button class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700" @click="toast('Delete view (demo)')">Delete</button>
+          </div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 p-4 border-t border-slate-200 dark:border-slate-800">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="savedViewsOpen=false">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile sidebar drawer -->
+  <div class="fixed inset-0 z-50 lg:hidden" x-show="mobileSidebar" x-transition x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="mobileSidebar=false"></div>
+    <aside class="absolute left-0 top-0 bottom-0 w-72 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 p-3 overflow-y-auto">
+      <div class="flex items-center justify-between h-12">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded bg-brand-600 text-white grid place-content-center font-bold">A</div>
+          <div class="text-sm font-semibold">Admin</div>
+        </div>
+        <button @click="mobileSidebar=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <nav class="py-3">
+        <ul class="text-sm space-y-1">
+          <template x-for="item in sidebar" :key="item.label">
+            <li>
+              <a :href="item.href || '#'" @click="mobileSidebar=false" :class="item.label==='Usage & Quotas' ? 'bg-brand-50 dark:bg-slate-800 text-brand-700 dark:text-white' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'" class="flex items-center gap-3 px-3 py-2 rounded transition"><span x-text="item.label"></span></a>
+            </li>
+          </template>
+        </ul>
+      </nav>
+      <div class="p-2">
+        <button @click="toggleTheme()" class="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"><i data-lucide="sun" class="w-4 h-4"></i> Toggle Theme</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Notifications Panel -->
+  <div x-show="showNotifications" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/20" @click="showNotifications=false"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg overflow-hidden">
+      <div class="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800">
+        <h3 class="font-semibold text-sm">Notifications</h3>
+        <button @click="markAllNotificationsAsRead()" class="text-xs text-brand-600 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300">Mark all as read</button>
+      </div>
+      <div class="max-h-80 overflow-y-auto">
+        <div x-show="notifications.length === 0" class="p-4 text-sm text-slate-500 dark:text-slate-400 text-center">No notifications</div>
+        <div x-show="notifications.length > 0">
+          <template x-for="notification in notifications" :key="notification.id">
+            <div class="border-b border-slate-100 dark:border-slate-800 last:border-b-0 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer">
+              <div class="p-4 flex items-start justify-between">
+                <div class="flex-1">
+                  <h4 class="text-sm font-medium" :class="!notification.read ? 'font-semibold' : ''" x-text="notification.title"></h4>
+                  <p class="text-xs text-slate-600 dark:text-slate-400 mt-1" x-text="notification.description"></p>
+                  <p class="text-xs text-slate-500 dark:text-slate-500 mt-1" x-text="notification.timestamp"></p>
+                </div>
+                <div class="flex items-center gap-2 ml-2">
+                  <span x-show="!notification.read" class="w-2 h-2 bg-blue-500 rounded-full" title="Unread"></span>
+                  <button @click="dismissNotification(notification.id)" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300" title="Dismiss"><i data-lucide="x" class="w-4 h-4"></i></button>
+                </div>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 p-4 border-t border-slate-200 dark:border-slate-800"><button class="px-3 py-2 text-sm rounded border" @click="showNotifications=false">Close</button></div>
+    </div>
+  </div>
+
+  <!-- Forecast Result Drawer -->
+  <div x-data="{open:false}" x-init="$watch('$root.__x.$data.forecastOpen', v=>open=v)" x-show="open" x-transition x-cloak @keydown.escape.window="open=false; $root.__x.$data.forecastOpen=false" class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="open=false; $root.__x.$data.forecastOpen=false"></div>
+    <div class="absolute right-0 top-0 bottom-0 w-full max-w-xl bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 p-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-semibold">Forecast Result (Demo)</h3>
+        <button @click="open=false; $root.__x.$data.forecastOpen=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="mt-3 h-64">
+        <canvas id="forecastChart" class="w-full h-full"></canvas>
+      </div>
+      <div class="mt-3 text-sm text-slate-600 dark:text-slate-400">Projected breach in ~5 days at current trajectory (demo).</div>
+      <div class="mt-4 flex justify-end gap-2"><button class="px-3 py-2 text-sm rounded border" @click="$root.__x.$data.toast('Create soft override (demo)')">Create Soft Override</button></div>
+    </div>
+  </div>
+
+  <!-- Backfill/Recalculate Modal -->
+  <div x-show="backfillOpen" x-transition x-cloak class="fixed inset-0 z-50" @keydown.escape.window="backfillOpen=false">
+    <div class="absolute inset-0 bg-black/40" @click="backfillOpen=false"></div>
+    <div class="absolute inset-x-0 top-24 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Backfill / Recalculate</h3><button @click="backfillOpen=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div><label class="block text-slate-500 mb-1">Range</label><select x-model="backfillRange" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="24h">Last 24h</option><option value="7d">Last 7d</option><option value="30d">Last 30d</option></select></div>
+        <div><label class="block text-slate-500 mb-1">Subjects</label><select x-model="backfillSubjects" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="reseller:all">All Resellers</option><option value="tenant:top50">Top 50 Tenants</option></select></div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2"><button class="px-3 py-2 text-sm rounded border" @click="backfillOpen=false">Cancel</button><button class="px-3 py-2 text-sm rounded bg-amber-600 text-white" @click="startBackfill()">Start</button></div>
+    </div>
+  </div>
+
+  <!-- Item Create/Edit Modal -->
+  <div x-show="modal.open" x-transition x-cloak class="fixed inset-0 z-50" @keydown.escape.window="modal.open=false">
+    <div class="absolute inset-0 bg-black/40" @click="modal.open=false"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-semibold" x-text="modal.mode==='create' ? 'Create Item' : 'Edit Item'"></h3>
+        <button @click="modal.open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div>
+          <label class="block text-slate-500 mb-1">Name</label>
+          <input x-model="modal.name" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="John Doe" />
+        </div>
+        <div>
+          <label class="block text-slate-500 mb-1">Email</label>
+          <input x-model="modal.email" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="john@example.com" />
+        </div>
+        <div>
+          <label class="block text-slate-500 mb-1">Status</label>
+          <select x-model="modal.status" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>Active</option><option>Invited</option><option>Paused</option></select>
+        </div>
+        <p class="text-xs text-red-600" x-text="modal.error"></p>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="modal.open=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900" @click="saveModal()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Override Editor Modal -->
+  <div x-show="overrideOpen" x-transition x-cloak class="fixed inset-0 z-50" @keydown.escape.window="overrideOpen=false">
+    <div class="absolute inset-0 bg-black/40" @click="overrideOpen=false"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Override Editor (Demo)</h3><button @click="overrideOpen=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 grid gap-3 md:grid-cols-2 text-sm">
+        <div><label class="block text-slate-500 mb-1">Level</label><select x-model="overrideLevel" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="tenant">Tenant</option><option value="reseller">Reseller</option></select></div>
+        <div><label class="block text-slate-500 mb-1">Subject ID</label><input x-model="overrideSubject" placeholder="tnt_123 or rsl_456" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+        <div><label class="block text-slate-500 mb-1">Field</label><input x-model="overrideField" placeholder="messages_per_day.sms" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+        <div><label class="block text-slate-500 mb-1">Mode</label><select x-model="overrideMode" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="soft">Soft</option><option value="degrade">Degrade</option><option value="hard">Hard</option></select></div>
+        <div><label class="block text-slate-500 mb-1">Start</label><input x-model="overrideStart" type="datetime-local" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+        <div><label class="block text-slate-500 mb-1">End</label><input x-model="overrideEnd" type="datetime-local" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+        <div class="md:col-span-2"><label class="block text-slate-500 mb-1">Reason</label><textarea x-model="overrideReason" rows="3" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="Why is this needed?"></textarea></div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2"><button class="px-3 py-2 text-sm rounded border" @click="overrideOpen=false">Cancel</button><button class="px-3 py-2 text-sm rounded bg-emerald-600 text-white" @click="saveOverride()">Save</button></div>
+    </div>
+  </div>
+
+  <!-- Help Modal -->
+  <div x-show="helpOpen" x-transition x-cloak class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="helpOpen=false"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg overflow-hidden">
+      <div class="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800">
+        <h3 class="font-semibold">Help & Shortcuts</h3>
+        <button @click="helpOpen=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-4 text-sm space-y-2">
+        <p>Use Left/Right arrows to navigate tabs. Press / to focus search.</p>
+        <p>All actions are wired with demo toasts and modals.</p>
+      </div>
+      <div class="flex justify-end gap-2 p-4 border-t border-slate-200 dark:border-slate-800"><button class="px-3 py-2 text-sm rounded border" @click="helpOpen=false">Close</button></div>
+    </div>
+  </div>
+
+  <!-- Deliverability Analytics Modal -->
+  <div x-show="deliverabilityOpen" x-transition x-cloak class="fixed inset-0 z-50" @keydown.escape.window="deliverabilityOpen=false">
+    <div class="absolute inset-0 bg-black/40" @click="deliverabilityOpen=false"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-4xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg overflow-hidden">
+      <div class="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800">
+        <h3 class="font-semibold">Deliverability Analytics</h3>
+        <button @click="deliverabilityOpen=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-6 space-y-6">
+        <!-- Channel Performance -->
+        <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="text-sm text-slate-500">WhatsApp</div>
+            <div class="text-2xl font-semibold text-green-600">98.2%</div>
+            <div class="text-xs text-slate-500">Delivered</div>
+          </div>
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="text-sm text-slate-500">SMS</div>
+            <div class="text-2xl font-semibold text-green-600">96.8%</div>
+            <div class="text-xs text-slate-500">Delivered</div>
+          </div>
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="text-sm text-slate-500">Email</div>
+            <div class="text-2xl font-semibold text-amber-600">94.1%</div>
+            <div class="text-xs text-slate-500">Delivered</div>
+          </div>
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="text-sm text-slate-500">Voice</div>
+            <div class="text-2xl font-semibold text-green-600">97.5%</div>
+            <div class="text-xs text-slate-500">Connected</div>
+          </div>
+        </div>
+
+        <!-- Issues & Recommendations -->
+        <div class="grid gap-4 md:grid-cols-2">
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <h4 class="font-medium mb-3 flex items-center gap-2"><i data-lucide="alert-triangle" class="w-4 h-4 text-amber-500"></i>Potential Issues</h4>
+            <div class="space-y-2 text-sm">
+              <div class="flex items-center justify-between p-2 rounded bg-amber-50 dark:bg-amber-900/20">
+                <span>Email bounce rate increased</span>
+                <span class="text-xs text-amber-600">+2.3%</span>
+              </div>
+              <div class="flex items-center justify-between p-2 rounded bg-red-50 dark:bg-red-900/20">
+                <span>SMS carrier issues detected</span>
+                <span class="text-xs text-red-600">3 regions</span>
+              </div>
+            </div>
+          </div>
+          <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <h4 class="font-medium mb-3 flex items-center gap-2"><i data-lucide="lightbulb" class="w-4 h-4 text-blue-500"></i>Recommendations</h4>
+            <div class="space-y-2 text-sm">
+              <div class="p-2 rounded bg-blue-50 dark:bg-blue-900/20">Consider email list cleanup</div>
+              <div class="p-2 rounded bg-blue-50 dark:bg-blue-900/20">Monitor SMS carrier performance</div>
+              <div class="p-2 rounded bg-blue-50 dark:bg-blue-900/20">Review WhatsApp template approval</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
+          <button class="px-4 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="deliverabilityOpen=false">Close</button>
+          <button class="px-4 py-2 text-sm rounded bg-blue-600 text-white" @click="toast('Generating detailed report...')">Generate Report</button>
+          <button class="px-4 py-2 text-sm rounded bg-emerald-600 text-white" @click="toast('Opening optimization wizard')">Optimize</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quota Profile View Modal -->
+  <div x-show="quotaProfileOpen" x-transition x-cloak class="fixed inset-0 z-50" @keydown.escape.window="quotaProfileOpen=false">
+    <div class="absolute inset-0 bg-black/40" @click="quotaProfileOpen=false"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg overflow-hidden">
+      <div class="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800">
+        <h3 class="font-semibold">Quota Profile: Standard</h3>
+        <button @click="quotaProfileOpen=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-6 space-y-4">
+        <div class="grid gap-4 md:grid-cols-2">
+          <div>
+            <label class="block text-sm text-slate-500 mb-1">Profile Name</label>
+            <div class="px-3 py-2 bg-slate-50 dark:bg-slate-800 rounded text-sm">Standard</div>
+          </div>
+          <div>
+            <label class="block text-sm text-slate-500 mb-1">Status</label>
+            <div class="px-3 py-2 bg-slate-50 dark:bg-slate-800 rounded text-sm"><span class="text-xs px-2 py-1 rounded bg-emerald-100 text-emerald-700">Active</span></div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm text-slate-500 mb-2">Quota Limits</label>
+          <div class="space-y-2">
+            <div class="flex justify-between items-center p-3 bg-slate-50 dark:bg-slate-800 rounded">
+              <span class="text-sm">Messages per Day</span>
+              <span class="font-medium">50,000</span>
+            </div>
+            <div class="flex justify-between items-center p-3 bg-slate-50 dark:bg-slate-800 rounded">
+              <span class="text-sm">API Requests per Second</span>
+              <span class="font-medium">50</span>
+            </div>
+            <div class="flex justify-between items-center p-3 bg-slate-50 dark:bg-slate-800 rounded">
+              <span class="text-sm">Storage Limit (GB)</span>
+              <span class="font-medium">100</span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm text-slate-500 mb-2">Linked Plans</label>
+          <div class="flex flex-wrap gap-2">
+            <span class="px-2 py-1 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded text-xs">Basic</span>
+            <span class="px-2 py-1 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded text-xs">Growth</span>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
+          <button class="px-4 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="quotaProfileOpen=false">Close</button>
+          <button class="px-4 py-2 text-sm rounded bg-blue-600 text-white" @click="toast('Opening edit mode...')">Edit Profile</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Quota Profile Modal -->
+  <div x-show="createQuotaProfileOpen" x-transition x-cloak class="fixed inset-0 z-50" @keydown.escape.window="createQuotaProfileOpen=false">
+    <div class="absolute inset-0 bg-black/40" @click="createQuotaProfileOpen=false"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg overflow-hidden">
+      <div class="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800">
+        <h3 class="font-semibold">Create Quota Profile</h3>
+        <button @click="createQuotaProfileOpen=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-6 space-y-4">
+        <div class="grid gap-4 md:grid-cols-2">
+          <div>
+            <label class="block text-sm text-slate-500 mb-1">Profile Name *</label>
+            <input x-model="newQuotaProfile.name" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="Enter profile name" />
+          </div>
+          <div>
+            <label class="block text-sm text-slate-500 mb-1">Status</label>
+            <select x-model="newQuotaProfile.status" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+              <option value="active">Active</option>
+              <option value="draft">Draft</option>
+              <option value="inactive">Inactive</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm text-slate-500 mb-2">Quota Limits</label>
+          <div class="grid gap-3 md:grid-cols-2">
+            <div>
+              <label class="block text-xs text-slate-500 mb-1">Messages per Day</label>
+              <input x-model="newQuotaProfile.msgPerDay" type="number" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="50000" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-500 mb-1">API Requests per Second</label>
+              <input x-model="newQuotaProfile.apiPerSec" type="number" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="50" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-500 mb-1">Storage Limit (GB)</label>
+              <input x-model="newQuotaProfile.storageGb" type="number" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="100" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-500 mb-1">Concurrent Connections</label>
+              <input x-model="newQuotaProfile.connections" type="number" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="10" />
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm text-slate-500 mb-2">Linked Plans</label>
+          <input x-model="newQuotaProfile.linkedPlans" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="Basic, Growth, Enterprise" />
+        </div>
+
+        <div class="flex justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
+          <button class="px-4 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="createQuotaProfileOpen=false">Cancel</button>
+          <button class="px-4 py-2 text-sm rounded bg-emerald-600 text-white" @click="saveNewQuotaProfile()">Create Profile</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Threshold Modal -->
+  <div x-show="addThresholdOpen" x-transition x-cloak class="fixed inset-0 z-50" @keydown.escape.window="addThresholdOpen=false">
+    <div class="absolute inset-0 bg-black/40" @click="addThresholdOpen=false"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg overflow-hidden">
+      <div class="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800">
+        <h3 class="font-semibold">Add Threshold Alert</h3>
+        <button @click="addThresholdOpen=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-6 space-y-4">
+        <div class="grid gap-4 md:grid-cols-2">
+          <div>
+            <label class="block text-sm text-slate-500 mb-1">Subject *</label>
+            <input x-model="newThreshold.subject" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="tnt_123 or rsl_456" />
+          </div>
+          <div>
+            <label class="block text-sm text-slate-500 mb-1">Channel</label>
+            <select x-model="newThreshold.channel" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+              <option value="all">All Channels</option>
+              <option value="whatsapp">WhatsApp</option>
+              <option value="sms">SMS</option>
+              <option value="email">Email</option>
+              <option value="voice">Voice</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid gap-4 md:grid-cols-3">
+          <div>
+            <label class="block text-sm text-slate-500 mb-1">Metric</label>
+            <select x-model="newThreshold.metric" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+              <option value="messages_per_day.sms">SMS/Day</option>
+              <option value="messages_per_day.whatsapp">WhatsApp/Day</option>
+              <option value="messages_per_day.email">Email/Day</option>
+              <option value="api_calls_per_second">API RPS</option>
+              <option value="storage_gb">Storage (GB)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm text-slate-500 mb-1">Threshold</label>
+            <input x-model="newThreshold.threshold" type="number" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="85" />
+          </div>
+          <div>
+            <label class="block text-sm text-slate-500 mb-1">Unit</label>
+            <select x-model="newThreshold.unit" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+              <option value="%">Percent</option>
+              <option value="count">Count</option>
+              <option value="gb">GB</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
+          <button class="px-4 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="addThresholdOpen=false">Cancel</button>
+          <button class="px-4 py-2 text-sm rounded bg-orange-600 text-white" @click="saveNewThreshold()">Create Alert</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Recipient Modal -->
+  <div x-show="addRecipientOpen" x-transition x-cloak class="fixed inset-0 z-50" @keydown.escape.window="addRecipientOpen=false">
+    <div class="absolute inset-0 bg-black/40" @click="addRecipientOpen=false"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg overflow-hidden">
+      <div class="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800">
+        <h3 class="font-semibold">Add Alert Recipient</h3>
+        <button @click="addRecipientOpen=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-6 space-y-4">
+        <div class="grid gap-4 md:grid-cols-2">
+          <div>
+            <label class="block text-sm text-slate-500 mb-1">Name *</label>
+            <input x-model="newRecipient.name" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="John Doe" />
+          </div>
+          <div>
+            <label class="block text-sm text-slate-500 mb-1">Email *</label>
+            <input x-model="newRecipient.email" type="email" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="john@example.com" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm text-slate-500 mb-1">Role</label>
+          <select x-model="newRecipient.role" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+            <option value="admin">Admin</option>
+            <option value="manager">Manager</option>
+            <option value="operator">Operator</option>
+            <option value="viewer">Viewer</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-sm text-slate-500 mb-2">Notification Channels</label>
+          <div class="space-y-2">
+            <label class="flex items-center gap-2">
+              <input type="checkbox" x-model="newRecipient.channels" value="email" class="rounded border-slate-300 dark:border-slate-700" />
+              <span class="text-sm">Email</span>
+            </label>
+            <label class="flex items-center gap-2">
+              <input type="checkbox" x-model="newRecipient.channels" value="sms" class="rounded border-slate-300 dark:border-slate-700" />
+              <span class="text-sm">SMS</span>
+            </label>
+            <label class="flex items-center gap-2">
+              <input type="checkbox" x-model="newRecipient.channels" value="slack" class="rounded border-slate-300 dark:border-slate-700" />
+              <span class="text-sm">Slack</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
+          <button class="px-4 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="addRecipientOpen=false">Cancel</button>
+          <button class="px-4 py-2 text-sm rounded bg-blue-600 text-white" @click="saveNewRecipient()">Add Recipient</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Exemption Modal -->
+  <div x-show="addExemptionOpen" x-transition x-cloak class="fixed inset-0 z-50" @keydown.escape.window="addExemptionOpen=false">
+    <div class="absolute inset-0 bg-black/40" @click="addExemptionOpen=false"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg overflow-hidden">
+      <div class="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800">
+        <h3 class="font-semibold">Add Enforcement Exemption</h3>
+        <button @click="addExemptionOpen=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-6 space-y-4">
+        <div class="grid gap-4 md:grid-cols-2">
+          <div>
+            <label class="block text-sm text-slate-500 mb-1">Subject *</label>
+            <input x-model="newExemption.subject" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="tnt_123 or rsl_456" />
+          </div>
+          <div>
+            <label class="block text-sm text-slate-500 mb-1">Scope</label>
+            <select x-model="newExemption.scope" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+              <option value="tenant">Tenant</option>
+              <option value="reseller">Reseller</option>
+              <option value="global">Global</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm text-slate-500 mb-1">Duration</label>
+          <select x-model="newExemption.duration" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+            <option value="15m">15 minutes</option>
+            <option value="1h">1 hour</option>
+            <option value="4h">4 hours</option>
+            <option value="24h">24 hours</option>
+            <option value="7d">7 days</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-sm text-slate-500 mb-1">Reason *</label>
+          <textarea x-model="newExemption.reason" rows="3" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="Why is this exemption needed?"></textarea>
+        </div>
+
+        <div class="flex justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
+          <button class="px-4 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="addExemptionOpen=false">Cancel</button>
+          <button class="px-4 py-2 text-sm rounded bg-green-600 text-white" @click="saveNewExemption()">Create Exemption</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toasts -->
+  <div class="fixed bottom-4 right-4 space-y-2 z-50" x-data="{ items: [], addToast(m){ this.items.push(m); setTimeout(()=>{ this.items.shift(); }, 3000); } }" x-ref="toasts" role="status" aria-live="polite">
+    <template x-for="(t,idx) in items" :key="idx">
+      <div class="px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow">
+        <span x-text="t"></span>
+      </div>
+    </template>
+  </div>
+</body>
+</html>

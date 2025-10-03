@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en" x-data="adminApp()" x-init="init()" :class="theme==='dark' ? 'dark' : ''">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin — User Management</title>
+  <!-- Inter font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- TailwindCSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui'] },
+          colors: {
+            brand: {
+              50: '#eef2ff', 100: '#e0e7ff', 200: '#c7d2fe', 300: '#a5b4fc',
+              400: '#818cf8', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca',
+              800: '#3730a3', 900: '#312e81'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Alpine.js -->
+  <script>
+    function adminApp() {
+      return {
+        theme: 'light',
+        env: 'Prod',
+        user: { name: 'Admin User', email: 'admin@example.com', avatar: '' },
+        notifications: [
+          { id: 1, title: 'New user registered', ts: '10:20' },
+          { id: 2, title: 'User profile updated', ts: '09:45' }
+        ],
+        mobileSidebar: false,
+        active: 'User Management',
+        refreshing: false,
+        sidebar: [
+          {label:'Dashboard', href: 'index.html'},
+          {label:'User Management', href: 'user-management.html'},
+          {label:'Tenants', href: 'Tenants.html'},
+          {label:'Resellers', href: 'reseller.html'},
+          {label:'Plans & Packages',href: 'Plansandpcakges.html'},
+          {label:'Global Channels Registry'},
+          {label:'Global Catalog ', href: 'GlobalChannelsRegistry.html'},
+          {label:'Templates & Catalog'},
+          {label:'Compliance & Policies'},
+          {label:'Security & Platform Keys'},
+          {label:'Domains & Routing'},
+          {label:'Deliverability'},
+          {label:'Message Trace & DLQ'},
+          {label:'Webhooks'},
+          {label:'System Health & Queues'},
+          {label:'Reports & Analytics'},
+          {label:'Audit Log'},
+          {label:'Admin Users & Roles'},
+          {label:'Access Control & SSO'},
+          {label:'Settings'}
+        ],
+        
+        // Form data
+        formData: {
+          name: '',
+          email: '',
+          role: 'user',
+          status: 'active'
+        },
+        formErrors: {},
+        
+        // Dummy data
+        users: [
+          { id: 1, name: 'John Doe', email: 'john@example.com', role: 'admin', status: 'active', created: '2024-01-15' },
+          { id: 2, name: 'Jane Smith', email: 'jane@example.com', role: 'user', status: 'active', created: '2024-01-20' },
+          { id: 3, name: 'Mike Johnson', email: 'mike@example.com', role: 'moderator', status: 'inactive', created: '2024-01-25' },
+          { id: 4, name: 'Sarah Wilson', email: 'sarah@example.com', role: 'user', status: 'active', created: '2024-02-01' },
+          { id: 5, name: 'David Brown', email: 'david@example.com', role: 'user', status: 'pending', created: '2024-02-05' }
+        ],
+        
+        // Modal states
+        showCreateModal: false,
+        showEditModal: false,
+        editingUser: null,
+        
+        // Methods
+        init() {
+          this.renderIcons();
+        },
+        
+        renderIcons() {
+          setTimeout(() => {
+            if (window.lucide) {
+              window.lucide.createIcons();
+            }
+          }, 100);
+        },
+        
+        toggleTheme() {
+          this.theme = this.theme === 'light' ? 'dark' : 'light';
+          this.renderIcons();
+        },
+        
+        setActive(item) {
+          this.active = item;
+        },
+        
+        refresh() {
+          this.refreshing = true;
+          setTimeout(() => {
+            this.refreshing = false;
+            this.toast('Data refreshed successfully');
+          }, 1000);
+        },
+        
+        exportData() {
+          this.toast('Exporting user data...');
+        },
+        
+        openSavedViews() {
+          this.toast('Opening saved views...');
+        },
+        
+        openNotifications() {
+          if(!Array.isArray(this.notifications) || this.notifications.length===0){
+            this.toast('No notifications');
+            return;
+          }
+          const items = this.notifications.map(n=>`<li class="flex items-center justify-between"><span>${n.title}</span><span class="text-xs text-slate-500">${n.ts}</span></li>`).join('');
+          const html = `<ul class="space-y-2 text-sm">${items}</ul>`;
+          this.modal('Notifications', html);
+        },
+        
+        openHelp() {
+          this.toast('Opening help documentation...');
+        },
+        
+        openProfile() {
+          this.toast('Opening profile settings...');
+        },
+        
+        openSettings() {
+          this.toast('Opening system settings...');
+        },
+        
+        signOut() {
+          this.toast('Signing out...');
+        },
+        
+        // Form validation
+        validateForm() {
+          this.formErrors = {};
+          
+          if (!this.formData.name.trim()) {
+            this.formErrors.name = 'Name is required';
+          }
+          
+          if (!this.formData.email.trim()) {
+            this.formErrors.email = 'Email is required';
+          } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.formData.email)) {
+            this.formErrors.email = 'Please enter a valid email';
+          }
+          
+          return Object.keys(this.formErrors).length === 0;
+        },
+        
+        // Form submission
+        submitForm() {
+          if (!this.validateForm()) {
+            this.toast('Please fix the form errors');
+            return;
+          }
+          
+          const newUser = {
+            id: this.users.length + 1,
+            ...this.formData,
+            created: new Date().toISOString().split('T')[0]
+          };
+          
+          this.users.unshift(newUser);
+          this.resetForm();
+          this.showCreateModal = false;
+          this.toast(`User ${newUser.name} created successfully!`);
+        },
+        
+        resetForm() {
+          this.formData = {
+            name: '',
+            email: '',
+            role: 'user',
+            status: 'active'
+          };
+          this.formErrors = {};
+        },
+        
+        // User actions
+        createUser() {
+          this.resetForm();
+          this.showCreateModal = true;
+        },
+        
+        editUser(user) {
+          this.editingUser = user;
+          this.formData = { ...user };
+          this.formErrors = {};
+          this.showEditModal = true;
+        },
+        
+        updateUser() {
+          if (!this.validateForm()) {
+            this.toast('Please fix the form errors');
+            return;
+          }
+          
+          const index = this.users.findIndex(u => u.id === this.editingUser.id);
+          if (index !== -1) {
+            this.users[index] = { ...this.users[index], ...this.formData };
+            this.toast(`User ${this.formData.name} updated successfully!`);
+          }
+          
+          this.showEditModal = false;
+          this.editingUser = null;
+          this.resetForm();
+        },
+        
+        deleteUser(user) {
+          if (confirm(`Are you sure you want to delete ${user.name}?`)) {
+            this.users = this.users.filter(u => u.id !== user.id);
+            this.toast(`User ${user.name} deleted successfully!`);
+          }
+        },
+        
+        // Button actions
+        buttonClick(action) {
+          this.toast(`${action} button clicked!`);
+        },
+        
+        // Modal functions
+        modal(title, content) {
+          // Create a simple modal
+          const modal = document.createElement('div');
+          modal.className = 'fixed inset-0 bg-black/50 flex items-center justify-center z-50';
+          modal.innerHTML = `
+            <div class="bg-white dark:bg-slate-900 rounded-lg p-6 max-w-md w-full mx-4">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-semibold">${title}</h3>
+                <button onclick="this.closest('.fixed').remove()" class="text-slate-400 hover:text-slate-600">
+                  <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+              </div>
+              <div>${content}</div>
+            </div>
+          `;
+          document.body.appendChild(modal);
+          this.renderIcons();
+        },
+        
+        closeModal() {
+          this.showCreateModal = false;
+          this.showEditModal = false;
+          this.editingUser = null;
+          this.resetForm();
+        },
+        
+        // Toast notifications
+        toast(message) {
+          const toast = document.createElement('div');
+          toast.className = 'fixed bottom-4 right-4 px-4 py-2 bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 rounded shadow-lg z-50';
+          toast.textContent = message;
+          document.body.appendChild(toast);
+          setTimeout(() => toast.remove(), 3000);
+        },
+        
+        // Status badge
+        getStatusBadge(status) {
+          const badges = {
+            active: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300',
+            inactive: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300',
+            pending: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-300'
+          };
+          return badges[status] || 'bg-slate-100 text-slate-700';
+        },
+        
+        // Role badge
+        getRoleBadge(role) {
+          const badges = {
+            admin: 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300',
+            moderator: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300',
+            user: 'bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-300'
+          };
+          return badges[role] || 'bg-slate-100 text-slate-700';
+        }
+      }
+    }
+  </script>
+  <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <!-- Lucide icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    // Suppress Tailwind CDN production warning banner
+    const _warn = console.warn; 
+    console.warn = function(msg){ 
+      if(String(msg||'').includes('cdn.tailwindcss.com should not be used in production')) return; 
+      _warn.apply(console, arguments); 
+    };
+  </script>
+  <style>
+    html, body { height: 100%; overflow-x: hidden; }
+    [x-cloak] { display: none !important; }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-thumb { background: #c7d2fe; border-radius: 9999px; }
+    .dark ::-webkit-scrollbar-thumb { background: #4f46e5; }
+    .main-content { overflow-x: hidden; }
+  </style>
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#111827" />
+</head>
+<body class="bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased">
+  <!-- App wrapper -->
+  <div class="w-full h-screen">
+    <!-- Sidebar -->
+    <aside class="hidden lg:flex fixed left-0 top-0 bottom-0 w-72 flex-col border-r border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 backdrop-blur z-50">
+      <div class="h-16 flex items-center gap-3 px-5 border-b border-slate-200 dark:border-slate-800">
+        <div class="w-8 h-8 rounded bg-brand-600 text-white grid place-content-center font-bold">A</div>
+        <div>
+          <div class="text-sm font-semibold">Admin</div>
+          <div class="text-xs text-slate-500">Environment: <span class="font-medium" x-text="env"></span></div>
+        </div>
+      </div>
+      <nav class="flex-1 overflow-y-auto py-3">
+        <ul class="text-sm space-y-1 px-3">
+          <template x-for="item in sidebar" :key="item.label">
+            <li>
+              <a :href="item.href || '#'"
+                 @click="item.href ? null : setActive(item.label)"
+                 :class="active===item.label ? 'bg-brand-50 dark:bg-slate-800 text-brand-700 dark:text-white' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'"
+                 class="flex items-center gap-3 px-3 py-2 rounded transition">
+                <span x-text="item.label"></span>
+              </a>
+            </li>
+          </template>
+        </ul>
+      </nav>
+      <div class="p-3 border-t border-slate-200 dark:border-slate-800">
+        <button @click="toggleTheme()" class="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">
+          <i data-lucide="moon" class="w-4 h-4" x-show="$data.theme==='light'"></i>
+          <i data-lucide="sun" class="w-4 h-4" x-show="$data.theme==='dark'"></i>
+          <span>Toggle Theme</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <div class="lg:pl-72 flex flex-col min-w-0 h-screen">
+      <!-- Topbar -->
+      <header class="h-16 flex items-center gap-3 px-4 border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 backdrop-blur sticky top-0 z-40">
+        <button class="lg:hidden inline-flex items-center justify-center p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="mobileSidebar=true"><i data-lucide="menu" class="w-5 h-5"></i></button>
+        <div class="hidden lg:flex items-center gap-2 text-slate-500">
+          <i data-lucide="home" class="w-4 h-4"></i>
+          <span class="text-xs">Home</span>
+          <span class="text-xs">›</span>
+          <span class="text-xs">Admin</span>
+          <span class="text-xs">›</span>
+          <span class="text-xs font-medium">User Management</span>
+        </div>
+        <div class="flex-1 min-w-0 flex items-center justify-center">
+          <div class="w-full max-w-2xl relative">
+            <input x-model.debounce.300ms="filters.search" @keydown.slash.window.prevent="$el.focus()" type="text" placeholder="Search users (press /)" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded pl-9 pr-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button class="relative p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="openNotifications()">
+            <i data-lucide="bell" class="w-5 h-5"></i>
+            <span class="absolute -top-0.5 -right-0.5 w-2 h-2 bg-red-500 rounded-full" x-show="notifications.length > 0" aria-live="polite"></span>
+          </button>
+          <button class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="openHelp()"><i data-lucide="help-circle" class="w-5 h-5"></i></button>
+          <div class="relative" x-data="{open:false}" @keydown.escape.window="open=false">
+            <button @click="open=!open" class="inline-flex items-center gap-2 px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
+              <img :src="user.avatar || 'https://i.pravatar.cc/28'" alt="avatar" class="w-7 h-7 rounded-full object-cover" />
+              <i data-lucide="chevron-down" class="w-4 h-4"></i>
+            </button>
+            <div x-show="open" x-transition @click.outside="open=false" class="absolute right-0 mt-2 w-52 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded shadow-lg overflow-hidden z-50">
+              <button @click="open=false; openProfile()" class="w-full text-left flex items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="user" class="w-4 h-4"></i> Profile</button>
+              <button @click="open=false; openSettings()" class="w-full text-left flex items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="settings" class="w-4 h-4"></i> Settings</button>
+              <button @click="signOut()" class="w-full text-left flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40"><i data-lucide="log-out" class="w-4 h-4"></i> Sign out</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Scroll container -->
+      <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden main-content">
+        <!-- Filter bar + Quick actions -->
+        <div class="sticky top-0 z-30 bg-white/95 dark:bg-slate-950/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+          <div class="px-4 py-3 grid grid-cols-1 gap-3 xl:grid-cols-12">
+            <div class="xl:col-span-9 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-2">
+              <select class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+                <option>All Roles</option>
+                <option>Admin</option>
+                <option>Moderator</option>
+                <option>User</option>
+              </select>
+              <select class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+                <option>All Status</option>
+                <option>Active</option>
+                <option>Inactive</option>
+                <option>Pending</option>
+              </select>
+              <select class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+                <option>All Time</option>
+                <option>Last 7 days</option>
+                <option>Last 30 days</option>
+                <option>Last 90 days</option>
+              </select>
+              <select class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+                <option>Sort by Name</option>
+                <option>Sort by Email</option>
+                <option>Sort by Role</option>
+                <option>Sort by Status</option>
+                <option>Sort by Date</option>
+              </select>
+              <input type="text" placeholder="Search users..." class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900" />
+              <button @click="buttonClick('Filter')" class="px-3 py-2 text-sm rounded bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all duration-200">
+                <i data-lucide="filter" class="w-4 h-4 mr-1"></i> Filter
+              </button>
+            </div>
+            <div class="xl:col-span-3 flex flex-wrap gap-2 items-center justify-end">
+              <button @click="refresh()" :disabled="refreshing" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200">
+                <i data-lucide="refresh-cw" :class="refreshing ? 'animate-spin' : ''" class="w-4 h-4"></i>
+                <span x-text="refreshing ? 'Refreshing...' : 'Refresh'"></span>
+              </button>
+              <button @click="exportData()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-slate-200 transition-all duration-200"><i data-lucide="download" class="w-4 h-4"></i> Export</button>
+              <button @click="openSavedViews()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all duration-200"><i data-lucide="bookmark" class="w-4 h-4"></i> Saved Views</button>
+            </div>
+          </div>
+          <div class="px-4 pb-3 flex flex-wrap gap-2">
+            <button @click="createUser()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-brand-600 text-white hover:bg-brand-700 transition-all duration-200">
+              <i data-lucide="plus" class="w-4 h-4"></i> Create User
+            </button>
+            <button @click="buttonClick('Bulk Edit')" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all duration-200">
+              <i data-lucide="edit" class="w-4 h-4"></i> Bulk Edit
+            </button>
+            <button @click="buttonClick('Bulk Delete')" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-red-600 text-white hover:bg-red-700 transition-all duration-200">
+              <i data-lucide="trash-2" class="w-4 h-4"></i> Bulk Delete
+            </button>
+            <button @click="buttonClick('Import Users')" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-emerald-600 text-white hover:bg-emerald-700 transition-all duration-200">
+              <i data-lucide="upload" class="w-4 h-4"></i> Import Users
+            </button>
+          </div>
+        </div>
+
+        <!-- Main Content -->
+        <main class="p-6 w-full">
+          <!-- Welcome Section -->
+          <div class="text-center py-8 mb-8">
+            <i data-lucide="users" class="w-20 h-20 text-brand-500 mx-auto mb-6"></i>
+            <h1 class="text-3xl font-bold mb-4 text-slate-900 dark:text-slate-100">User Management</h1>
+            <p class="text-lg text-slate-600 dark:text-slate-400 max-w-2xl mx-auto mb-8">
+              Manage user accounts, roles, and permissions. Create, edit, and monitor user activities across your platform.
+            </p>
+          </div>
+
+          <!-- User Form -->
+          <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-6 mb-8">
+            <h2 class="text-xl font-semibold mb-6">Add New User</h2>
+            <form @submit.prevent="submitForm()" class="space-y-4">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Name *</label>
+                  <input 
+                    x-model="formData.name" 
+                    type="text" 
+                    class="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 dark:bg-slate-800 dark:text-slate-100"
+                    :class="formErrors.name ? 'border-red-500' : ''"
+                    placeholder="Enter full name"
+                  />
+                  <p x-show="formErrors.name" class="text-red-500 text-sm mt-1" x-text="formErrors.name"></p>
+                </div>
+                
+                <div>
+                  <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Email *</label>
+                  <input 
+                    x-model="formData.email" 
+                    type="email" 
+                    class="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 dark:bg-slate-800 dark:text-slate-100"
+                    :class="formErrors.email ? 'border-red-500' : ''"
+                    placeholder="Enter email address"
+                  />
+                  <p x-show="formErrors.email" class="text-red-500 text-sm mt-1" x-text="formErrors.email"></p>
+                </div>
+                
+                <div>
+                  <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Role</label>
+                  <select x-model="formData.role" class="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 dark:bg-slate-800 dark:text-slate-100">
+                    <option value="user">User</option>
+                    <option value="moderator">Moderator</option>
+                    <option value="admin">Admin</option>
+                  </select>
+                </div>
+                
+                <div>
+                  <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Status</label>
+                  <select x-model="formData.status" class="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 dark:bg-slate-800 dark:text-slate-100">
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                    <option value="pending">Pending</option>
+                  </select>
+                </div>
+              </div>
+              
+              <div class="flex items-center gap-3 pt-4">
+                <button type="submit" class="px-6 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700 transition-all duration-200">
+                  <i data-lucide="save" class="w-4 h-4 mr-2"></i> Save User
+                </button>
+                <button type="button" @click="resetForm()" class="px-6 py-2 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-all duration-200">
+                  <i data-lucide="refresh-cw" class="w-4 h-4 mr-2"></i> Reset
+                </button>
+                <button type="button" @click="buttonClick('Cancel')" class="px-6 py-2 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-all duration-200">
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Users Table -->
+          <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800">
+              <h2 class="text-xl font-semibold">Users List</h2>
+              <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">Manage and monitor all user accounts</p>
+            </div>
+            
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead class="bg-slate-50 dark:bg-slate-800/50">
+                  <tr>
+                    <th class="px-6 py-3 text-left font-semibold text-slate-700 dark:text-slate-300">Name</th>
+                    <th class="px-6 py-3 text-left font-semibold text-slate-700 dark:text-slate-300">Email</th>
+                    <th class="px-6 py-3 text-left font-semibold text-slate-700 dark:text-slate-300">Role</th>
+                    <th class="px-6 py-3 text-left font-semibold text-slate-700 dark:text-slate-300">Status</th>
+                    <th class="px-6 py-3 text-left font-semibold text-slate-700 dark:text-slate-300">Created</th>
+                    <th class="px-6 py-3 text-right font-semibold text-slate-700 dark:text-slate-300">Actions</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+                  <template x-for="user in users" :key="user.id">
+                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                      <td class="px-6 py-4">
+                        <div class="flex items-center gap-3">
+                          <div class="w-8 h-8 rounded-full bg-brand-100 dark:bg-brand-900/30 flex items-center justify-center">
+                            <i data-lucide="user" class="w-4 h-4 text-brand-600"></i>
+                          </div>
+                          <span class="font-medium text-slate-900 dark:text-slate-100" x-text="user.name"></span>
+                        </div>
+                      </td>
+                      <td class="px-6 py-4 text-slate-600 dark:text-slate-400" x-text="user.email"></td>
+                      <td class="px-6 py-4">
+                        <span class="px-2 py-1 rounded-full text-xs font-medium" :class="getRoleBadge(user.role)" x-text="user.role"></span>
+                      </td>
+                      <td class="px-6 py-4">
+                        <span class="px-2 py-1 rounded-full text-xs font-medium" :class="getStatusBadge(user.status)" x-text="user.status"></span>
+                      </td>
+                      <td class="px-6 py-4 text-slate-600 dark:text-slate-400" x-text="user.created"></td>
+                      <td class="px-6 py-4">
+                        <div class="flex items-center gap-2 justify-end">
+                          <button @click="editUser(user)" class="p-2 text-slate-400 hover:text-brand-600 hover:bg-brand-50 dark:hover:bg-brand-900/20 rounded-lg transition-all duration-200" title="Edit">
+                            <i data-lucide="edit" class="w-4 h-4"></i>
+                          </button>
+                          <button @click="deleteUser(user)" class="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-all duration-200" title="Delete">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                          </button>
+                          <button @click="buttonClick('View ' + user.name)" class="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-all duration-200" title="View">
+                            <i data-lucide="eye" class="w-4 h-4"></i>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+            
+            <!-- Pagination -->
+            <div class="px-6 py-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <div class="text-sm text-slate-600 dark:text-slate-400">
+                Showing 1 to <span x-text="users.length"></span> of <span x-text="users.length"></span> users
+              </div>
+              <div class="flex items-center gap-2">
+                <button @click="buttonClick('Previous')" class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed" disabled>Previous</button>
+                <button class="px-3 py-2 text-sm rounded bg-brand-600 text-white">1</button>
+                <button @click="buttonClick('Next')" class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800">Next</button>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile sidebar drawer -->
+  <div class="fixed top-16 left-0 right-0 bottom-0 z-50 lg:hidden" x-show="mobileSidebar" x-transition x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="mobileSidebar=false"></div>
+    <aside class="absolute left-0 top-0 bottom-0 w-72 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 p-3 overflow-y-auto shadow-lg">
+      <div class="flex items-center justify-between h-12">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded bg-brand-600 text-white grid place-content-center font-bold">A</div>
+          <div class="text-sm font-semibold">Admin</div>
+        </div>
+        <button @click="mobileSidebar=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <nav class="py-3">
+        <ul class="text-sm space-y-1">
+          <template x-for="item in sidebar" :key="item.label">
+            <li>
+              <a :href="item.href || '#'"
+                 @click="item.href ? mobileSidebar=false : setActive(item.label)"
+                 :class="active===item.label ? 'bg-brand-50 dark:bg-slate-800 text-brand-700 dark:text-white' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'"
+                 class="flex items-center gap-3 px-3 py-2 rounded transition">
+                <span x-text="item.label"></span>
+              </a>
+            </li>
+          </template>
+        </ul>
+      </nav>
+      <div class="p-2">
+        <button @click="toggleTheme()" class="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"><i data-lucide="sun" class="w-4 h-4"></i> Toggle Theme</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Create User Modal -->
+  <div x-show="showCreateModal" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="closeModal()"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg overflow-hidden">
+      <div class="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800">
+        <h3 class="font-semibold">Create New User</h3>
+        <button @click="closeModal()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-6">
+        <p class="text-slate-600 dark:text-slate-400 mb-4">This is a demo modal for creating a new user. In a real application, this would contain a form with all the necessary fields.</p>
+        <div class="space-y-3">
+          <div class="p-3 bg-slate-50 dark:bg-slate-800 rounded-lg">
+            <div class="text-sm font-medium">Form Fields:</div>
+            <ul class="text-xs text-slate-600 dark:text-slate-400 mt-1 space-y-1">
+              <li>• Name (required)</li>
+              <li>• Email (required)</li>
+              <li>• Role selection</li>
+              <li>• Status selection</li>
+              <li>• Password setup</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-3 p-6 border-t border-slate-200 dark:border-slate-800">
+        <button @click="closeModal()" class="px-4 py-2 text-sm rounded border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">Cancel</button>
+        <button @click="closeModal(); toast('User created successfully!')" class="px-4 py-2 text-sm rounded bg-brand-600 text-white hover:bg-brand-700 transition-colors">Create User</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit User Modal -->
+  <div x-show="showEditModal" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="closeModal()"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg overflow-hidden">
+      <div class="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800">
+        <h3 class="font-semibold">Edit User</h3>
+        <button @click="closeModal()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-6">
+        <p class="text-slate-600 dark:text-slate-400 mb-4">This is a demo modal for editing user information. In a real application, this would contain a pre-filled form with the user's current data.</p>
+        <div class="space-y-3">
+          <div class="p-3 bg-slate-50 dark:bg-slate-800 rounded-lg">
+            <div class="text-sm font-medium">Current User Data:</div>
+            <div class="text-xs text-slate-600 dark:text-slate-400 mt-1" x-show="editingUser">
+              <div>Name: <span x-text="editingUser?.name"></span></div>
+              <div>Email: <span x-text="editingUser?.email"></span></div>
+              <div>Role: <span x-text="editingUser?.role"></span></div>
+              <div>Status: <span x-text="editingUser?.status"></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-3 p-6 border-t border-slate-200 dark:border-slate-800">
+        <button @click="closeModal()" class="px-4 py-2 text-sm rounded border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">Cancel</button>
+        <button @click="updateUser()" class="px-4 py-2 text-sm rounded bg-brand-600 text-white hover:bg-brand-700 transition-colors">Update User</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div x-ref="toasts" class="fixed bottom-4 right-4 z-50 space-y-2"></div>
+</body>
+</html>

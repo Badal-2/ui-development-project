@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en" x-data="demoApp()" x-init="init()" :class="theme==='dark' ? 'dark' : ''">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin — Demo Interactions</title>
+  <!-- Inter font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- TailwindCSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui'] },
+          colors: {
+            brand: {
+              50: '#eef2ff', 100: '#e0e7ff', 200: '#c7d2fe', 300: '#a5b4fc',
+              400: '#818cf8', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca',
+              800: '#3730a3', 900: '#312e81'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Alpine.js -->
+  <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <!-- Lucide icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    html, body { height: 100%; overflow-x: hidden; }
+    [x-cloak] { display: none !important; }
+
+    /* Scrollbar subtle (aligned with index.html) */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 9999px; border: 1px solid transparent; background-clip: padding-box; transition: all 0.2s ease; }
+    ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+    .dark ::-webkit-scrollbar-thumb { background: #64748b; }
+    .dark ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    .main-content { overflow-x: hidden; }
+  </style>
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#111827" />
+</head>
+<body class="bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased">
+  <script>
+    function demoApp(){
+      return {
+        // Theme & layout
+        theme: 'light',
+        env: 'Prod',
+        user: { name: 'Admin User', email: 'admin@example.com', avatar: '' },
+        showNotifications: false,
+        mobileSidebar: false,
+        active: 'Demo Interactions',
+
+        // Form state
+        form: { name: '', email: '', status: 'Active' },
+        errors: { name: '', email: '' },
+
+        // Table state (dummy users)
+        users: [
+          { id: 1, name: 'John Doe', email: 'john@example.com', status: 'Active' },
+          { id: 2, name: 'Jane Smith', email: 'jane@sample.com', status: 'Disabled' },
+          { id: 3, name: 'Alex Kim', email: 'alex@domain.com', status: 'Active' }
+        ],
+        nextId: 4,
+        selectedId: null,
+
+        // Modal state
+        modal: { open: false, mode: 'create', id: null, name: '', email: '', status: 'Active', error: '' },
+
+        init(){
+          const saved = localStorage.getItem('theme');
+          this.theme = saved || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+          window.lucide && window.lucide.createIcons();
+        },
+
+        // Helpers
+        toggleTheme(){ this.theme = this.theme==='dark' ? 'light' : 'dark'; localStorage.setItem('theme', this.theme); this.toast('Theme toggled'); },
+        openNotifications(){ this.showNotifications = !this.showNotifications; },
+        toast(msg){
+          const toastEl = document.querySelector('[x-ref="toasts"]');
+          if (toastEl && toastEl.__x) {
+            toastEl.__x.$data.addToast(msg);
+          } else {
+            const t = document.createElement('div');
+            t.className = 'fixed bottom-4 right-4 px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow z-50';
+            t.textContent = msg; document.body.appendChild(t); setTimeout(()=>t.remove(), 2500);
+          }
+        },
+
+        // Buttons (dummy actions)
+        onClick(label){ this.toast(label+' clicked'); alert(label+' clicked'); },
+
+        // Form handling
+        validateForm(){
+          this.errors = { name: '', email: '' };
+          let ok = true;
+          if (!this.form.name.trim()) { this.errors.name = 'This field is required'; ok = false; }
+          if (!this.form.email.trim()) { this.errors.email = 'This field is required'; ok = false; }
+          return ok;
+        },
+        submitForm(){
+          if (!this.validateForm()) return;
+          const payload = { id: this.nextId++, name: this.form.name.trim(), email: this.form.email.trim(), status: this.form.status };
+          alert(`Submitted: Name: ${payload.name}, Email: ${payload.email}`);
+          this.toast('Form submitted');
+          this.users.unshift(payload);
+          this.form = { name: '', email: '', status: 'Active' };
+        },
+
+        // Table actions
+        selectRow(id){ this.selectedId = this.selectedId===id ? null : id; },
+        editRow(u){ alert('Edit button clicked'); this.openModal('edit', u); },
+        deleteRow(u){ if (confirm('Delete '+u.name+'?')) { this.users = this.users.filter(x=>x.id!==u.id); this.toast('User deleted'); } else { this.toast('Delete canceled'); } },
+
+        // Bulk actions
+        editSelected(){ if(!this.selectedId){ alert('No row selected'); return; } const u = this.users.find(x=>x.id===this.selectedId); if(u){ this.onClick('Edit Selected'); this.openModal('edit', u); } },
+        deleteSelected(){ if(!this.selectedId){ alert('No row selected'); return; } const u = this.users.find(x=>x.id===this.selectedId); if(u && confirm('Delete '+u.name+'?')){ this.onClick('Delete Selected'); this.users = this.users.filter(x=>x.id!==u.id); this.selectedId=null; } },
+
+        // Modal
+        openModal(mode, user){
+          this.modal.mode = mode; this.modal.open = true; this.modal.error='';
+          if (mode==='create') { this.modal.id=null; this.modal.name=''; this.modal.email=''; this.modal.status='Active'; }
+          if (mode==='edit' && user){ this.modal.id=user.id; this.modal.name=user.name; this.modal.email=user.email; this.modal.status=user.status; }
+        },
+        saveModal(){
+          if (!this.modal.name.trim() || !this.modal.email.trim()) { this.modal.error = 'All fields are required'; return; }
+          if (this.modal.mode==='create'){
+            const u = { id: this.nextId++, name: this.modal.name.trim(), email: this.modal.email.trim(), status: this.modal.status };
+            this.users.unshift(u); this.toast('Created user'); alert('Create action performed');
+          } else {
+            const i = this.users.findIndex(x=>x.id===this.modal.id);
+            if (i>-1){ this.users[i] = { id: this.modal.id, name: this.modal.name.trim(), email: this.modal.email.trim(), status: this.modal.status }; this.toast('Updated user'); alert('Edit action performed'); }
+          }
+          this.modal.open=false;
+        }
+      }
+    }
+  </script>
+
+  <!-- App wrapper -->
+  <div class="w-full h-screen">
+    <!-- Sidebar -->
+    <aside class="hidden lg:flex fixed left-0 top-0 bottom-0 w-72 flex-col border-r border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 backdrop-blur z-50">
+      <div class="h-16 flex items-center gap-3 px-5 border-b border-slate-200 dark:border-slate-800">
+        <div class="w-8 h-8 rounded bg-brand-600 text-white grid place-content-center font-bold">A</div>
+        <div>
+          <div class="text-sm font-semibold">Admin</div>
+          <div class="text-xs text-slate-500">Environment: <span class="font-medium" x-text="env"></span></div>
+        </div>
+      </div>
+      <nav class="flex-1 overflow-y-auto py-3">
+        <ul class="text-sm space-y-1 px-3">
+          <li>
+            <a href="index.html" class="flex items-center gap-3 px-3 py-2 rounded transition text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
+              <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+              <span>Dashboard</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="flex items-center gap-3 px-3 py-2 rounded transition bg-brand-50 dark:bg-slate-800 text-brand-700 dark:text-white" aria-current="page">
+              <i data-lucide="layers" class="w-4 h-4"></i>
+              <span>Demo Interactions</span>
+            </a>
+          </li>
+          <li>
+            <a href="user-management.html" class="flex items-center gap-3 px-3 py-2 rounded transition text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
+              <i data-lucide="user-cog" class="w-4 h-4"></i>
+              <span>Admin Users & Roles</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+      <div class="p-3 border-t border-slate-200 dark:border-slate-800">
+        <button @click="toggleTheme()" class="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">
+          <i data-lucide="moon" class="w-4 h-4" x-show="$data.theme==='light'"></i>
+          <i data-lucide="sun" class="w-4 h-4" x-show="$data.theme==='dark'"></i>
+          <span>Toggle Theme</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <div class="lg:pl-72 flex flex-col min-w-0 h-screen">
+      <!-- Topbar -->
+      <header class="h-16 flex items-center gap-3 px-4 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/90 backdrop-blur sticky top-0 z-40">
+        <button class="lg:hidden inline-flex items-center justify-center p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="mobileSidebar=true" aria-label="Open navigation menu">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+        <div class="hidden lg:flex items-center gap-2 text-slate-500">
+          <i data-lucide="home" class="w-4 h-4"></i>
+          <span class="text-xs">Home</span>
+          <span class="text-xs">›</span>
+          <span class="text-xs">Admin</span>
+          <span class="text-xs">›</span>
+          <span class="text-xs font-medium text-slate-700 dark:text-slate-300">Demo Interactions</span>
+        </div>
+        <div class="flex-1 min-w-0 flex items-center justify-center max-w-2xl mx-auto">
+          <div class="w-full relative">
+            <input type="text" placeholder="Search demo page (press /)" @keydown.slash.window.prevent="$el.focus()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg pl-10 pr-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all" />
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
+          </div>
+        </div>
+        <div class="flex items-center gap-1 lg:gap-2">
+          <button class="relative p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" @click="openNotifications()" aria-label="View notifications">
+            <i data-lucide="bell" class="w-5 h-5"></i>
+            <span class="absolute -top-1 -right-1 w-2 h-2 bg-red-500 rounded-full animate-pulse"></span>
+          </button>
+          <button class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" @click="onClick('Help')" aria-label="Help and documentation">
+            <i data-lucide="help-circle" class="w-5 h-5"></i>
+          </button>
+          <div class="relative" x-data="{open:false}" @keydown.escape.window="open=false">
+            <button @click="open=!open" class="inline-flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" aria-haspopup="menu" :aria-expanded="open">
+              <img :src="user.avatar || 'https://i.pravatar.cc/28'" alt="User avatar" class="w-7 h-7 rounded-full object-cover border border-slate-200 dark:border-slate-700" />
+              <span class="hidden sm:block text-sm font-medium" x-text="user.name"></span>
+              <i data-lucide="chevron-down" class="w-4 h-4" :class="open ? 'rotate-180' : ''" aria-hidden="true"></i>
+            </button>
+            <div x-show="open" x-transition @click.outside="open=false" class="absolute right-0 mt-2 w-56 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg overflow-hidden z-50" role="menu">
+              <button @click="open=false; onClick('Profile')" class="w-full text-left flex items-center gap-3 px-3 py-2.5 text-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors" role="menuitem">
+                <i data-lucide="user" class="w-4 h-4"></i> Profile
+              </button>
+              <button @click="open=false; onClick('Settings')" class="w-full text-left flex items-center gap-3 px-3 py-2.5 text-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors" role="menuitem">
+                <i data-lucide="settings" class="w-4 h-4"></i> Settings
+              </button>
+              <hr class="border-slate-200 dark:border-slate-700">
+              <button @click="onClick('Sign out')" class="w-full text-left flex items-center gap-3 px-3 py-2.5 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors" role="menuitem">
+                <i data-lucide="log-out" class="w-4 h-4"></i> Sign out
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Scroll container: only content scrolls -->
+      <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden main-content">
+        <!-- Action bar -->
+        <div class="sticky top-0 z-30 bg-white/95 dark:bg-slate-950/95 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+          <div class="px-4 py-3 flex flex-wrap gap-2 items-center justify-between">
+            <div class="flex flex-wrap gap-2">
+              <button @click="openModal('create')" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-brand-600 text-white"><i data-lucide="plus" class="w-4 h-4"></i>Create</button>
+              <button @click="editSelected()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="pencil" class="w-4 h-4"></i>Edit Selected</button>
+              <button @click="deleteSelected()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-red-600 text-white"><i data-lucide="trash-2" class="w-4 h-4"></i>Delete Selected</button>
+            </div>
+            <div class="flex gap-2">
+              <button @click="onClick('Save All')" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"><i data-lucide="save" class="w-4 h-4"></i>Save</button>
+              <button @click="onClick('Export')" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="download" class="w-4 h-4"></i>Export</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Content -->
+        <main class="p-4 lg:p-6 space-y-6 max-w-full">
+          <!-- Form -->
+          <section class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-medium">Create User (Form with Validation)</h3>
+              <button @click="onClick('Help: Form')" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700">Help</button>
+            </div>
+            <div class="grid gap-3 text-sm md:grid-cols-2">
+              <div>
+                <label class="block text-slate-600 dark:text-slate-400 mb-1">Name</label>
+                <input x-model="form.name" :class="errors.name? 'border-red-300 focus:border-red-500' : 'border-slate-300 dark:border-slate-700 focus:border-brand-500'" class="w-full px-3 py-2 rounded border bg-white dark:bg-slate-900 transition-colors" placeholder="John Doe"/>
+                <p class="text-xs text-red-600 mt-1" x-text="errors.name"></p>
+              </div>
+              <div>
+                <label class="block text-slate-600 dark:text-slate-400 mb-1">Email</label>
+                <input x-model="form.email" :class="errors.email? 'border-red-300 focus:border-red-500' : 'border-slate-300 dark:border-slate-700 focus:border-brand-500'" class="w-full px-3 py-2 rounded border bg-white dark:bg-slate-900 transition-colors" placeholder="john@example.com"/>
+                <p class="text-xs text-red-600 mt-1" x-text="errors.email"></p>
+              </div>
+              <div>
+                <label class="block text-slate-600 dark:text-slate-400 mb-1">Status</label>
+                <select x-model="form.status" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+                  <option>Active</option>
+                  <option>Disabled</option>
+                </select>
+              </div>
+            </div>
+            <div class="mt-4 flex gap-2">
+              <button @click="submitForm" class="inline-flex items-center gap-2 px-4 py-2 text-sm rounded bg-brand-600 text-white"><i data-lucide="send" class="w-4 h-4"></i>Submit</button>
+              <button @click="form={name:'',email:'',status:'Active'}; errors={name:'',email:''}; toast('Form reset')" class="inline-flex items-center gap-2 px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="rotate-ccw" class="w-4 h-4"></i>Reset</button>
+            </div>
+          </section>
+
+          <!-- Users Table -->
+          <section class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+            <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <h3 class="font-medium">Users (Dummy Data)</h3>
+              <button @click="openModal('create')" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-brand-100 text-brand-700 dark:bg-brand-800/30 dark:text-brand-200"><i data-lucide="plus" class="w-4 h-4"></i>New</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead class="text-left text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                  <tr>
+                    <th class="py-3 px-4">Select</th>
+                    <th class="py-3 px-4">Name</th>
+                    <th class="py-3 px-4">Email</th>
+                    <th class="py-3 px-4">Status</th>
+                    <th class="py-3 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <template x-for="u in users" :key="u.id">
+                    <tr class="border-b border-slate-100 dark:border-slate-800">
+                      <td class="py-3 px-4">
+                        <input type="radio" name="selected" :checked="selectedId===u.id" @change="selectRow(u.id)" class="rounded" aria-label="Select row" />
+                      </td>
+                      <td class="py-3 px-4 font-medium" x-text="u.name"></td>
+                      <td class="py-3 px-4" x-text="u.email"></td>
+                      <td class="py-3 px-4">
+                        <span class="px-2 py-1 rounded text-xs" :class="u.status==='Active' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-700'" x-text="u.status"></span>
+                      </td>
+                      <td class="py-3 px-4 text-right">
+                        <div class="flex items-center gap-2 justify-end">
+                          <button @click="editRow(u)" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700"><i data-lucide='pencil' class='w-3.5 h-3.5'></i> Edit</button>
+                          <button @click="deleteRow(u)" class="text-xs px-2 py-1 rounded bg-red-600 text-white"><i data-lucide='trash-2' class='w-3.5 h-3.5'></i> Delete</button>
+                        </div>
+                      </td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile sidebar drawer -->
+  <div class="fixed inset-0 z-50 lg:hidden" x-show="mobileSidebar" x-transition x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="mobileSidebar=false"></div>
+    <aside class="absolute left-0 top-0 bottom-0 w-72 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 p-3 overflow-y-auto">
+      <div class="flex items-center justify-between h-12">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded bg-brand-600 text-white grid place-content-center font-bold">A</div>
+          <div class="text-sm font-semibold">Admin</div>
+        </div>
+        <button @click="mobileSidebar=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <nav class="py-3">
+        <ul class="text-sm space-y-1">
+          <li>
+            <a href="index.html" class="flex items-center gap-3 px-3 py-2 rounded transition text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">Dashboard</a>
+          </li>
+          <li>
+            <a href="#" class="flex items-center gap-3 px-3 py-2 rounded transition bg-brand-50 dark:bg-slate-800 text-brand-700 dark:text-white">Demo Interactions</a>
+          </li>
+        </ul>
+      </nav>
+      <div class="p-2">
+        <button @click="toggleTheme()" class="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"><i data-lucide="sun" class="w-4 h-4"></i> Toggle Theme</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Notifications Panel -->
+  <div x-show="showNotifications" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/20" @click="showNotifications=false"></div>
+    <div class="absolute right-4 top-16 w-80 max-h-96 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg overflow-hidden">
+      <div class="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800">
+        <h3 class="font-semibold text-sm">Notifications</h3>
+        <button @click="showNotifications=false" class="text-xs text-brand-600 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300">Close</button>
+      </div>
+      <div class="p-4 text-sm text-slate-500">No new notifications</div>
+    </div>
+  </div>
+
+  <!-- Create/Edit Modal -->
+  <div x-data="{get s(){return $root.__x.$data.modal}, get app(){return $root.__x.$data}}" x-show="s.open" x-transition class="fixed inset-0 z-50" x-cloak @keydown.escape.window="s.open=false">
+    <div class="absolute inset-0 bg-black/40" @click="s.open=false"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-6">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-lg font-semibold" x-text="s.mode==='create' ? 'Create Item' : 'Edit Item'"></h3>
+        <button @click="s.open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="grid gap-3 text-sm">
+        <div>
+          <label class="block text-slate-600 dark:text-slate-400 mb-1">Name</label>
+          <input x-model="s.name" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="Jane Doe"/>
+        </div>
+        <div>
+          <label class="block text-slate-600 dark:text-slate-400 mb-1">Email</label>
+          <input x-model="s.email" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="jane@example.com"/>
+        </div>
+        <div>
+          <label class="block text-slate-600 dark:text-slate-400 mb-1">Status</label>
+          <select x-model="s.status" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>Active</option><option>Disabled</option></select>
+        </div>
+        <p class="text-xs text-red-600" x-text="s.error"></p>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="s.open=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-brand-600 text-white" @click="app.saveModal()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toasts -->
+  <div class="fixed bottom-4 right-4 space-y-2 z-50" x-data="{ items: [], addToast(m){ this.items.push(m); setTimeout(()=>this.items.shift(), 2500); } }" x-ref="toasts">
+    <template x-for="(t,idx) in items" :key="idx">
+      <div class="px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow">
+        <span x-text="t"></span>
+      </div>
+    </template>
+  </div>
+</body>
+</html>
+
+

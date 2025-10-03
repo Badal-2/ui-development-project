@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scrollable Tabs Demo</title>
+  <!-- TailwindCSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui'] }
+        }
+      }
+    }
+  </script>
+  <!-- Custom scrollbar styles -->
+  <style>
+    .scrollbar-thin {
+      scrollbar-width: thin;
+      scrollbar-color: rgb(156 163 175) rgb(243 244 246);
+    }
+    .dark .scrollbar-thin {
+      scrollbar-color: rgb(75 85 99) rgb(31 41 55);
+    }
+    .scrollbar-thin::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-track {
+      background: rgb(243 244 246);
+      border-radius: 4px;
+    }
+    .dark .scrollbar-thin::-webkit-scrollbar-track {
+      background: rgb(31 41 55);
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+      background: rgb(156 163 175);
+      border-radius: 4px;
+    }
+    .dark .scrollbar-thin::-webkit-scrollbar-thumb {
+      background: rgb(75 85 99);
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+      background: rgb(107 114 128);
+    }
+    .dark .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+      background: rgb(107 114 128);
+    }
+  </style>
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 min-h-screen">
+  <div class="container mx-auto px-4 py-8">
+    <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-8">Scrollable Tabs Demo</h1>
+
+    <!-- Theme Toggle -->
+    <div class="flex justify-end mb-6">
+      <button
+        onclick="document.documentElement.classList.toggle('dark')"
+        class="px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors"
+      >
+        Toggle Theme
+      </button>
+    </div>
+
+    <!-- Main Tabs Component -->
+    <div id="tabs-container" class="w-full">
+      <!-- Tab Navigation with Horizontal Scroll -->
+      <div class="relative mb-6">
+        <div class="overflow-x-auto scrollbar-thin pb-2">
+          <nav class="flex space-x-1 min-w-max px-1">
+            <!-- Tabs will be inserted here by JavaScript -->
+          </nav>
+        </div>
+
+        <!-- Gradient overlay to indicate scrollability -->
+        <div class="absolute right-0 top-0 bottom-0 flex items-center pointer-events-none">
+          <div class="bg-gradient-to-l from-gray-50 via-gray-50 to-transparent dark:from-gray-900 dark:via-gray-900 w-8 h-full"></div>
+        </div>
+      </div>
+
+      <!-- Tab Content -->
+      <div id="tab-content" class="p-6 border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800">
+        <h2 class="text-xl font-semibold mb-4 text-gray-900 dark:text-white">Content Area</h2>
+        <p class="text-gray-600 dark:text-gray-300">Select a tab to view its content.</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Tab data
+    const tabs = [
+      { id: 'overview', label: 'Overview' },
+      { id: 'library', label: 'Library' },
+      { id: 'components', label: 'Components & Partials' },
+      { id: 'variables', label: 'Variables & Merge Tags' },
+      { id: 'media', label: 'Media & Assets' },
+      { id: 'localization', label: 'Localization & Translations' },
+      { id: 'validation', label: 'Validation & Linting' },
+      { id: 'whatsapp-hsm', label: 'WhatsApp HSM Categories' }
+    ];
+
+    let activeTab = 'overview';
+
+    // Render tabs
+    function renderTabs() {
+      const nav = document.querySelector('#tabs-container nav');
+      nav.innerHTML = tabs.map(tab => `
+        <button
+          onclick="setActiveTab('${tab.id}')"
+          class="
+            whitespace-nowrap px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200
+            border border-transparent
+            hover:bg-gray-100 hover:border-gray-300
+            dark:hover:bg-gray-700 dark:hover:border-gray-600
+            focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50
+            ${activeTab === tab.id
+              ? 'bg-blue-100 border-blue-300 text-blue-700 dark:bg-blue-900 dark:border-blue-700 dark:text-blue-300'
+              : 'text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-gray-200'
+            }
+          "
+        >
+          ${tab.label}
+        </button>
+      `).join('');
+    }
+
+    // Set active tab
+    function setActiveTab(tabId) {
+      activeTab = tabId;
+      renderTabs();
+      updateContent();
+    }
+
+    // Update content area
+    function updateContent() {
+      const contentDiv = document.getElementById('tab-content');
+      const activeTabData = tabs.find(tab => tab.id === activeTab);
+
+      contentDiv.innerHTML = `
+        <h2 class="text-xl font-semibold mb-4 text-gray-900 dark:text-white">
+          ${activeTabData.label}
+        </h2>
+        <div class="space-y-4">
+          <p class="text-gray-600 dark:text-gray-300">
+            This is the content for the <strong>${activeTabData.label}</strong> tab.
+          </p>
+          <div class="bg-gray-100 dark:bg-gray-700 p-4 rounded-lg">
+            <h3 class="font-medium mb-2 text-gray-900 dark:text-white">Sample Content</h3>
+            <p class="text-sm text-gray-600 dark:text-gray-300">
+              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
+            </p>
+          </div>
+        </div>
+      `;
+    }
+
+    // Initialize
+    renderTabs();
+    updateContent();
+  </script>
+</body>
+</html>

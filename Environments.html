@@ -1,0 +1,2662 @@
+<!DOCTYPE html>
+<html lang="en" x-data="adminApp()" x-init="init()" :class="theme==='dark' ? 'dark' : ''">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin — Environments & Releases</title>
+  <!-- Inter font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- TailwindCSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui'] },
+          colors: {
+            brand: {
+              50: '#eef2ff', 100: '#e0e7ff', 200: '#c7d2fe', 300: '#a5b4fc',
+              400: '#818cf8', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca',
+              800: '#3730a3', 900: '#312e81'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Alpine.js -->
+  <!-- App state BEFORE Alpine so x-data is available -->
+  <script>
+    function adminApp() {
+      return {
+        theme: 'light',
+        env: 'Prod',
+        user: { name: 'Admin User', email: 'admin@example.com', avatar: '' },
+        notifications: [
+          { id: 1, title: 'Welcome to Environments & Releases', description: 'You have successfully logged into the environments and releases dashboard. Explore the various sections to manage deployments effectively.', timestamp: '5 mins ago', read: false },
+          { id: 2, title: 'System Health Check Completed', description: 'Routine health check completed successfully. All services are operating normally with 99.9% uptime.', timestamp: '1 hour ago', read: false },
+          { id: 3, title: 'New Build Available', description: 'Build v2.1.45 is ready for deployment to staging environment.', timestamp: '2 hours ago', read: true },
+          { id: 4, title: 'Weekly Deployment Report', description: 'Your weekly deployment report is ready. Success rate increased by 2.1% compared to last week.', timestamp: '1 day ago', read: true },
+          { id: 5, title: 'Scheduled Freeze Window', description: 'Production freeze scheduled for this weekend. Expect limited deployment capabilities.', timestamp: '2 days ago', read: true }
+        ],
+        showNotifications: false,
+        showHelpModal: false,
+        mobileSidebar: false,
+        active: 'Environments & Releases',
+        currentTab: 'overview',
+        refreshing: false,
+        tabs: [
+          { id: 'overview', label: 'Overview', icon: 'eye' },
+          { id: 'env-catalog', label: 'Environment Catalog', icon: 'server' },
+          { id: 'release-trains', label: 'Release Trains', icon: 'git-branch' },
+          { id: 'artifacts-builds', label: 'Artifacts & Builds', icon: 'package' },
+          { id: 'deployments', label: 'Deployments', icon: 'rocket' },
+          { id: 'feature-flags', label: 'Feature Flags', icon: 'flag' },
+          { id: 'config-sets', label: 'Config Sets', icon: 'settings' },
+          { id: 'migrations', label: 'Migrations', icon: 'database' },
+          { id: 'data-jobs', label: 'Data Jobs', icon: 'cpu' },
+          { id: 'pipelines', label: 'Pipelines & Promotions', icon: 'git-merge' },
+          { id: 'env-diffs', label: 'Environment Diffs', icon: 'diff' },
+          { id: 'freezes', label: 'Freeze Windows', icon: 'freeze' },
+          { id: 'approvals', label: 'Approvals', icon: 'shield-check' },
+          { id: 'calendar', label: 'Release Calendar', icon: 'calendar' },
+          { id: 'tests', label: 'Tests & Synthetics', icon: 'test-tube' },
+          { id: 'webhooks', label: 'CI/CD Webhooks', icon: 'webhook' },
+          { id: 'import-export', label: 'Import/Export', icon: 'download' },
+          { id: 'logs', label: 'Logs', icon: 'file-text' },
+          { id: 'audit', label: 'Audit', icon: 'lock' },
+          { id: 'settings', label: 'Settings', icon: 'settings-2' }
+        ],
+        filters: { range: '24h', tz: 'UTC', env: '*', region: '*', stream: '*', status: '*', search: '', density: 'comfortable' },
+        sidebar: [
+          {label:'Dashboard', icon:'layout-dashboard', href: 'index.html'},
+          {label:'Resellers', icon:'users', href: 'reseller.html'},
+          {label:'Tenants', icon:'users', href: 'Tenants.html'},
+          {label:'Global Catalog ', icon:'package', href: 'GlobalChannelsRegistry.html'},
+          {label:'Plans & Packages', icon:'database',href: 'Plansandpcakges.html'},
+          {label:'Billing & Finance', icon:'database',href: 'BillingandFinance.html'},
+          {label:'Usage Quatas', icon:'database',href: 'usage-and-quotas1.html'},
+          {label:' Channels Provider', icon:'network', href: 'Provider−Registry−detailed.html'},
+          {label:' Content Templates', icon:'network', href: 'content-Template-catalog.html'},
+          {label:' Campaign BluePrints', icon:'network', href: 'Campaign-Blueprints.html'},
+          {label:' Bot Flow', icon:'network', href: 'Bot-flow-Blueprints.html'},
+          {label:' Orchestration', icon:'network', href: 'orchestration-policies.html'},
+          {label:'Compliance & Policies', icon:'shield', href: 'compliance-Audit-Detailed.html'},
+         {label:'Security & Platform Keys', icon:'key', href: 'security-&-secrets.html'},
+          {label:'Data and Privacy', icon:'key', href: 'Data-privacy.html'},
+          {label:'Domains & Whitelabel', icon:'globe', href: 'DomainsandWhitelabel.html'},
+          {label:'Branding & Theme', icon:'globe', href: 'BrandingandTheme.html'},
+          {label:'User & roles', icon:'globe', href: 'Userandroles.html'},
+          {label:'Acess Control', icon:'globe', href: 'AcessControl.html'},
+          {label:'Notifiction details', icon:'globe', href: 'Notifictiondetails.html'},
+          {label:'Api Keys ', icon:'globe', href: 'APIkeys.html'},
+          {label:'Webhooks and integration ', icon:'globe', href: 'Webhooks.html'},
+          {label:'Deliverability', icon:'trending-up', href: 'Deliverablility.html'},
+          {label:'Message Trace & DLQ', icon:'webhook', href: 'MessageTraceandDLQ.html'},
+          {label:'Reports & Analytics', icon:'bar-chart-3', href: 'reportanlyasis.html'},
+          {label:'System Health & Queues', icon:'activity', href: 'system.health.html'},
+          {label:'Support and helpcenter', icon:'activity', href: 'supportandhelp.html'},
+          {label:'Change log and release', icon:'activity', href: 'changelog.release.html'},
+          {label:'Environments', icon:'activity', href: 'Environments.html'},
+          {label:'Admin Tools', icon:'activity', href: 'AdminTools.html'},
+       
+        ],
+        kpis: { deployments: 68, success: 94.1, leadtime: 2.3, failurerate: 5.9, mttr: 32, freezes: 1 },
+
+        // Environments & Releases specific data
+        environments: [
+          { id: 'dev', name: 'Development', slug: 'dev', regions: ['us-east', 'us-west'], baseUrls: {app: 'https://dev.example.com', api: 'https://api.dev.example.com'}, status: 'Active', tenants: 45, lastDeploy: '2 hours ago' },
+          { id: 'stage', name: 'Staging', slug: 'stage', regions: ['us-east', 'eu-west'], baseUrls: {app: 'https://stage.example.com', api: 'https://api.stage.example.com'}, status: 'Active', tenants: 23, lastDeploy: '4 hours ago' },
+          { id: 'prod', name: 'Production', slug: 'prod', regions: ['us-east', 'eu-west', 'ap-south'], baseUrls: {app: 'https://example.com', api: 'https://api.example.com'}, status: 'Active', tenants: 138, lastDeploy: '1 day ago' },
+          { id: 'sandbox-1', name: 'Sandbox Alpha', slug: 'sandbox-alpha', regions: ['us-east'], baseUrls: {app: 'https://alpha.sandbox.example.com', api: 'https://api.alpha.sandbox.example.com'}, status: 'Active', tenants: 3, lastDeploy: '1 week ago' }
+        ],
+
+        deployments: [
+          { id: 'dep_001', env: 'stage', region: 'us-east', stream: 'core', build: 'v2.1.45', strategy: 'canary', status: 'deploying', progress: 65, started: '2 hours ago', ended: null },
+          { id: 'dep_002', env: 'prod', region: 'us-east', stream: 'admin', build: 'v2.1.44', strategy: 'rolling', status: 'completed', progress: 100, started: '1 day ago', ended: '1 day ago' },
+          { id: 'dep_003', env: 'dev', region: 'us-west', stream: 'api', build: 'v2.1.46', strategy: 'blue-green', status: 'failed', progress: 0, started: '3 hours ago', ended: '2 hours ago' }
+        ],
+
+        featureFlags: [
+          { id: 'ff_001', key: 'inbox.sla.cards', type: 'rollout', env: 'stage', status: 'active', default: false, overrides: 3, lastChange: '1 hour ago' },
+          { id: 'ff_002', key: 'webhooks.retry.v2', type: 'boolean', env: 'prod', status: 'active', default: true, overrides: 0, lastChange: '2 days ago' },
+          { id: 'ff_003', key: 'api.rate.limits', type: 'variant', env: 'dev', status: 'inactive', default: 'standard', overrides: 1, lastChange: '1 week ago' }
+        ],
+
+        migrations: [
+          { id: 'mig_001', app: 'core', fromVer: '2.1.43', toVer: '2.1.44', status: 'completed', runTime: '45m', approvals: 2 },
+          { id: 'mig_002', app: 'admin', fromVer: '2.1.42', toVer: '2.1.43', status: 'pending', runTime: null, approvals: 1 },
+          { id: 'mig_003', app: 'api', fromVer: '2.1.44', toVer: '2.1.45', status: 'running', runTime: '12m', approvals: 2 }
+        ],
+
+        // Modal states
+        showCreateEnvModal: false,
+        showCreateFlagModal: false,
+        showCreateDeploymentModal: false,
+        showCreateMigrationModal: false,
+        showEditModal: false,
+        showCreateItemModal: false,
+        editItem: null,
+
+        // Form data
+        newEnvForm: { name: '', slug: '', regions: [], baseUrls: {app: '', api: ''} },
+        newFlagForm: { key: '', type: 'boolean', env: 'dev', default: false },
+        newDeploymentForm: { env: 'dev', region: 'us-east', stream: 'core', build: '', strategy: 'canary' },
+        newMigrationForm: { app: '', fromVer: '', toVer: '' },
+
+        init() {
+          const saved = localStorage.getItem('theme');
+          this.theme = saved || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+          window.lucide && window.lucide.createIcons();
+          const params = new URLSearchParams(location.search);
+          ['range','tz','env','region','stream','status'].forEach(k=>{ if (params.get(k)) this.filters[k] = params.get(k); });
+          if (params.get('tab')) this.currentTab = params.get('tab');
+          this.$watch(() => JSON.stringify(this.filters), () => this.persistFilters());
+        },
+
+        setActive(label){ this.active = label; this.toast('Opened '+label); },
+        setTab(tabId){ this.currentTab = tabId; this.toast('Switched to '+tabId); },
+        toggleTheme(){ this.theme = this.theme==='dark' ? 'light' : 'dark'; localStorage.setItem('theme', this.theme); },
+        persistFilters(){ const p = new URLSearchParams(); Object.entries(this.filters).forEach(([k,v])=>p.set(k,v)); p.set('tab', this.currentTab); window.history.replaceState({}, '', `${location.pathname}?${p.toString()}`); },
+
+        refresh(){
+          if (this.refreshing) return;
+          this.refreshing = true;
+          this.toast('Refreshing environments data...');
+          setTimeout(() => {
+            this.refreshing = false;
+            this.toast('Data refreshed successfully!');
+          }, 1000);
+        },
+
+        exportData(){
+          const rows = [
+            ['Environment','Regions','Status','Tenants','Last Deploy'],
+            ...this.environments.map(env => [
+              env.name,
+              (env.regions||[]).join(' '),
+              env.status,
+              env.tenants,
+              env.lastDeploy
+            ])
+          ];
+          const csv = rows.map(r => r.map(v => `"${String(v).replaceAll('"','""')}"`).join(',')).join('\n');
+          const blob = new Blob([csv], { type:'text/csv' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'environments.csv';
+          a.click();
+          URL.revokeObjectURL(a.href);
+          this.toast('Exported environments.csv');
+        },
+
+        openSavedViews(){
+          window.dispatchEvent(new CustomEvent('open-saved-views'));
+        },
+
+        // Modal helper function
+        modal(title, html, action){
+          const simpleModal = document.querySelector('[x-ref="simpleModal"]');
+          if (simpleModal && simpleModal.__x) {
+            simpleModal.__x.$data.title = title;
+            simpleModal.__x.$data.content = html;
+            simpleModal.__x.$data.action = action || null;
+            simpleModal.__x.$data.open = true;
+          } else {
+            alert(title + '\n\n' + html.replace(/<[^>]*>/g, ''));
+          }
+        },
+
+        openCreateEnvModal(){ this.showCreateEnvModal = true; this.newEnvForm = { name: '', slug: '', regions: [], baseUrls: {app: '', api: ''} }; },
+        closeCreateEnvModal(){ this.showCreateEnvModal = false; },
+
+        openCreateFlagModal(){ this.showCreateFlagModal = true; this.newFlagForm = { key: '', type: 'boolean', env: 'dev', default: false }; },
+        closeCreateFlagModal(){ this.showCreateFlagModal = false; },
+
+        openCreateDeploymentModal(){ this.showCreateDeploymentModal = true; this.newDeploymentForm = { env: 'dev', region: 'us-east', stream: 'core', build: '', strategy: 'canary' }; },
+        closeCreateDeploymentModal(){ this.showCreateDeploymentModal = false; },
+
+        openCreateMigrationModal(){ this.showCreateMigrationModal = true; this.newMigrationForm = { app: '', fromVer: '', toVer: '' }; },
+        closeCreateMigrationModal(){ this.showCreateMigrationModal = false; },
+
+        openEditModal(item, type){ this.showEditModal = true; this.editItem = { ...item, type }; },
+        closeEditModal(){ this.showEditModal = false; this.editItem = null; },
+
+        openCreateItemModal(type){ try { window.dispatchEvent(new CustomEvent('open-create-item', { detail: { type } })); } catch(e){ this.toast('Open '+type+' form'); } },
+        closeCreateItemModal(){ this.showCreateItemModal = false; },
+
+        createEnvironment(){
+          if (!this.newEnvForm.name || !this.newEnvForm.slug) {
+            alert('Name and slug are required!');
+            return;
+          }
+          const newEnv = {
+            id: 'env_' + Date.now(),
+            name: this.newEnvForm.name,
+            slug: this.newEnvForm.slug,
+            regions: this.newEnvForm.regions,
+            baseUrls: this.newEnvForm.baseUrls,
+            status: 'Active',
+            tenants: 0,
+            lastDeploy: 'Never'
+          };
+          this.environments.push(newEnv);
+          this.closeCreateEnvModal();
+          this.toast('Environment created successfully!');
+        },
+
+        createFeatureFlag(){
+          if (!this.newFlagForm.key) {
+            alert('Flag key is required!');
+            return;
+          }
+          const newFlag = {
+            id: 'ff_' + Date.now(),
+            key: this.newFlagForm.key,
+            type: this.newFlagForm.type,
+            env: this.newFlagForm.env,
+            status: 'inactive',
+            default: this.newFlagForm.default,
+            overrides: 0,
+            lastChange: 'Just now'
+          };
+          this.featureFlags.push(newFlag);
+          this.closeCreateFlagModal();
+          this.toast('Feature flag created successfully!');
+        },
+
+        createDeployment(){
+          if (!this.newDeploymentForm.build) {
+            alert('Build is required!');
+            return;
+          }
+          const newDeployment = {
+            id: 'dep_' + Date.now(),
+            env: this.newDeploymentForm.env,
+            region: this.newDeploymentForm.region,
+            stream: this.newDeploymentForm.stream,
+            build: this.newDeploymentForm.build,
+            strategy: this.newDeploymentForm.strategy,
+            status: 'queued',
+            progress: 0,
+            started: 'Just now',
+            ended: null
+          };
+          this.deployments.push(newDeployment);
+          this.closeCreateDeploymentModal();
+          this.toast('Deployment created successfully!');
+        },
+
+        createMigration(){
+          if (!this.newMigrationForm.app || !this.newMigrationForm.fromVer || !this.newMigrationForm.toVer) {
+            alert('All fields are required!');
+            return;
+          }
+          const newMigration = {
+            id: 'mig_' + Date.now(),
+            app: this.newMigrationForm.app,
+            fromVer: this.newMigrationForm.fromVer,
+            toVer: this.newMigrationForm.toVer,
+            status: 'pending',
+            runTime: null,
+            approvals: 0
+          };
+          this.migrations.push(newMigration);
+          this.closeCreateMigrationModal();
+          this.toast('Migration created successfully!');
+        },
+
+        editItem(){
+          if (!this.editItem) return;
+          
+          // Enhanced edit functionality with realistic updates
+          const item = this.editItem;
+          const type = item.type;
+          
+          this.toast(`🔄 Saving ${type} changes...`);
+          
+          setTimeout(() => {
+            // Update the actual item in the appropriate array
+            if (type === 'environment') {
+              const index = this.environments.findIndex(env => env.id === item.id);
+              if (index > -1) {
+                this.environments[index] = { ...this.environments[index], ...item, lastDeploy: 'Updated just now' };
+              }
+            } else if (type === 'feature flag') {
+              const index = this.featureFlags.findIndex(flag => flag.id === item.id);
+              if (index > -1) {
+                this.featureFlags[index] = { ...this.featureFlags[index], ...item, lastChange: 'Just now' };
+              }
+            } else if (type === 'migration') {
+              const index = this.migrations.findIndex(mig => mig.id === item.id);
+              if (index > -1) {
+                this.migrations[index] = { ...this.migrations[index], ...item };
+              }
+            }
+            
+            this.toast(`✅ ${type} updated successfully`);
+          this.closeEditModal();
+          }, 800);
+        },
+
+        deleteItem(item, type){
+          if (confirm(`Are you sure you want to delete this ${type}?\n\nThis action cannot be undone.`)) {
+            this.toast(`🗑️ Deleting ${type}...`);
+            
+            setTimeout(() => {
+              // Remove the item from the appropriate array
+              if (type === 'environment') {
+                this.environments = this.environments.filter(env => env.id !== item.id);
+              } else if (type === 'feature flag') {
+                this.featureFlags = this.featureFlags.filter(flag => flag.id !== item.id);
+              } else if (type === 'migration') {
+                this.migrations = this.migrations.filter(mig => mig.id !== item.id);
+              }
+              
+              this.toast(`✅ ${type} deleted successfully`);
+            }, 600);
+          }
+        },
+
+        promoteDeployment(deployment){
+          try {
+            window.dispatchEvent(new CustomEvent('open-promote-build', { detail: { build: deployment.build } }));
+            this.toast('Opened Promote Build');
+          } catch (e) {
+            this.modal('Promote Build', '<p>Open promote form for '+deployment.id+'</p>');
+          }
+        },
+
+        rollbackDeployment(deployment){
+          alert(`Rollback functionality would revert the deployment ${deployment.id} to previous version.`);
+          this.toast('Deployment rolled back successfully');
+        },
+
+        runMigration(migration){
+          this.modal('Run Migration', `
+            <div class="grid gap-3 text-sm">
+              <div><label class="block text-slate-500 mb-1">Confirm Migration</label>
+                <div class="p-2 rounded border dark:border-slate-700">`+migration.id+` — `+migration.fromVer+` → `+migration.toVer+`</div>
+              </div>
+              <div class="text-xs text-slate-500">This is a dummy form. No real changes are made.</div>
+            </div>
+          `, () => { this.toast('Migration started for '+migration.id); });
+        },
+
+        toggleFlag(flag){
+          const newStatus = flag.status === 'active' ? 'inactive' : 'active';
+          const action = newStatus === 'active' ? 'activating' : 'deactivating';
+          
+          this.toast(`🔄 ${action.charAt(0).toUpperCase() + action.slice(1)} flag ${flag.key}...`);
+          
+          setTimeout(() => {
+            // Find the flag in the array and update it
+            const flagIndex = this.featureFlags.findIndex(f => f.id === flag.id);
+            if (flagIndex > -1) {
+              this.featureFlags[flagIndex].status = newStatus;
+              this.featureFlags[flagIndex].lastChange = 'Just now';
+              
+              const actionPast = newStatus === 'active' ? 'activated' : 'deactivated';
+              this.toast(`✅ Flag ${flag.key} ${actionPast} successfully`);
+            }
+          }, 600);
+        },
+
+        openNotifications(){
+          this.showNotifications = !this.showNotifications;
+        },
+
+        markAllNotificationsAsRead(){
+          this.notifications.forEach(n => n.read = true);
+          this.toast('All notifications marked as read');
+        },
+
+        dismissNotification(id){
+          this.notifications = this.notifications.filter(n => n.id !== id);
+          this.toast('Notification dismissed');
+        },
+
+        markNotificationAsRead(id){
+          const notification = this.notifications.find(n => n.id === id);
+          if (notification) notification.read = true;
+        },
+
+        openHelp(){ this.showHelpModal = true; },
+
+        openProfile(){
+          const profileModal = document.querySelector('[x-ref="profileModal"]');
+          if (profileModal && profileModal.__x) {
+            profileModal.__x.$data.open = true;
+          } else {
+            this.toast('Profile management not available');
+          }
+        },
+
+        openSettings(){
+          const settingsModal = document.querySelector('[x-ref="settingsModal"]');
+          if (settingsModal && settingsModal.__x) {
+            settingsModal.__x.$data.open = true;
+          } else {
+            this.toast('Settings not available');
+          }
+        },
+
+        signOut(){
+          if (confirm('Are you sure you want to sign out?')) {
+            this.toast('Signing out...');
+            setTimeout(() => {
+              window.location.href = 'index.html';
+            }, 1000);
+          }
+        },
+
+        // Add missing functions
+        addTenant({name,slug,region,owner}){
+          const id = 't'+(this.tenants.length+1);
+          this.tenants.unshift({
+            id,
+            name,
+            reseller: this.resellers[0]||'R1',
+            messages: 0,
+            errors: 0,
+            spend: 0,
+            status: 'Trial'
+          });
+          this.toast('Tenant '+name+' created successfully!');
+        },
+
+        addReseller(name){
+          if(!this.resellers.includes(name)) this.resellers.push(name);
+          this.toast('Reseller '+name+' created successfully!');
+        },
+
+        createIncident({severity,title,regions,channels}){
+          this.incidents.unshift({
+            id: Date.now(),
+            severity,
+            title,
+            status:'open'
+          });
+          this.kpis.incidents = this.incidents.length;
+          this.toast('Incident created successfully!');
+        },
+
+        sendAnnouncement({target,channels,subject,body}){
+          this.toast('Announcement sent to ' + target + ' successfully!');
+        },
+
+        reprocessDLQ(params){
+          try {
+            const {module, window: timeWindow, rate, retries} = params || {};
+            if (!module || !timeWindow) {
+              this.toast('❌ Missing required parameters');
+              return;
+            }
+            this.toast(`🚀 Starting DLQ reprocess for ${module} (${timeWindow})`);
+            // Simulate the reprocess operation
+            setTimeout(() => {
+              this.toast(`✅ DLQ reprocess completed for ${module}`);
+            }, 2000);
+          } catch (error) {
+            this.toast('❌ Error in DLQ reprocess');
+          }
+        },
+
+        openTenant(t){
+          this.modal('Tenant: '+t.name, `
+            <div class="space-y-4">
+              <div class="grid grid-cols-2 gap-4 text-sm">
+                <div><strong>Name:</strong> ${t.name}</div>
+                <div><strong>Reseller:</strong> ${t.reseller}</div>
+                <div><strong>Messages:</strong> ${this.formatNumber(t.messages)}</div>
+                <div><strong>Status:</strong> <span class="${t.status === 'Active' ? 'text-green-600' : t.status === 'Paused' ? 'text-amber-600' : 'text-slate-600'}">${t.status}</span></div>
+                <div><strong>Errors:</strong> ${t.errors}</div>
+                <div><strong>Spend:</strong> $${t.spend.toFixed(2)}</div>
+              </div>
+              <div class="pt-4 border-t border-slate-200 dark:border-slate-700">
+                <div class="grid grid-cols-3 gap-2 text-xs">
+                  <button class="px-2 py-1 rounded border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800" @click="alert('Opening detailed view for '+t.name)">View Details</button>
+                  <button class="px-2 py-1 rounded bg-blue-600 text-white hover:bg-blue-700" @click="alert('Opening settings for '+t.name)">Edit Settings</button>
+                  <button class="px-2 py-1 rounded bg-green-600 text-white hover:bg-green-700" @click="alert('Opening usage chart for '+t.name)">View Usage</button>
+                </div>
+              </div>
+            </div>
+          `);
+        },
+
+        statusPill(s){ return s==='Active'?'bg-emerald-100 text-emerald-700': s==='Failed'?'bg-red-100 text-red-700':'bg-slate-100 text-slate-700'; },
+        deltaText(v){ const sign = v>0?'+':''; return `${sign}${v}% vs prev`; },
+        formatNumber(n){ return Intl.NumberFormat().format(n); },
+
+        toast(msg){
+          const toastEl = document.querySelector('[x-ref="toasts"]');
+          if (toastEl && toastEl.__x) {
+            toastEl.__x.$data.addToast(msg);
+          } else {
+            const toast = document.createElement('div');
+            toast.className = 'fixed bottom-4 right-4 px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow z-50';
+            toast.textContent = msg;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+          }
+        },
+
+        // Tab content rendering
+        get currentTabContent() {
+          const contents = {
+            'overview': this.renderOverview(),
+            'env-catalog': this.renderEnvCatalog(),
+            'release-trains': this.renderReleaseTrains(),
+            'artifacts-builds': this.renderArtifactsBuilds(),
+            'deployments': this.renderDeployments(),
+            'feature-flags': this.renderFeatureFlags(),
+            'config-sets': this.renderConfigSets(),
+            'migrations': this.renderMigrations(),
+            'data-jobs': this.renderDataJobs(),
+            'pipelines': this.renderPipelines(),
+            'env-diffs': this.renderEnvDiffs(),
+            'freezes': this.renderFreezes(),
+            'approvals': this.renderApprovals(),
+            'calendar': this.renderCalendar(),
+            'tests': this.renderTests(),
+            'webhooks': this.renderWebhooks(),
+            'import-export': this.renderImportExport(),
+            'logs': this.renderLogs(),
+            'audit': this.renderAudit(),
+            'settings': this.renderSettings()
+          };
+          return contents[this.currentTab] || this.renderOverview();
+        },
+
+        renderOverview() {
+          return `
+            <div class="space-y-6">
+              <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6">
+                <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                  <div class="text-xs text-slate-500">Deploys (30d)</div>
+                  <div class="text-2xl font-semibold">${this.kpis.deployments}</div>
+                  <div class="text-xs text-emerald-600">+12.5% vs prev</div>
+                </div>
+                <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                  <div class="text-xs text-slate-500">Success Rate</div>
+                  <div class="text-2xl font-semibold">${this.kpis.success}%</div>
+                  <div class="text-xs text-emerald-600">+2.1% vs prev</div>
+                </div>
+                <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                  <div class="text-xs text-slate-500">Lead Time</div>
+                  <div class="text-2xl font-semibold">${this.kpis.leadtime}h</div>
+                  <div class="text-xs text-red-600">-0.3h vs prev</div>
+                </div>
+                <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                  <div class="text-xs text-slate-500">Failure Rate</div>
+                  <div class="text-2xl font-semibold">${this.kpis.failurerate}%</div>
+                  <div class="text-xs text-emerald-600">-1.2% vs prev</div>
+                </div>
+                <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                  <div class="text-xs text-slate-500">MTTR</div>
+                  <div class="text-2xl font-semibold">${this.kpis.mttr}m</div>
+                  <div class="text-xs text-emerald-600">-8m vs prev</div>
+                </div>
+                <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                  <div class="text-xs text-slate-500">Active Freezes</div>
+                  <div class="text-2xl font-semibold">${this.kpis.freezes}</div>
+                  <div class="text-xs text-slate-600">0 vs prev</div>
+                </div>
+              </div>
+
+              <div class="grid gap-3 lg:grid-cols-3">
+                <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                  <h3 class="font-medium mb-2">Deploy Activity</h3>
+                  <div class="text-sm text-slate-500">Recent deployments across environments</div>
+                  <button @click="setTab('deployments')" class="mt-2 text-xs px-3 py-1.5 rounded bg-blue-600 text-white">View Deployments</button>
+                </div>
+                <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                  <h3 class="font-medium mb-2">Feature Flags</h3>
+                  <div class="text-sm text-slate-500">3 active flags, 1 pending change</div>
+                  <button @click="setTab('feature-flags')" class="mt-2 text-xs px-3 py-1.5 rounded bg-green-600 text-white">Manage Flags</button>
+                </div>
+                <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                  <h3 class="font-medium mb-2">Migrations</h3>
+                  <div class="text-sm text-slate-500">1 running, 2 pending approval</div>
+                  <button @click="setTab('migrations')" class="mt-2 text-xs px-3 py-1.5 rounded bg-amber-600 text-white">View Migrations</button>
+                </div>
+              </div>
+            </div>
+          `;
+        },
+
+        renderEnvCatalog() {
+          return `
+            <div class="space-y-6">
+              <div class="flex justify-between items-center">
+                <h2 class="text-lg font-semibold">Environment Catalog</h2>
+                <button @click="openCreateEnvModal()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-brand-600 text-white">
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                  New Environment
+                </button>
+              </div>
+
+              <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                <table class="w-full text-sm">
+                  <thead class="text-left text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                    <tr>
+                      <th class="py-3 px-4">Environment</th>
+                      <th class="py-3 px-4">Regions</th>
+                      <th class="py-3 px-4">Status</th>
+                      <th class="py-3 px-4">Tenants</th>
+                      <th class="py-3 px-4">Last Deploy</th>
+                      <th class="py-3 px-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${this.environments.map(env => `
+                      <tr class="border-b border-slate-100 dark:border-slate-800">
+                        <td class="py-3 px-4 font-medium">${env.name}</td>
+                        <td class="py-3 px-4">${env.regions.join(', ')}</td>
+                        <td class="py-3 px-4"><span class="text-xs px-2 py-1 rounded ${this.statusPill(env.status)}">${env.status}</span></td>
+                        <td class="py-3 px-4">${env.tenants}</td>
+                        <td class="py-3 px-4">${env.lastDeploy}</td>
+                        <td class="py-3 px-4">
+                          <div class="flex items-center gap-2 justify-end">
+                            <button @click="openEditModal(${JSON.stringify(env).replace(/"/g, '&quot;')}, 'environment')" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700">Edit</button>
+                            <button @click="deleteItem(${JSON.stringify(env).replace(/"/g, '&quot;')}, 'environment')" class="text-xs px-2 py-1 rounded bg-red-600 text-white">Delete</button>
+                          </div>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `;
+        },
+
+        renderReleaseTrains() {
+          return `
+            <div class="space-y-6">
+              <div class="flex justify-between items-center">
+                <h2 class="text-lg font-semibold">Release Trains</h2>
+                <button @click="window.dispatchEvent(new CustomEvent('open-release-train'))" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-brand-600 text-white">
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                  New Release Train
+                </button>
+              </div>
+
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="space-y-4">
+                  <div class="grid gap-4">
+                    <div class="flex items-center justify-between p-4 border border-slate-200 dark:border-slate-700 rounded-lg">
+                      <div>
+                        <h4 class="font-medium">Core Stream</h4>
+                        <p class="text-sm text-slate-500">Weekly releases, bi-weekly patches</p>
+                      </div>
+                      <div class="flex gap-2">
+                        <button @click="alert('Edit Core Stream')" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700">Edit</button>
+                        <button @click="alert('Set freeze for Core Stream')" class="text-xs px-2 py-1 rounded bg-blue-600 text-white">Freeze</button>
+                      </div>
+                    </div>
+                    <div class="flex items-center justify-between p-4 border border-slate-200 dark:border-slate-700 rounded-lg">
+                      <div>
+                        <h4 class="font-medium">Admin Stream</h4>
+                        <p class="text-sm text-slate-500">Monthly releases, emergency patches</p>
+                      </div>
+                      <div class="flex gap-2">
+                        <button @click="alert('Edit Admin Stream')" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700">Edit</button>
+                        <button @click="alert('Set freeze for Admin Stream')" class="text-xs px-2 py-1 rounded bg-blue-600 text-white">Freeze</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        },
+
+        renderArtifactsBuilds() {
+          return `
+            <div class="space-y-6">
+              <div class="flex justify-between items-center">
+                <h2 class="text-lg font-semibold">Artifacts & Builds</h2>
+                <button @click="openCreateItemModal('Build')" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-brand-600 text-white">
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                  New Build
+                </button>
+              </div>
+
+              <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                <table class="w-full text-sm">
+                  <thead class="text-left text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                    <tr>
+                      <th class="py-3 px-4">Build ID</th>
+                      <th class="py-3 px-4">Version</th>
+                      <th class="py-3 px-4">Stream</th>
+                      <th class="py-3 px-4">Created</th>
+                      <th class="py-3 px-4">Status</th>
+                      <th class="py-3 px-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="border-b border-slate-100 dark:border-slate-800">
+                      <td class="py-3 px-4 font-medium">bld_001</td>
+                      <td class="py-3 px-4">v2.1.45</td>
+                      <td class="py-3 px-4">core</td>
+                      <td class="py-3 px-4">2 hours ago</td>
+                      <td class="py-3 px-4"><span class="text-xs px-2 py-1 rounded bg-green-100 text-green-700">Ready</span></td>
+                      <td class="py-3 px-4">
+                        <div class="flex items-center gap-2 justify-end">
+                          <button @click="window.dispatchEvent(new CustomEvent('open-promote-build', { detail: { build: 'v2.1.45' } }))" class="text-xs px-2 py-1 rounded bg-blue-600 text-white">Promote</button>
+                          <button @click="toast('Downloading build bld_001 (dummy)')" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700">Download</button>
+                        </div>
+                      </td>
+                    </tr>
+                    <tr class="border-b border-slate-100 dark:border-slate-800">
+                      <td class="py-3 px-4 font-medium">bld_002</td>
+                      <td class="py-3 px-4">v2.1.44</td>
+                      <td class="py-3 px-4">admin</td>
+                      <td class="py-3 px-4">1 day ago</td>
+                      <td class="py-3 px-4"><span class="text-xs px-2 py-1 rounded bg-green-100 text-green-700">Ready</span></td>
+                      <td class="py-3 px-4">
+                        <div class="flex items-center gap-2 justify-end">
+                          <button @click="window.dispatchEvent(new CustomEvent('open-promote-build', { detail: { build: 'v2.1.44' } }))" class="text-xs px-2 py-1 rounded bg-blue-600 text-white">Promote</button>
+                          <button @click="toast('Downloading build bld_002 (dummy)')" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700">Download</button>
+                        </div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `;
+        },
+
+        renderDeployments() {
+          return `
+            <div class="space-y-6">
+              <div class="flex justify-between items-center">
+                <h2 class="text-lg font-semibold">Deployments</h2>
+                <button @click="openCreateDeploymentModal()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-brand-600 text-white">
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                  New Deployment
+                </button>
+              </div>
+
+              <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                <table class="w-full text-sm">
+                  <thead class="text-left text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                    <tr>
+                      <th class="py-3 px-4">Deployment ID</th>
+                      <th class="py-3 px-4">Environment</th>
+                      <th class="py-3 px-4">Region</th>
+                      <th class="py-3 px-4">Build</th>
+                      <th class="py-3 px-4">Strategy</th>
+                      <th class="py-3 px-4">Status</th>
+                      <th class="py-3 px-4">Progress</th>
+                      <th class="py-3 px-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${this.deployments.map(dep => `
+                      <tr class="border-b border-slate-100 dark:border-slate-800">
+                        <td class="py-3 px-4 font-medium">${dep.id}</td>
+                        <td class="py-3 px-4">${dep.env}</td>
+                        <td class="py-3 px-4">${dep.region}</td>
+                        <td class="py-3 px-4">${dep.build}</td>
+                        <td class="py-3 px-4">${dep.strategy}</td>
+                        <td class="py-3 px-4"><span class="text-xs px-2 py-1 rounded ${this.statusPill(dep.status)}">${dep.status}</span></td>
+                        <td class="py-3 px-4">${dep.progress}%</td>
+                        <td class="py-3 px-4">
+                          <div class="flex items-center gap-2 justify-end">
+                            ${dep.status === 'deploying' ? `<button @click="promoteDeployment(${JSON.stringify(dep).replace(/"/g, '&quot;')})" class="text-xs px-2 py-1 rounded bg-blue-600 text-white">Promote</button>` : ''}
+                            ${dep.status === 'completed' || dep.status === 'failed' ? `<button @click="rollbackDeployment(${JSON.stringify(dep).replace(/"/g, '&quot;')})" class="text-xs px-2 py-1 rounded bg-red-600 text-white">Rollback</button>` : ''}
+                          </div>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `;
+        },
+
+        renderFeatureFlags() {
+          return `
+            <div class="space-y-6">
+              <div class="flex justify-between items-center">
+                <h2 class="text-lg font-semibold">Feature Flags</h2>
+                <button @click="openCreateFlagModal()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-brand-600 text-white">
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                  New Feature Flag
+                </button>
+              </div>
+
+              <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                <table class="w-full text-sm">
+                  <thead class="text-left text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                    <tr>
+                      <th class="py-3 px-4">Flag Key</th>
+                      <th class="py-3 px-4">Type</th>
+                      <th class="py-3 px-4">Environment</th>
+                      <th class="py-3 px-4">Status</th>
+                      <th class="py-3 px-4">Default</th>
+                      <th class="py-3 px-4">Overrides</th>
+                      <th class="py-3 px-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${this.featureFlags.map(flag => `
+                      <tr class="border-b border-slate-100 dark:border-slate-800">
+                        <td class="py-3 px-4 font-medium">${flag.key}</td>
+                        <td class="py-3 px-4">${flag.type}</td>
+                        <td class="py-3 px-4">${flag.env}</td>
+                        <td class="py-3 px-4"><span class="text-xs px-2 py-1 rounded ${this.statusPill(flag.status)}">${flag.status}</span></td>
+                        <td class="py-3 px-4">${flag.default}</td>
+                        <td class="py-3 px-4">${flag.overrides}</td>
+                        <td class="py-3 px-4">
+                          <div class="flex items-center gap-2 justify-end">
+                            <button @click="toggleFlag(${JSON.stringify(flag).replace(/"/g, '&quot;')})" class="text-xs px-2 py-1 rounded ${flag.status === 'active' ? 'bg-red-600' : 'bg-green-600'} text-white">
+                              ${flag.status === 'active' ? 'Deactivate' : 'Activate'}
+                            </button>
+                            <button @click="openEditModal(${JSON.stringify(flag).replace(/"/g, '&quot;')}, 'feature flag')" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700">Edit</button>
+                          </div>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `;
+        },
+
+        renderConfigSets() {
+          return `
+            <div class="space-y-6">
+              <div class="flex justify-between items-center">
+                <h2 class="text-lg font-semibold">Config Sets</h2>
+                <button @click="openCreateItemModal('Config Set')" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-brand-600 text-white">
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                  New Config Set
+                </button>
+              </div>
+
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="space-y-4">
+                  <div class="grid gap-4">
+                    <div class="flex items-center justify-between p-4 border border-slate-200 dark:border-slate-700 rounded-lg">
+                      <div>
+                        <h4 class="font-medium">Webhooks Config</h4>
+                        <p class="text-sm text-slate-500">Environment: prod, Keys: 5, Version: 7</p>
+                      </div>
+                      <div class="flex gap-2">
+                        <button @click="modal('Edit Webhooks Config (dummy)', '<p>Config editor here.</p>', ()=>toast('Saved Webhooks config (dummy)'))" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700">Edit</button>
+                        <button @click="toast('Published Webhooks config (dummy)')" class="text-xs px-2 py-1 rounded bg-green-600 text-white">Publish</button>
+                      </div>
+                    </div>
+                    <div class="flex items-center justify-between p-4 border border-slate-200 dark:border-slate-700 rounded-lg">
+                      <div>
+                        <h4 class="font-medium">API Limits Config</h4>
+                        <p class="text-sm text-slate-500">Environment: stage, Keys: 3, Version: 12</p>
+                      </div>
+                      <div class="flex gap-2">
+                        <button @click="modal('Edit API Limits Config (dummy)', '<p>Config editor here.</p>', ()=>toast('Saved API Limits config (dummy)'))" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700">Edit</button>
+                        <button @click="toast('Published API Limits config (dummy)')" class="text-xs px-2 py-1 rounded bg-green-600 text-white">Publish</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        },
+
+        renderMigrations() {
+          return `
+            <div class="space-y-6">
+              <div class="flex justify-between items-center">
+                <h2 class="text-lg font-semibold">Migrations</h2>
+                <button @click="openCreateMigrationModal()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-brand-600 text-white">
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                  New Migration
+                </button>
+              </div>
+
+              <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                <table class="w-full text-sm">
+                  <thead class="text-left text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                    <tr>
+                      <th class="py-3 px-4">Migration ID</th>
+                      <th class="py-3 px-4">App</th>
+                      <th class="py-3 px-4">Version</th>
+                      <th class="py-3 px-4">Status</th>
+                      <th class="py-3 px-4">Run Time</th>
+                      <th class="py-3 px-4">Approvals</th>
+                      <th class="py-3 px-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${this.migrations.map(mig => `
+                      <tr class="border-b border-slate-100 dark:border-slate-800">
+                        <td class="py-3 px-4 font-medium">${mig.id}</td>
+                        <td class="py-3 px-4">${mig.app}</td>
+                        <td class="py-3 px-4">${mig.fromVer} → ${mig.toVer}</td>
+                        <td class="py-3 px-4"><span class="text-xs px-2 py-1 rounded ${this.statusPill(mig.status)}">${mig.status}</span></td>
+                        <td class="py-3 px-4">${mig.runTime || '-'}</td>
+                        <td class="py-3 px-4">${mig.approvals}</td>
+                        <td class="py-3 px-4">
+                          <div class="flex items-center gap-2 justify-end">
+                            ${mig.status === 'pending' ? `<button @click="runMigration(${JSON.stringify(mig).replace(/"/g, '&quot;')})" class="text-xs px-2 py-1 rounded bg-green-600 text-white">Run</button>` : ''}
+                            <button @click="openEditModal(${JSON.stringify(mig).replace(/"/g, '&quot;')}, 'migration')" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700">Edit</button>
+                          </div>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `;
+        },
+
+        renderDataJobs() {
+          return `
+            <div class="space-y-6">
+              <div class="flex justify-between items-center">
+                <h2 class="text-lg font-semibold">Data Jobs (Backfills)</h2>
+                <button @click="openCreateItemModal('Data Job')" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-brand-600 text-white">
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                  New Data Job
+                </button>
+              </div>
+
+              <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                <table class="w-full text-sm">
+                  <thead class="text-left text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                    <tr>
+                      <th class="py-3 px-4">Job ID</th>
+                      <th class="py-3 px-4">Type</th>
+                      <th class="py-3 px-4">Environment</th>
+                      <th class="py-3 px-4">Status</th>
+                      <th class="py-3 px-4">Progress</th>
+                      <th class="py-3 px-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="border-b border-slate-100 dark:border-slate-800">
+                      <td class="py-3 px-4 font-medium">job_001</td>
+                      <td class="py-3 px-4">backfill</td>
+                      <td class="py-3 px-4">prod</td>
+                      <td class="py-3 px-4"><span class="text-xs px-2 py-1 rounded bg-blue-100 text-blue-700">running</span></td>
+                      <td class="py-3 px-4">67%</td>
+                      <td class="py-3 px-4">
+                        <div class="flex items-center gap-2 justify-end">
+                          <button @click="toast('Paused job_001 (dummy)')" class="text-xs px-2 py-1 rounded bg-amber-600 text-white">Pause</button>
+                          <button @click="toast('Stopped job_001 (dummy)')" class="text-xs px-2 py-1 rounded bg-red-600 text-white">Stop</button>
+                        </div>
+                      </td>
+                    </tr>
+                    <tr class="border-b border-slate-100 dark:border-slate-800">
+                      <td class="py-3 px-4 font-medium">job_002</td>
+                      <td class="py-3 px-4">compact</td>
+                      <td class="py-3 px-4">stage</td>
+                      <td class="py-3 px-4"><span class="text-xs px-2 py-1 rounded bg-green-100 text-green-700">completed</span></td>
+                      <td class="py-3 px-4">100%</td>
+                      <td class="py-3 px-4">
+                        <div class="flex items-center gap-2 justify-end">
+                          <button @click="modal('Job Logs (dummy)', '<p>Logs for job_002...</p>')" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700">Logs</button>
+                        </div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `;
+        },
+
+        renderPipelines() {
+          return `
+            <div class="space-y-6">
+              <div class="flex justify-between items-center">
+                <h2 class="text-lg font-semibold">Pipelines & Promotions</h2>
+                <button @click="openCreateItemModal('Pipeline')" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-brand-600 text-white">
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                  New Pipeline
+                </button>
+              </div>
+
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="space-y-4">
+                  <div class="grid gap-4">
+                    <div class="flex items-center justify-between p-4 border border-slate-200 dark:border-slate-700 rounded-lg">
+                      <div>
+                        <h4 class="font-medium">Dev → Stage → Prod Pipeline</h4>
+                        <p class="text-sm text-slate-500">Automated promotion with gates</p>
+                      </div>
+                      <div class="flex gap-2">
+                        <button @click="modal('Run Pipeline (dummy)', '<p>Running Dev → Stage → Prod pipeline...</p>', ()=>toast('Pipeline run started'))" class="text-xs px-2 py-1 rounded bg-green-600 text-white">Run</button>
+                        <button @click="modal('Edit Pipeline (dummy)', '<p>Pipeline editor would open here.</p>')" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700">Edit</button>
+                      </div>
+                    </div>
+                    <div class="flex items-center justify-between p-4 border border-slate-200 dark:border-slate-700 rounded-lg">
+                      <div>
+                        <h4 class="font-medium">Hotfix Pipeline</h4>
+                        <p class="text-sm text-slate-500">Emergency deployment pipeline</p>
+                      </div>
+                      <div class="flex gap-2">
+                        <button @click="modal('Run Hotfix Pipeline (dummy)', '<p>Running Hotfix pipeline...</p>', ()=>toast('Hotfix pipeline run started'))" class="text-xs px-2 py-1 rounded bg-green-600 text-white">Run</button>
+                        <button @click="modal('Edit Pipeline (dummy)', '<p>Pipeline editor would open here.</p>')" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700">Edit</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        },
+
+        renderEnvDiffs() {
+          return `
+            <div class="space-y-6">
+              <div class="flex justify-between items-center">
+                <h2 class="text-lg font-semibold">Environment Diffs</h2>
+                <button @click="openCreateItemModal('Diff')" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-brand-600 text-white">
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                  Generate Diff
+                </button>
+              </div>
+
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="space-y-4">
+                  <div class="grid gap-4">
+                    <div class="p-4 border border-slate-200 dark:border-slate-700 rounded-lg">
+                      <h4 class="font-medium mb-2">Stage vs Prod Configuration</h4>
+                      <p class="text-sm text-slate-500 mb-2">Differences found in webhooks and API limits</p>
+                      <div class="flex gap-2">
+                        <button @click="modal('View Diff (dummy)', '<p>Detailed diff between Stage and Prod...</p>')" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700">View Diff</button>
+                        <button @click="toast('Applied diff to Prod (dummy)')" class="text-xs px-2 py-1 rounded bg-blue-600 text-white">Apply</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        },
+
+        renderFreezes() {
+          return `
+            <div class="space-y-6">
+              <div class="flex justify-between items-center">
+                <h2 class="text-lg font-semibold">Freeze Windows</h2>
+                <button @click="openCreateItemModal('Freeze')" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-brand-600 text-white">
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                  New Freeze
+                </button>
+              </div>
+
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="space-y-4">
+                  <div class="grid gap-4">
+                    <div class="flex items-center justify-between p-4 border border-slate-200 dark:border-slate-700 rounded-lg">
+                      <div>
+                        <h4 class="font-medium">Production Freeze</h4>
+                        <p class="text-sm text-slate-500">Weekend maintenance freeze</p>
+                        <p class="text-xs text-slate-400">Ends: Sunday 11:59 PM UTC</p>
+                      </div>
+                      <div class="flex gap-2">
+                        <button @click="alert('Approve freeze extension')" class="text-xs px-2 py-1 rounded bg-green-600 text-white">Approve</button>
+                        <button @click="alert('Lift freeze')" class="text-xs px-2 py-1 rounded bg-red-600 text-white">Lift</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        },
+
+        renderApprovals() {
+          return `
+            <div class="space-y-6">
+              <div class="flex justify-between items-center">
+                <h2 class="text-lg font-semibold">Approvals & Change Requests</h2>
+                <button @click="openCreateItemModal('Approval Request')" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-brand-600 text-white">
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                  New Approval Request
+                </button>
+              </div>
+
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="space-y-4">
+                  <div class="grid gap-4">
+                    <div class="flex items-center justify-between p-4 border border-slate-200 dark:border-slate-700 rounded-lg">
+                      <div>
+                        <h4 class="font-medium">Migration: core v2.1.43 → v2.1.44</h4>
+                        <p class="text-sm text-slate-500">High-risk database migration requires approval</p>
+                      </div>
+                      <div class="flex gap-2">
+                        <button @click="toast('Approved migration (dummy)')" class="text-xs px-2 py-1 rounded bg-green-600 text-white">Approve</button>
+                        <button @click="toast('Denied migration (dummy)')" class="text-xs px-2 py-1 rounded bg-red-600 text-white">Deny</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        },
+
+        renderCalendar() {
+          return `
+            <div class="space-y-6">
+              <div class="flex justify-between items-center">
+                <h2 class="text-lg font-semibold">Release Calendar</h2>
+                <button @click="openCreateItemModal('Release')" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-brand-600 text-white">
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                  Schedule Release
+                </button>
+              </div>
+
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="space-y-4">
+                  <div class="grid gap-4">
+                    <div class="p-4 border border-slate-200 dark:border-slate-700 rounded-lg">
+                      <h4 class="font-medium mb-2">Upcoming Releases</h4>
+                      <ul class="space-y-2 text-sm">
+                        <li>• Core v2.1.46 - Next Monday 10:00 AM UTC</li>
+                        <li>• Admin v2.1.45 - Next Wednesday 2:00 PM UTC</li>
+                        <li>• API v2.1.47 - Next Friday 11:00 AM UTC</li>
+                      </ul>
+                      <button @click="modal('Release Calendar (dummy)', '<ul><li>Core v2.1.46 Mon</li><li>Admin v2.1.45 Wed</li></ul>')" class="mt-2 text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700">View Calendar</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        },
+
+        renderTests() {
+          return `
+            <div class="space-y-6">
+              <div class="flex justify-between items-center">
+                <h2 class="text-lg font-semibold">Tests & Synthetics</h2>
+                <button @click="openCreateItemModal('Test')" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-brand-600 text-white">
+                  <i data-lucide="play" class="w-4 h-4"></i>
+                  Run Tests
+                </button>
+              </div>
+
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="space-y-4">
+                  <div class="grid gap-4">
+                    <div class="flex items-center justify-between p-4 border border-slate-200 dark:border-slate-700 rounded-lg">
+                      <div>
+                        <h4 class="font-medium">API Health Check</h4>
+                        <p class="text-sm text-slate-500">Last run: 5 min ago, Status: Pass</p>
+                      </div>
+                      <button @click="alert('Run API Health Check')" class="text-xs px-2 py-1 rounded bg-green-600 text-white">Run Now</button>
+                    </div>
+                    <div class="flex items-center justify-between p-4 border border-slate-200 dark:border-slate-700 rounded-lg">
+                      <div>
+                        <h4 class="font-medium">E2E Test Suite</h4>
+                        <p class="text-sm text-slate-500">Last run: 2 hours ago, Status: Pass</p>
+                      </div>
+                      <button @click="alert('Run E2E Test Suite')" class="text-xs px-2 py-1 rounded bg-green-600 text-white">Run Now</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        },
+
+        renderWebhooks() {
+          return `
+            <div class="space-y-6">
+              <div class="flex justify-between items-center">
+                <h2 class="text-lg font-semibold">CI/CD Webhooks & Integrations</h2>
+                <button @click="openCreateItemModal('Integration')" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-brand-600 text-white">
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                  Add Integration
+                </button>
+              </div>
+
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="space-y-4">
+                  <div class="grid gap-4">
+                    <div class="flex items-center justify-between p-4 border border-slate-200 dark:border-slate-700 rounded-lg">
+                      <div>
+                        <h4 class="font-medium">GitHub Actions</h4>
+                        <p class="text-sm text-slate-500">Build and deploy webhooks configured</p>
+                      </div>
+                      <div class="flex gap-2">
+                        <button @click="toast('Tested GitHub webhook (dummy)')" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700">Test</button>
+                        <button @click="modal('Edit GitHub integration (dummy)', '<p>Update secrets and events.</p>')" class="text-xs px-2 py-1 rounded bg-blue-600 text-white">Edit</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        },
+
+        renderImportExport() {
+          return `
+            <div class="space-y-6">
+              <div class="flex justify-between items-center">
+                <h2 class="text-lg font-semibold">Import/Export</h2>
+                <div class="flex gap-2">
+                  <button @click="window.dispatchEvent(new CustomEvent('open-import'))" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-green-600 text-white">
+                    <i data-lucide="upload" class="w-4 h-4"></i>
+                    Import
+                  </button>
+                  <button @click="window.dispatchEvent(new CustomEvent('open-export'))" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-blue-600 text-white">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    Export
+                  </button>
+                </div>
+              </div>
+
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="space-y-4">
+                  <div class="grid gap-4">
+                    <div class="p-4 border border-slate-200 dark:border-slate-700 rounded-lg">
+                      <h4 class="font-medium mb-2">Environment Package</h4>
+                      <p class="text-sm text-slate-500 mb-2">Contains configs, flags, and deployment settings</p>
+                      <div class="flex gap-2">
+                        <button @click="toast('Import package')" class="text-xs px-2 py-1 rounded bg-green-600 text-white">Import</button>
+                        <button @click="toast('Export package')" class="text-xs px-2 py-1 rounded bg-blue-600 text-white">Export</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        },
+
+        renderLogs() {
+          return `
+            <div class="space-y-6">
+              <div class="flex justify-between items-center">
+                <h2 class="text-lg font-semibold">Logs</h2>
+                <button @click="window.dispatchEvent(new CustomEvent('open-export-logs'))" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-brand-600 text-white">
+                  <i data-lucide="download" class="w-4 h-4"></i>
+                  Export Logs
+                </button>
+              </div>
+
+              <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                <table class="w-full text-sm">
+                  <thead class="text-left text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                    <tr>
+                      <th class="py-3 px-4">Timestamp</th>
+                      <th class="py-3 px-4">Actor</th>
+                      <th class="py-3 px-4">Action</th>
+                      <th class="py-3 px-4">Object</th>
+                      <th class="py-3 px-4">Status</th>
+                      <th class="py-3 px-4">Details</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="border-b border-slate-100 dark:border-slate-800">
+                      <td class="py-3 px-4">2024-01-15 14:30</td>
+                      <td class="py-3 px-4">admin@example.com</td>
+                      <td class="py-3 px-4">deploy.started</td>
+                      <td class="py-3 px-4">dep_001</td>
+                      <td class="py-3 px-4"><span class="text-xs px-2 py-1 rounded bg-green-100 text-green-700">success</span></td>
+                      <td class="py-3 px-4">Canary deployment to stage</td>
+                    </tr>
+                    <tr class="border-b border-slate-100 dark:border-slate-800">
+                      <td class="py-3 px-4">2024-01-15 13:45</td>
+                      <td class="py-3 px-4">system</td>
+                      <td class="py-3 px-4">flag.updated</td>
+                      <td class="py-3 px-4">ff_001</td>
+                      <td class="py-3 px-4"><span class="text-xs px-2 py-1 rounded bg-blue-100 text-blue-700">info</span></td>
+                      <td class="py-3 px-4">Feature flag activated</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `;
+        },
+
+        renderAudit() {
+          return `
+            <div class="space-y-6">
+              <div class="flex justify-between items-center">
+                <h2 class="text-lg font-semibold">Audit</h2>
+                <button @click="window.dispatchEvent(new CustomEvent('open-export-audit'))" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-brand-600 text-white">
+                  <i data-lucide="download" class="w-4 h-4"></i>
+                  Export Audit
+                </button>
+              </div>
+
+              <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                <table class="w-full text-sm">
+                  <thead class="text-left text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                    <tr>
+                      <th class="py-3 px-4">Timestamp</th>
+                      <th class="py-3 px-4">Actor</th>
+                      <th class="py-3 px-4">Action</th>
+                      <th class="py-3 px-4">Object</th>
+                      <th class="py-3 px-4">Risk Level</th>
+                      <th class="py-3 px-4">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="border-b border-slate-100 dark:border-slate-800">
+                      <td class="py-3 px-4">2024-01-15 14:30</td>
+                      <td class="py-3 px-4">admin@example.com</td>
+                      <td class="py-3 px-4">deploy.approve.prod</td>
+                      <td class="py-3 px-4">dep_001</td>
+                      <td class="py-3 px-4"><span class="text-xs px-2 py-1 rounded bg-red-100 text-red-700">high</span></td>
+                      <td class="py-3 px-4"><span class="text-xs px-2 py-1 rounded bg-green-100 text-green-700">approved</span></td>
+                    </tr>
+                    <tr class="border-b border-slate-100 dark:border-slate-800">
+                      <td class="py-3 px-4">2024-01-15 13:45</td>
+                      <td class="py-3 px-4">system</td>
+                      <td class="py-3 px-4">migration.run</td>
+                      <td class="py-3 px-4">mig_002</td>
+                      <td class="py-3 px-4"><span class="text-xs px-2 py-1 rounded bg-amber-100 text-amber-700">medium</span></td>
+                      <td class="py-3 px-4"><span class="text-xs px-2 py-1 rounded bg-green-100 text-green-700">completed</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `;
+        },
+
+        renderSettings() {
+          return `
+            <div class="space-y-6">
+              <h2 class="text-lg font-semibold">Settings</h2>
+
+              <div class="grid gap-6">
+                <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                  <h3 class="font-medium mb-4">Environment Policies</h3>
+                  <div class="space-y-3">
+                    <div><label class="block text-sm text-slate-500 mb-1">Allowed Environment Types</label>
+                    <select class="w-full px-3 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+                      <option>Dev, Stage, Prod, Sandbox</option>
+                    </select></div>
+                    <div><label class="block text-sm text-slate-500 mb-1">Sandbox Limits</label>
+                    <input type="number" value="5" class="w-full px-3 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"></div>
+                  </div>
+                </div>
+
+                <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                  <h3 class="font-medium mb-4">Release Policies</h3>
+                  <div class="space-y-3">
+                    <div><label class="block text-sm text-slate-500 mb-1">Promotion Gates</label>
+                    <select class="w-full px-3 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+                      <option>Tests, Security, Approvals</option>
+                    </select></div>
+                    <div><label class="block text-sm text-slate-500 mb-1">Auto-rollback Threshold</label>
+                    <input type="number" value="5" class="w-full px-3 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"></div>
+                  </div>
+                </div>
+
+                <div class="flex justify-end gap-2">
+                  <button @click="alert('Settings would be saved to backend.')" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Save Settings</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+      }
+    }
+  </script>
+  <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <!-- Lucide icons -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+  <style>
+    html, body { height: 100%; overflow-x: hidden; }
+    [x-cloak] { display: none !important; }
+    /* Standardized scrollbar system from index.html */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 9999px;
+      border: 1px solid transparent;
+      background-clip: padding-box;
+      transition: all 0.2s ease;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+      background-clip: padding-box;
+    }
+    ::-webkit-scrollbar-thumb:active {
+      background: #475569;
+      background-clip: padding-box;
+    }
+    .dark ::-webkit-scrollbar-track {
+      background: transparent;
+      border-radius: 9999px;
+    }
+    .dark ::-webkit-scrollbar-thumb {
+      background: #64748b;
+      border-radius: 9999px;
+      border: 1px solid transparent;
+      background-clip: padding-box;
+      transition: all 0.2s ease;
+    }
+    .dark ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+      background-clip: padding-box;
+    }
+    .dark ::-webkit-scrollbar-thumb:active {
+      background: #cbd5e1;
+      background-clip: padding-box;
+    }
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: #94a3b8 transparent;
+    }
+    .dark * {
+      scrollbar-color: #64748b transparent;
+    }
+    .main-content {
+      overflow-y: scroll;
+      scrollbar-gutter: stable;
+      min-height: calc(100vh - 160px);
+    }
+    /* Ensure content area is properly centered and aligned */
+    .content-wrapper {
+      max-width: 100%;
+      margin: 0 auto;
+      padding: 0 1rem;
+    }
+    @media (min-width: 1024px) {
+      .content-wrapper {
+        padding: 0 1.5rem;
+      }
+    }
+  </style>
+  <meta name="color-scheme" content="light dark" />
+</head>
+<body class="bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased">
+  <!-- App wrapper -->
+  <div class="w-full h-screen">
+    <!-- Sidebar -->
+    <aside class="hidden lg:flex fixed left-0 top-0 bottom-0 w-72 flex-col border-r border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 backdrop-blur z-50">
+      <div class="h-16 flex items-center gap-3 px-5 border-b border-slate-200 dark:border-slate-800">
+        <div class="w-8 h-8 rounded bg-brand-600 text-white grid place-content-center font-bold">A</div>
+        <div>
+          <div class="text-sm font-semibold">Admin</div>
+          <div class="text-xs text-slate-500">Environment: <span class="font-medium" x-text="env"></span></div>
+        </div>
+      </div>
+      <nav class="flex-1 overflow-y-auto py-3">
+        <ul class="text-sm space-y-1 px-3">
+          <template x-for="item in sidebar" :key="item.label">
+            <li>
+              <a :href="item.href || '#'"
+                 @click="item.href ? null : setActive(item.label)"
+                 :class="active===item.label ? 'bg-brand-50 dark:bg-slate-800 text-brand-700 dark:text-white' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'"
+                 class="flex items-center gap-3 px-3 py-2 rounded transition">
+                <span x-text="item.label"></span>
+              </a>
+            </li>
+          </template>
+        </ul>
+      </nav>
+      <div class="p-3 border-t border-slate-200 dark:border-slate-800">
+        <button @click="toggleTheme()" class="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">
+          <i data-lucide="moon" class="w-4 h-4" x-show="$data.theme==='light'"></i>
+          <i data-lucide="sun" class="w-4 h-4" x-show="$data.theme==='dark'"></i>
+          <span>Toggle Theme</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <div class="lg:pl-72 flex flex-col min-w-0 h-screen">
+      <!-- Topbar -->
+      <header class="h-16 flex items-center gap-3 px-4 border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 backdrop-blur sticky top-0 z-40">
+        <button class="lg:hidden inline-flex items-center justify-center p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="mobileSidebar=true"><i data-lucide="menu" class="w-5 h-5"></i></button>
+        <div class="hidden lg:flex items-center gap-2 text-slate-500">
+          <i data-lucide="home" class="w-4 h-4"></i>
+          <span class="text-xs">Home</span>
+          <span class="text-xs">›</span>
+          <span class="text-xs">Admin</span>
+          <span class="text-xs">›</span>
+          <span class="text-xs font-medium">Environments & Releases</span>
+        </div>
+        <div class="flex-1 min-w-0 flex items-center justify-center">
+          <div class="w-full max-w-2xl relative">
+            <input x-model.debounce.300ms="filters.search" @keydown.slash.window.prevent="$el.focus()" type="text" placeholder="Search (press /)" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded pl-9 pr-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button class="relative p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="openNotifications()">
+            <i data-lucide="bell" class="w-5 h-5"></i>
+            <span class="absolute -top-0.5 -right-0.5 w-2 h-2 bg-red-500 rounded-full animate-pulse" x-show="notifications.filter(n => !n.read).length > 0" aria-live="polite" aria-label="You have unread notifications"></span>
+          </button>
+          <button class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="openHelp()"><i data-lucide="help-circle" class="w-5 h-5"></i></button>
+          <div class="relative" x-data="{open:false}" @keydown.escape.window="open=false">
+            <button @click="open=!open" class="inline-flex items-center gap-2 px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
+              <img :src="user.avatar || 'https://i.pravatar.cc/28'" alt="avatar" class="w-7 h-7 rounded-full object-cover" />
+              <i data-lucide="chevron-down" class="w-4 h-4"></i>
+            </button>
+            <div x-show="open" x-transition @click.outside="open=false" class="absolute right-0 mt-2 w-52 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded shadow-lg overflow-hidden z-50">
+              <button @click="open=false; openProfile()" class="w-full text-left flex items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="user" class="w-4 h-4"></i> Profile</button>
+              <button @click="open=false; openSettings()" class="w-full text-left flex items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="settings" class="w-4 h-4"></i> Settings</button>
+              <button @click="signOut()" class="w-full text-left flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40"><i data-lucide="log-out" class="w-4 h-4"></i> Sign out</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Scroll container: only content scrolls -->
+      <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden main-content">
+      <!-- Filter bar + Quick actions -->
+      <div class="sticky top-0 z-30 bg-white/95 dark:bg-slate-950/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+        <div class="px-4 py-3 grid grid-cols-1 gap-3 xl:grid-cols-12">
+          <div class="xl:col-span-9 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-2">
+            <select x-model="filters.range" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>24h</option><option>7d</option><option>30d</option><option>90d</option><option>ytd</option></select>
+            <select x-model="filters.tz" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>UTC</option><option>Asia/Kolkata</option><option>America/New_York</option></select>
+            <select x-model="filters.env" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+              <option value="*">All Environments</option>
+              <option>dev</option><option>stage</option><option>prod</option><option>sandbox</option>
+            </select>
+            <select x-model="filters.region" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="*">All Regions</option><option>us-east</option><option>eu-west</option><option>ap-south</option></select>
+            <select x-model="filters.stream" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="*">All Streams</option><option>core</option><option>admin</option><option>api</option><option>client</option></select>
+            <select x-model="filters.status" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="*">Any Status</option><option>active</option><option>inactive</option><option>deploying</option><option>failed</option></select>
+          </div>
+          <div class="xl:col-span-3 flex flex-wrap gap-2 items-center justify-end">
+            <button @click="refresh()" :disabled="refreshing" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed">
+              <i data-lucide="refresh-cw" :class="refreshing ? 'animate-spin' : ''" class="w-4 h-4"></i>
+              <span x-text="refreshing ? 'Refreshing...' : 'Refresh'"></span>
+            </button>
+            <button @click="exportData()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"><i data-lucide="download" class="w-4 h-4"></i> Export</button>
+            <button @click="openSavedViews()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="bookmark" class="w-4 h-4"></i> Saved Views</button>
+          </div>
+        </div>
+        <div class="px-4 pb-3 flex flex-wrap gap-2">
+          <button @click="window.dispatchEvent(new CustomEvent('open-new-release'))" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-blue-600 text-white"><i data-lucide="rocket" class="w-4 h-4"></i> New Release</button>
+          <button @click="window.dispatchEvent(new CustomEvent('open-promote-build'))" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-green-600 text-white"><i data-lucide="arrow-up" class="w-4 h-4"></i> Promote Build</button>
+          <button @click="openCreateFlagModal()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-purple-600 text-white"><i data-lucide="flag" class="w-4 h-4"></i> Create Feature Flag</button>
+          <button @click="openCreateMigrationModal()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-amber-600 text-white"><i data-lucide="database" class="w-4 h-4"></i> Run Migration</button>
+        </div>
+      </div>
+
+      <!-- Tab Navigation -->
+      <div class="border-b border-slate-200 dark:border-slate-800">
+        <div class="px-4 overflow-x-auto">
+          <nav class="flex gap-1 py-2" x-data="{ scrolled: false }" x-init="$el.addEventListener('scroll', () => scrolled = $el.scrollLeft > 0)">
+            <template x-for="tab in tabs" :key="tab.id">
+              <button @click="setTab(tab.id)"
+                      :class="currentTab===tab.id ? 'bg-brand-50 dark:bg-slate-800 text-brand-700 dark:text-white border-brand-200 dark:border-slate-700' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 border-transparent'"
+                      class="flex items-center gap-2 px-3 py-2 text-sm rounded-t border-b-2 whitespace-nowrap transition">
+                <i :data-lucide="tab.icon" class="w-4 h-4"></i>
+                <span x-text="tab.label"></span>
+              </button>
+            </template>
+          </nav>
+        </div>
+      </div>
+
+      <!-- Content -->
+      <div class="content-wrapper">
+        <div x-html="currentTabContent"></div>
+      </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile sidebar drawer -->
+  <div class="fixed inset-0 z-50 lg:hidden" x-show="mobileSidebar" x-transition x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="mobileSidebar=false"></div>
+    <aside class="absolute left-0 top-0 bottom-0 w-72 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 p-3 overflow-y-auto">
+      <div class="flex items-center justify-between h-12">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded bg-brand-600 text-white grid place-content-center font-bold">A</div>
+          <div class="text-sm font-semibold">Admin</div>
+        </div>
+        <button @click="mobileSidebar=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <nav class="py-3">
+        <ul class="text-sm space-y-1">
+          <template x-for="item in sidebar" :key="item.label">
+            <li>
+              <a :href="item.href || '#'"
+                 @click="item.href ? mobileSidebar=false : setActive(item.label)"
+                 :class="active===item.label ? 'bg-brand-50 dark:bg-slate-800 text-brand-700 dark:text-white' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'"
+                 class="flex items-center gap-3 px-3 py-2 rounded transition">
+                <span x-text="item.label"></span>
+              </a>
+            </li>
+          </template>
+        </ul>
+      </nav>
+      <div class="p-2">
+        <button @click="toggleTheme()" class="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"><i data-lucide="sun" class="w-4 h-4"></i> Toggle Theme</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Notifications Panel -->
+  <div x-show="showNotifications" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/20" @click="showNotifications=false"></div>
+    <div class="absolute right-4 top-16 w-80 max-h-96 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg overflow-hidden">
+      <div class="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800">
+        <h3 class="font-semibold text-sm">Notifications</h3>
+        <button @click="markAllNotificationsAsRead()" class="text-xs text-brand-600 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300">
+          Mark all as read
+        </button>
+      </div>
+      <div class="max-h-80 overflow-y-auto">
+        <div x-show="notifications.length === 0" class="p-4 text-sm text-slate-500 dark:text-slate-400 text-center">
+          No notifications
+        </div>
+        <div x-show="notifications.length > 0">
+          <template x-for="notification in notifications" :key="notification.id">
+            <div class="border-b border-slate-100 dark:border-slate-800 last:border-b-0 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer" @click="markNotificationAsRead(notification.id)">
+              <div class="p-4">
+                <div class="flex items-start justify-between">
+                  <div class="flex-1">
+                    <h4 class="text-sm font-medium text-slate-900 dark:text-slate-100" :class="!notification.read ? 'font-semibold' : ''" x-text="notification.title"></h4>
+                    <p class="text-xs text-slate-600 dark:text-slate-400 mt-1" x-text="notification.description"></p>
+                    <p class="text-xs text-slate-500 dark:text-slate-500 mt-1" x-text="notification.timestamp"></p>
+                  </div>
+                  <div class="flex items-center gap-2 ml-2">
+                    <span x-show="!notification.read" class="w-2 h-2 bg-blue-500 rounded-full" title="Unread"></span>
+                    <button @click="dismissNotification(notification.id)" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300" title="Dismiss">
+                      <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+      <div class="border-t border-slate-200 dark:border-slate-800 p-3">
+        <button @click="showNotifications=false" class="w-full text-center text-sm text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Environment Modal -->
+  <div x-show="showCreateEnvModal" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="closeCreateEnvModal()"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-semibold">Create Environment</h3>
+        <button @click="closeCreateEnvModal()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div><label class="block text-slate-500 mb-1">Name</label><input x-model="newEnvForm.name" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+        <div><label class="block text-slate-500 mb-1">Slug</label><input x-model="newEnvForm.slug" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+        <div><label class="block text-slate-500 mb-1">Regions (comma-separated)</label><input x-model="newEnvForm.regions" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="us-east,us-west" /></div>
+        <div><label class="block text-slate-500 mb-1">App URL</label><input x-model="newEnvForm.baseUrls.app" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+        <div><label class="block text-slate-500 mb-1">API URL</label><input x-model="newEnvForm.baseUrls.api" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="closeCreateEnvModal()">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-brand-600 text-white" @click="createEnvironment()">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Feature Flag Modal -->
+  <div x-show="showCreateFlagModal" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="closeCreateFlagModal()"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-semibold">Create Feature Flag</h3>
+        <button @click="closeCreateFlagModal()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div><label class="block text-slate-500 mb-1">Flag Key</label><input x-model="newFlagForm.key" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+        <div><label class="block text-slate-500 mb-1">Type</label><select x-model="newFlagForm.type" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>boolean</option><option>rollout</option><option>variant</option></select></div>
+        <div><label class="block text-slate-500 mb-1">Environment</label><select x-model="newFlagForm.env" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>dev</option><option>stage</option><option>prod</option></select></div>
+        <div><label class="block text-slate-500 mb-1">Default Value</label><input x-model="newFlagForm.default" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="closeCreateFlagModal()">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-brand-600 text-white" @click="createFeatureFlag()">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Deployment Modal -->
+  <div x-show="showCreateDeploymentModal" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="closeCreateDeploymentModal()"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-semibold">Create Deployment</h3>
+        <button @click="closeCreateDeploymentModal()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div><label class="block text-slate-500 mb-1">Environment</label><select x-model="newDeploymentForm.env" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>dev</option><option>stage</option><option>prod</option></select></div>
+        <div><label class="block text-slate-500 mb-1">Region</label><select x-model="newDeploymentForm.region" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>us-east</option><option>eu-west</option><option>ap-south</option></select></div>
+        <div><label class="block text-slate-500 mb-1">Stream</label><select x-model="newDeploymentForm.stream" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>core</option><option>admin</option><option>api</option></select></div>
+        <div><label class="block text-slate-500 mb-1">Build</label><input x-model="newDeploymentForm.build" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="v2.1.45" /></div>
+        <div><label class="block text-slate-500 mb-1">Strategy</label><select x-model="newDeploymentForm.strategy" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>canary</option><option>rolling</option><option>blue-green</option></select></div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="closeCreateDeploymentModal()">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-brand-600 text-white" @click="createDeployment()">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Migration Modal -->
+  <div x-show="showCreateMigrationModal" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="closeCreateMigrationModal()"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-semibold">Create Migration</h3>
+        <button @click="closeCreateMigrationModal()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div><label class="block text-slate-500 mb-1">Application</label><input x-model="newMigrationForm.app" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+        <div><label class="block text-slate-500 mb-1">From Version</label><input x-model="newMigrationForm.fromVer" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+        <div><label class="block text-slate-500 mb-1">To Version</label><input x-model="newMigrationForm.toVer" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="closeCreateMigrationModal()">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-brand-600 text-white" @click="createMigration()">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Item Modal (Dynamic) -->
+  <div x-data="{open:false, type:'', form:{},
+                initForm(t){
+                  this.type = t || '';
+                  switch(this.type){
+                    case 'Build': this.form = {version:'', stream:'core', notes:''}; break;
+                    case 'Config Set': this.form = {name:'', env:'dev', version:''}; break;
+                    case 'Data Job': this.form = {type:'backfill', env:'dev'}; break;
+                    case 'Pipeline': this.form = {name:'', stages:'Dev→Stage→Prod'}; break;
+                    case 'Diff': this.form = {source:'stage', target:'prod'}; break;
+                    case 'Freeze': this.form = {name:'', starts:'', ends:''}; break;
+                    case 'Approval Request': this.form = {title:'', risk:'medium', description:''}; break;
+                    case 'Release': this.form = {version:'', when:''}; break;
+                    case 'Integration': this.form = {provider:'GitHub', secret:''}; break;
+                    case 'Test': this.form = {suite:'api-health', env:'stage'}; break;
+                    default: this.form = {name:''};
+                  }
+                }}"
+       x-init="window.addEventListener('open-create-item', (e)=>{ initForm((e && e.detail && e.detail.type) || ''); open=true; })"
+       x-ref="dynamicCreateItemModal" x-show="open" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="open=false"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-semibold" x-text="type==='Test' ? 'Run Tests' : ('Create '+(type||'Item'))"></h3>
+        <button @click="open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <template x-if="type==='Build'">
+          <div class="grid gap-3">
+            <div><label class="block text-slate-500 mb-1">Version</label><input x-model="form.version" placeholder="v2.2.0" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+            <div><label class="block text-slate-500 mb-1">Stream</label><select x-model="form.stream" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>core</option><option>admin</option><option>api</option></select></div>
+            <div><label class="block text-slate-500 mb-1">Notes</label><textarea x-model="form.notes" rows="3" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"></textarea></div>
+          </div>
+        </template>
+        <template x-if="type==='Config Set'">
+          <div class="grid gap-3">
+            <div><label class="block text-slate-500 mb-1">Name</label><input x-model="form.name" placeholder="Webhooks Config" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="block text-slate-500 mb-1">Environment</label><select x-model="form.env" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>dev</option><option>stage</option><option>prod</option></select></div>
+              <div><label class="block text-slate-500 mb-1">Version</label><input x-model="form.version" placeholder="1" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+            </div>
+          </div>
+        </template>
+        <template x-if="type==='Data Job'">
+          <div class="grid gap-3">
+            <div><label class="block text-slate-500 mb-1">Job Type</label><select x-model="form.type" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>backfill</option><option>compact</option><option>reindex</option></select></div>
+            <div><label class="block text-slate-500 mb-1">Environment</label><select x-model="form.env" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>dev</option><option>stage</option><option>prod</option></select></div>
+          </div>
+        </template>
+        <template x-if="type==='Pipeline'">
+          <div class="grid gap-3">
+            <div><label class="block text-slate-500 mb-1">Name</label><input x-model="form.name" placeholder="Deploy pipeline" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+            <div><label class="block text-slate-500 mb-1">Stages</label><input x-model="form.stages" placeholder="Dev→Stage→Prod" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+          </div>
+        </template>
+        <template x-if="type==='Diff'">
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block text-slate-500 mb-1">Source</label><select x-model="form.source" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>dev</option><option>stage</option><option>prod</option></select></div>
+            <div><label class="block text-slate-500 mb-1">Target</label><select x-model="form.target" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>dev</option><option>stage</option><option>prod</option></select></div>
+          </div>
+        </template>
+        <template x-if="type==='Freeze'">
+          <div class="grid gap-3">
+            <div><label class="block text-slate-500 mb-1">Name</label><input x-model="form.name" placeholder="Production Freeze" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="block text-slate-500 mb-1">Starts</label><input x-model="form.starts" type="datetime-local" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+              <div><label class="block text-slate-500 mb-1">Ends</label><input x-model="form.ends" type="datetime-local" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+            </div>
+          </div>
+        </template>
+        <template x-if="type==='Approval Request'">
+          <div class="grid gap-3">
+            <div><label class="block text-slate-500 mb-1">Title</label><input x-model="form.title" placeholder="Change request title" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="block text-slate-500 mb-1">Risk</label><select x-model="form.risk" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>low</option><option>medium</option><option>high</option></select></div>
+            </div>
+            <div><label class="block text-slate-500 mb-1">Description</label><textarea x-model="form.description" rows="3" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"></textarea></div>
+          </div>
+        </template>
+        <template x-if="type==='Release'">
+          <div class="grid gap-3">
+            <div><label class="block text-slate-500 mb-1">Version</label><input x-model="form.version" placeholder="v2.2.0" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+            <div><label class="block text-slate-500 mb-1">When</label><input x-model="form.when" type="datetime-local" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+          </div>
+        </template>
+        <template x-if="type==='Integration'">
+          <div class="grid gap-3">
+            <div><label class="block text-slate-500 mb-1">Provider</label><select x-model="form.provider" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>GitHub</option><option>GitLab</option><option>Bitbucket</option></select></div>
+            <div><label class="block text-slate-500 mb-1">Secret</label><input x-model="form.secret" placeholder="********" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+          </div>
+        </template>
+        <template x-if="type==='Test'">
+          <div class="grid gap-3">
+            <div><label class="block text-slate-500 mb-1">Suite</label><select x-model="form.suite" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="api-health">API Health</option><option value="e2e">E2E Suite</option></select></div>
+            <div><label class="block text-slate-500 mb-1">Environment</label><select x-model="form.env" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>dev</option><option>stage</option><option>prod</option></select></div>
+          </div>
+        </template>
+        <template x-if="!type">
+          <div class="text-sm text-slate-500">Select an item type to create.</div>
+        </template>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="open=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-brand-600 text-white" @click="(()=>{ const root=document.querySelector('[x-data]'); if(root&&root.__x){ const app=root.__x.$data; const action = type==='Test' ? 'Run '+(form.suite||'tests') : 'Created '+(type||'Item'); app.toast(action+' (dummy)'); } open=false; })()" x-text="type==='Test' ? 'Run' : 'Create'"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Modal -->
+  <div x-show="showEditModal" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="closeEditModal()"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center">
+            <i data-lucide="edit" class="w-4 h-4 text-blue-600 dark:text-blue-400"></i>
+          </div>
+        <h3 class="font-semibold" x-text="'Edit ' + (editItem ? editItem.type : '')"></h3>
+      </div>
+        <button @click="closeEditModal()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" title="Close"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      
+      <div class="mt-4 space-y-4 text-sm">
+        <!-- Environment Edit Form -->
+        <template x-if="editItem && editItem.type === 'environment'">
+          <div class="space-y-3">
+            <div>
+              <label class="block text-slate-500 mb-1">Environment Name</label>
+              <input x-model="editItem.name" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" />
+      </div>
+            <div>
+              <label class="block text-slate-500 mb-1">Slug</label>
+              <input x-model="editItem.slug" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" />
+    </div>
+            <div>
+              <label class="block text-slate-500 mb-1">Status</label>
+              <select x-model="editItem.status" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+                <option value="Maintenance">Maintenance</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-slate-500 mb-1">App URL</label>
+                <input x-model="editItem.baseUrls.app" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" />
+              </div>
+              <div>
+                <label class="block text-slate-500 mb-1">API URL</label>
+                <input x-model="editItem.baseUrls.api" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" />
+              </div>
+            </div>
+          </div>
+        </template>
+        
+        <!-- Feature Flag Edit Form -->
+        <template x-if="editItem && editItem.type === 'feature flag'">
+          <div class="space-y-3">
+            <div>
+              <label class="block text-slate-500 mb-1">Flag Key</label>
+              <input x-model="editItem.key" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-slate-500 mb-1">Type</label>
+                <select x-model="editItem.type" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+                  <option value="boolean">Boolean</option>
+                  <option value="rollout">Rollout</option>
+                  <option value="variant">Variant</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-slate-500 mb-1">Environment</label>
+                <select x-model="editItem.env" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+                  <option value="dev">Dev</option>
+                  <option value="stage">Stage</option>
+                  <option value="prod">Prod</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-slate-500 mb-1">Default Value</label>
+              <input x-model="editItem.default" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" />
+            </div>
+            <div>
+              <label class="block text-slate-500 mb-1">Status</label>
+              <select x-model="editItem.status" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+              </select>
+            </div>
+          </div>
+        </template>
+        
+        <!-- Migration Edit Form -->
+        <template x-if="editItem && editItem.type === 'migration'">
+          <div class="space-y-3">
+            <div>
+              <label class="block text-slate-500 mb-1">Application</label>
+              <input x-model="editItem.app" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-slate-500 mb-1">From Version</label>
+                <input x-model="editItem.fromVer" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" />
+              </div>
+              <div>
+                <label class="block text-slate-500 mb-1">To Version</label>
+                <input x-model="editItem.toVer" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-slate-500 mb-1">Status</label>
+              <select x-model="editItem.status" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+                <option value="pending">Pending</option>
+                <option value="running">Running</option>
+                <option value="completed">Completed</option>
+                <option value="failed">Failed</option>
+              </select>
+            </div>
+          </div>
+        </template>
+        
+        <!-- Generic Edit Form -->
+        <template x-if="editItem && !['environment', 'feature flag', 'migration'].includes(editItem.type)">
+          <div class="p-3 rounded bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+            <div class="text-sm font-medium mb-2">Edit <span x-text="editItem.type"></span></div>
+            <div class="text-xs text-slate-600 dark:text-slate-400">
+              Editing functionality for <span x-text="editItem.type"></span> would be implemented here with appropriate form fields.
+            </div>
+          </div>
+        </template>
+      </div>
+      
+      <div class="mt-6 flex justify-end gap-2">
+        <button class="px-4 py-2 text-sm rounded border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors" @click="closeEditModal()">Cancel</button>
+        <button class="px-4 py-2 text-sm rounded bg-blue-600 hover:bg-blue-700 text-white transition-colors" @click="editItem()">
+          <span class="inline-flex items-center gap-2">
+            <i data-lucide="save" class="w-4 h-4"></i>
+            <span>Save Changes</span>
+          </span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Simple Modal (for generic messages) -->
+  <div x-data="{open:false, title:'', content:'', action:null}"
+       x-init="console.log('Simple modal initialized'); window.addEventListener('open-simple-modal', (e) => { console.log('Simple modal event received:', e.detail); title=e.detail.title; content=e.detail.content; action=e.detail.action||null; open=true; })"
+       x-ref="simpleModal" x-show="open" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="open=false"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-semibold" x-text="title"></h3>
+        <button @click="open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="mt-2 text-sm" x-html="content"></div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="open=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900" @click="action ? action() : open=false">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Tenant Modal -->
+  <div x-data="{open:false, name:'', slug:'', region:'us', owner:'', error:''}"
+       x-init="window.addEventListener('open-tenant', ()=>{ name=''; slug=''; region='us'; owner=''; error=''; open=true; })"
+       x-ref="tenantModal" x-show="open" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="open=false"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">New Tenant</h3><button @click="open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div><label class="block text-slate-500 mb-1">Name</label><input x-model="name" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+        <div><label class="block text-slate-500 mb-1">Slug</label><input x-model="slug" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-slate-500 mb-1">Region</label><select x-model="region" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>us</option><option>eu</option><option>apac</option></select></div>
+          <div><label class="block text-slate-500 mb-1">Owner Email</label><input type="email" x-model="owner" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+        </div>
+        <p class="text-xs text-red-600" x-text="error"></p>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="open=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-brand-600 text-white" @click="(()=>{ if(!name||!slug||!owner){ error='All fields required'; return;} const root=document.querySelector('[x-data]'); root && root.__x && root.__x.$data.addTenant({name,slug,region,owner}); open=false; })()">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Reseller Modal -->
+  <div x-data="{open:false, name:'', domain:'', error:''}"
+       x-init="window.addEventListener('open-reseller', ()=>{ name=''; domain=''; error=''; open=true; })"
+       x-ref="resellerModal" x-show="open" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="open=false"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">New Reseller</h3><button @click="open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div><label class="block text-slate-500 mb-1">Name</label><input x-model="name" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+        <div><label class="block text-slate-500 mb-1">Domain</label><input x-model="domain" placeholder="reseller.example" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+        <p class="text-xs text-red-600" x-text="error"></p>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="open=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-brand-600 text-white" @click="(()=>{ if(!name||!domain){ error='All fields required'; return;} const root=document.querySelector('[x-data]'); root && root.__x && root.__x.$data.addReseller(name); open=false; })()">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Open Incident Modal -->
+  <div x-data="{open:false, severity:'p1', title:'', regions:'', channels:'', error:''}"
+       x-init="window.addEventListener('open-incident', ()=>{ severity='p1'; title=''; regions=''; channels=''; error=''; open=true; })"
+       x-ref="incidentModal" x-show="open" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="open=false"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Open Incident</h3><button @click="open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div><label class="block text-slate-500 mb-1">Severity</label><select x-model="severity" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="p0">P0</option><option value="p1">P1</option><option value="p2">P2</option></select></div>
+        <div><label class="block text-slate-500 mb-1">Title</label><input x-model="title" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+        <div class="grid grid-cols-2 gap-3"><div><label class="block text-slate-500 mb-1">Regions</label><input x-model="regions" placeholder="us,eu" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div><div><label class="block text-slate-500 mb-1">Channels</label><input x-model="channels" placeholder="sms,email" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div></div>
+        <p class="text-xs text-red-600" x-text="error"></p>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="open=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-red-600 text-white" @click="(()=>{ if(!title){ error='Title required'; return;} const root=document.querySelector('[x-data]'); root && root.__x && root.__x.$data.createIncident({severity,title,regions,channels}); open=false; })()">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Send Announcement Modal -->
+  <div x-data="{open:false, target:'all', channels:{app:true,email:false}, subject:'', body:'', error:''}"
+       x-init="window.addEventListener('open-announcement', ()=>{ target='all'; channels={app:true,email:false}; subject=''; body=''; error=''; open=true; })"
+       x-ref="announceModal" x-show="open" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="open=false"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Send Announcement</h3><button @click="open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div><label class="block text-slate-500 mb-1">Target</label><select x-model="target" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="all">All admins</option><option value="resellers">Reseller admins</option><option value="tenants">Tenant admins</option></select></div>
+        <div class="flex items-center gap-4"><label class="inline-flex items-center gap-2"><input type="checkbox" x-model="channels.app"/> <span>In-app</span></label><label class="inline-flex items-center gap-2"><input type="checkbox" x-model="channels.email"/> <span>Email</span></label></div>
+        <div><label class="block text-slate-500 mb-1">Subject</label><input x-model="subject" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+        <div><label class="block text-slate-500 mb-1">Body</label><textarea x-model="body" rows="4" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"></textarea></div>
+        <p class="text-xs text-red-600" x-text="error"></p>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="open=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-emerald-600 text-white" @click="(()=>{ if(!subject||!body){ error='Subject and body required'; return;} const root=document.querySelector('[x-data]'); root && root.__x && root.__x.$data.sendAnnouncement({target,channels,subject,body}); open=false; })()">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reprocess DLQ Modal -->
+  <div x-data="{open:false, module:'webhooks', window:'1h', rate:100, retries:3}"
+       x-init="window.addEventListener('open-dlq', (e) => {
+         console.log('DLQ modal opening event received');
+         module='webhooks';
+         window='1h';
+         rate=100;
+         retries=3;
+         open=true;
+       })"
+       x-ref="dlqModal" x-show="open" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="open=false"></div>
+    <div class="absolute inset-x-0 top-24 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Reprocess DLQ</h3><button @click="open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div><label class="block text-slate-500 mb-1">Module</label><select x-model="module" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>webhooks</option><option>messages</option><option>exports</option></select></div>
+        <div class="grid grid-cols-3 gap-3"><div><label class="block text-slate-500 mb-1">Time Window</label><select x-model="window" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="1h">Last 1h</option><option value="6h">Last 6h</option><option value="24h">Last 24h</option></select></div><div><label class="block text-slate-500 mb-1">Rate Limit</label><input type="number" x-model.number="rate" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div><div><label class="block text-slate-500 mb-1">Max Retries</label><input type="number" x-model.number="retries" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div></div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="open=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-amber-600 text-white" @click="(()=>{ if(window.globalReprocessDLQ) { window.globalReprocessDLQ({module, window, rate, retries}); } else { console.error('Global DLQ function not available'); } open=false; })()">Run</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Profile Modal -->
+  <div x-data="{open:false, name:'', email:'', fileName:'', avatar:''}"
+       x-init="window.addEventListener('open-profile', ()=>{ const root=document.querySelector('[x-data]'); if(!root||!root.__x) { open=true; return;} const app=root.__x.$data; name=app.user.name; email=app.user.email; avatar=app.user.avatar||''; fileName=''; open=true; })"
+       x-ref="profileModal" x-show="open" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="open=false"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-semibold">Profile</h3>
+        <button @click="open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="mt-3 grid gap-3">
+        <div class="flex items-center gap-3">
+          <img :src="avatar || 'https://i.pravatar.cc/80'" alt="avatar" class="w-14 h-14 rounded-full object-cover border border-slate-200 dark:border-slate-700" />
+          <div>
+            <div class="text-sm text-slate-500">Upload new avatar</div>
+            <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded border border-slate-300 dark:border-slate-700 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800">
+              <i data-lucide="upload" class="w-4 h-4"></i>
+              <span class="text-sm">Choose file</span>
+              <input type="file" class="hidden" @change="e=>{ const f=e.target.files[0]; if(!f) return; fileName=f.name; const r=new FileReader(); r.onload=ev=>avatar=ev.target.result; r.readAsDataURL(f); }" accept="image/*" />
+            </label>
+            <div class="text-xs mt-1" x-text="fileName || 'No file chosen'"></div>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3 text-sm">
+          <div>
+            <label class="block text-slate-500 mb-1">Name</label>
+            <input x-model="name" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" />
+          </div>
+          <div>
+            <label class="block text-slate-500 mb-1">Email</label>
+            <input x-model="email" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" />
+          </div>
+        </div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="open=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900" @click="(()=>{ const root=document.querySelector('[x-data]'); if(!root||!root.__x) return; const app=root.__x.$data; if(name) app.user.name=name; if(email) app.user.email=email; if(avatar) app.user.avatar=avatar; open=false; app.toast('Profile updated successfully!'); })()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal (Different from Settings Tab) -->
+  <div x-data="{open:false, density:'comfortable', env:'Prod'}"
+       x-init="window.addEventListener('open-settings', ()=>{ open=true; })"
+       x-ref="settingsModal" x-show="open" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="open=false"></div>
+    <div class="absolute inset-x-0 top-24 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Settings</h3><button @click="open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div><label class="block text-slate-500 mb-1">Density</label><select x-model="density" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></div>
+        <div><label class="block text-slate-500 mb-1">Environment</label><select x-model="env" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>Dev</option><option>Stage</option><option>Prod</option></select></div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="open=false">Close</button>
+        <button class="px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900" @click="(()=>{ const root=document.querySelector('[x-data]'); root.__x.$data.env = env; root.__x.$data.filters.density = density; open=false; })()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Saved Views Modal -->
+  <div x-data="{open:false, savedViews: [{name:'Default View', description:'Standard dashboard filters', isDefault:true}, {name:'High Priority', description:'Incidents and critical alerts', isDefault:false}, {name:'Revenue Focus', description:'Top performing resellers and tenants', isDefault:false}], newViewName:'', newViewDesc:'', editing:false}"
+       x-init="window.addEventListener('open-saved-views', ()=>{ open=true; })"
+       x-ref="savedViewsModal" x-show="open" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="open=false"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg overflow-hidden">
+      <div class="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800">
+        <h3 class="font-semibold">Saved Views</h3>
+        <button @click="open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-4 space-y-4 max-h-96 overflow-y-auto">
+        <!-- Existing Views -->
+        <div class="space-y-2">
+          <h4 class="font-medium text-sm text-slate-600 dark:text-slate-400">Your Saved Views</h4>
+          <template x-for="(view, index) in savedViews" :key="index">
+            <div class="flex items-center justify-between p-3 border border-slate-200 dark:border-slate-700 rounded">
+              <div class="flex-1">
+                <div class="flex items-center gap-2">
+                  <span class="font-medium" x-text="view.name"></span>
+                  <span x-show="view.isDefault" class="text-xs px-2 py-0.5 bg-brand-100 text-brand-700 rounded">Default</span>
+                </div>
+                <p class="text-sm text-slate-500" x-text="view.description"></p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800" @click="(()=>{ const root=document.querySelector('[x-data]'); root.__x.$data.toast('Loaded view: '+view.name); open=false; })()">Load</button>
+                <button x-show="!view.isDefault" class="text-xs px-2 py-1 rounded border border-red-300 text-red-600 hover:bg-red-50" @click="(()=>{ savedViews.splice(index, 1); })">Delete</button>
+              </div>
+            </div>
+          </template>
+        </div>
+
+        <!-- Create New View -->
+        <div class="border-t border-slate-200 dark:border-slate-700 pt-4">
+          <h4 class="font-medium text-sm text-slate-600 dark:text-slate-400 mb-3">Create New View</h4>
+          <div class="space-y-3">
+            <div><label class="block text-sm text-slate-600 dark:text-slate-400 mb-1">View Name</label><input x-model="newViewName" class="w-full px-3 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="Enter view name" /></div>
+            <div><label class="block text-sm text-slate-600 dark:text-slate-400 mb-1">Description</label><input x-model="newViewDesc" class="w-full px-3 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="Describe this view" /></div>
+            <button class="inline-flex items-center gap-2 px-4 py-2 text-sm rounded bg-brand-600 text-white hover:bg-brand-700" @click="(()=>{ if(!newViewName.trim()) return; savedViews.push({name: newViewName, description: newViewDesc || 'Custom view', isDefault: false}); newViewName=''; newViewDesc=''; })()">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              Save Current View
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 p-4 border-t border-slate-200 dark:border-slate-800">
+        <button class="px-4 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="open=false">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scale Workers Modal -->
+  <div x-data="{open:false, replicas:3, workers:18, utilization:63}"
+       x-init="window.addEventListener('open-scale-workers', ()=>{ open=true; })"
+       x-show="open" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="open=false"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-semibold">Scale Workers</h3>
+        <button @click="open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div class="p-3 bg-slate-50 dark:bg-slate-800 rounded">
+          <div class="text-xs text-slate-500 mb-1">Current Status</div>
+          <div class="grid grid-cols-2 gap-4">
+            <div><span class="font-medium" x-text="workers"></span> <span class="text-slate-500">workers online</span></div>
+            <div><span class="font-medium" x-text="utilization + '%'"></span> <span class="text-slate-500">utilization</span></div>
+          </div>
+        </div>
+        <div><label class="block text-slate-500 mb-1">Desired Replicas</label><input type="number" x-model.number="replicas" min="1" max="50" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" /></div>
+        <div class="text-xs text-slate-500">This will scale the worker pool to handle increased load during peak hours.</div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="open=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-brand-600 text-white" @click="(()=>{ alert('Scaling workers to ' + replicas + ' replicas. This may take a few minutes.'); open=false; })()">Scale Workers</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toasts -->
+  <div class="fixed bottom-4 right-4 space-y-2 z-50" x-data="{
+    items: [],
+    addToast(message) {
+      this.items.push(message);
+      setTimeout(() => {
+        this.items.shift();
+      }, 3000);
+    }
+  }" x-ref="toasts">
+    <template x-for="(t,idx) in items" :key="idx">
+      <div class="px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow animate-in slide-in-from-right-2 fade-in duration-300">
+        <span x-text="t"></span>
+      </div>
+    </template>
+  </div>
+
+  <!-- Help Modal -->
+  <div x-show="showHelpModal" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="showHelpModal=false"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg overflow-hidden">
+      <div class="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800">
+        <h3 class="font-semibold">Help & Documentation</h3>
+        <button @click="showHelpModal=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-6 space-y-6 max-h-96 overflow-y-auto">
+        <div>
+          <h4 class="font-medium mb-3 flex items-center gap-2">
+            <i data-lucide="book-open" class="w-5 h-5"></i>
+            Getting Started
+          </h4>
+          <div class="space-y-2 text-sm text-slate-600 dark:text-slate-400">
+            <p>Learn how to navigate environments, releases, and deployments.</p>
+            <a href="#" class="text-brand-600 hover:underline">View Getting Started Guide</a>
+          </div>
+        </div>
+        <div>
+          <h4 class="font-medium mb-3 flex items-center gap-2">
+            <i data-lucide="settings" class="w-5 h-5"></i>
+            Configuration
+          </h4>
+          <div class="space-y-2 text-sm text-slate-600 dark:text-slate-400">
+            <p>Configure environment types, gates, and policies.</p>
+            <a href="#" class="text-brand-600 hover:underline">View Configuration Guide</a>
+          </div>
+        </div>
+        <div>
+          <h4 class="font-medium mb-3 flex items-center gap-2">
+            <i data-lucide="life-buoy" class="w-5 h-5"></i>
+            Troubleshooting
+          </h4>
+          <div class="space-y-2 text-sm text-slate-600 dark:text-slate-400">
+            <p>Common deployment issues and how to resolve them.</p>
+            <a href="#" class="text-brand-600 hover:underline">View Troubleshooting Guide</a>
+          </div>
+        </div>
+      </div>
+      <div class="flex justify-between items-center p-4 border-t border-slate-200 dark:border-slate-800">
+        <div class="text-sm text-slate-500">
+          <i data-lucide="message-circle" class="w-4 h-4 inline mr-1"></i>
+          Need more help? <a href="#" class="text-brand-600 hover:underline">Contact Support</a>
+        </div>
+        <div class="flex gap-2">
+          <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="showHelpModal=false">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Release Modal -->
+  <div x-data="{open:false, form:{version:'v2.2.0', title:'Quarterly Update', notes:'• Performance improvements\n• Bug fixes\n• UI polish'},
+                changes:[{area:'Messaging', change:'Optimized queue throughput (+12%)'},{area:'Admin UI', change:'Refined tables and dark mode styles'},{area:'APIs', change:'New /v2 billing endpoints'}],
+                impacted:['Admin','API','Workers'] }"
+       x-init="window.addEventListener('open-new-release', ()=>{ open=true; })"
+       x-ref="newReleaseModal" x-show="open" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="open=false"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg overflow-hidden">
+      <div class="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800">
+        <h3 class="font-semibold">New Release</h3>
+        <button @click="open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-4 grid gap-4 text-sm">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-500 mb-1">Version</label>
+            <input x-model="form.version" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" />
+          </div>
+          <div>
+            <label class="block text-slate-500 mb-1">Title</label>
+            <input x-model="form.title" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-slate-500 mb-1">Release Notes</label>
+          <textarea x-model="form.notes" rows="4" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"></textarea>
+        </div>
+        <div class="grid md:grid-cols-2 gap-3">
+          <div class="border rounded p-3 border-slate-200 dark:border-slate-800">
+            <div class="font-medium mb-2 flex items-center gap-2"><i data-lucide="list" class="w-4 h-4"></i> Planned Changes (dummy)</div>
+            <ul class="space-y-1">
+              <template x-for="c in changes" :key="c.area">
+                <li class="flex justify-between"><span class="text-slate-600 dark:text-slate-400" x-text="c.area"></span><span class="font-medium" x-text="c.change"></span></li>
+              </template>
+            </ul>
+          </div>
+          <div class="border rounded p-3 border-slate-200 dark:border-slate-800">
+            <div class="font-medium mb-2 flex items-center gap-2"><i data-lucide="boxes" class="w-4 h-4"></i> Impacted Components (dummy)</div>
+            <div class="flex flex-wrap gap-2">
+              <template x-for="c in impacted" :key="c">
+                <span class="text-xs px-2 py-1 rounded border border-slate-200 dark:border-slate-700" x-text="c"></span>
+              </template>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 p-4 border-t border-slate-200 dark:border-slate-800">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="open=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-blue-600 text-white" @click="(()=>{ const root=document.querySelector('[x-data]'); if(root&&root.__x){ root.__x.$data.toast('Draft created for '+form.version); } open=false; })()">Create Draft</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Promote Build Modal -->
+  <div x-data="{open:false, form:{sourceEnv:'stage', targetEnv:'prod', build:'', strategy:'rolling'}, builds:[], envs:[], checks:[{name:'Unit Tests', status:'passed'},{name:'Security Scan', status:'passed'},{name:'Canary Health', status:'pending'}]}"
+       x-init="window.addEventListener('open-promote-build', (e)=>{ const root=document.querySelector('[x-data]'); const app=root&&root.__x&&root.__x.$data; builds = Array.from(new Set((app?.deployments||[]).map(d=>d.build))); if(builds.length===0){ builds=['v2.1.46','v2.1.45','v2.1.44']; } const passed=(e&&e.detail&&(e.detail.build||e.detail.version))||''; if(passed){ form.build=passed; } else if(!form.build){ form.build = builds[0]; } envs = (app?.environments||[]).map(e=>e.id||e.slug||e.name); if(envs.length===0){ envs=['dev','stage','prod']; } open=true; })"
+       x-ref="promoteBuildModal" x-show="open" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="open=false"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg overflow-hidden">
+      <div class="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800">
+        <h3 class="font-semibold">Promote Build</h3>
+        <button @click="open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-4 grid gap-4 text-sm">
+        <div class="grid md:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-500 mb-1">Build</label>
+            <select x-model="form.build" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+              <template x-for="b in builds" :key="b"><option x-text="b"></option></template>
+            </select>
+          </div>
+          <div>
+            <label class="block text-slate-500 mb-1">Strategy</label>
+            <select x-model="form.strategy" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="rolling">Rolling</option><option value="canary">Canary</option><option value="blue-green">Blue/Green</option></select>
+          </div>
+        </div>
+        <div class="grid md:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-500 mb-1">Source Env</label>
+            <select x-model="form.sourceEnv" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+              <template x-for="e in envs" :key="'s-'+e"><option x-text="e"></option></template>
+            </select>
+          </div>
+          <div>
+            <label class="block text-slate-500 mb-1">Target Env</label>
+            <select x-model="form.targetEnv" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+              <template x-for="e in envs" :key="'t-'+e"><option x-text="e"></option></template>
+            </select>
+          </div>
+        </div>
+        <div class="border rounded p-3 border-slate-200 dark:border-slate-800">
+          <div class="font-medium mb-2 flex items-center gap-2"><i data-lucide="shield-check" class="w-4 h-4"></i> Pre-Promotion Checks (dummy)</div>
+          <ul class="space-y-1">
+            <template x-for="c in checks" :key="c.name">
+              <li class="flex items-center justify-between"><span class="text-slate-600 dark:text-slate-400" x-text="c.name"></span><span :class="c.status==='passed' ? 'text-emerald-600' : c.status==='pending' ? 'text-amber-600' : 'text-red-600'" class="text-xs font-medium" x-text="c.status"></span></li>
+            </template>
+          </ul>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 p-4 border-t border-slate-200 dark:border-slate-800">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="open=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-green-600 text-white" @click="(()=>{ const root=document.querySelector('[x-data]'); if(root&&root.__x){ const app=root.__x.$data; app.toast('Promoting '+form.build+' from '+form.sourceEnv+' to '+form.targetEnv); } open=false; })()">Promote</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Release Train Modal -->
+  <div x-data="{open:false, form:{name:'Core Stream', cadence:'weekly', owner:'', approvers:'', notes:'', gates:{tests:true, security:true, approvals:true}}, branches:['main','develop','release'], cadenceOptions:['daily','weekly','bi-weekly','monthly']}"
+       x-init="window.addEventListener('open-release-train', ()=>{ form={name:'', cadence:'weekly', owner:'', approvers:'', notes:'', gates:{tests:true, security:true, approvals:true}}; open=true; })"
+       x-ref="releaseTrainModal" x-show="open" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="open=false"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg overflow-hidden">
+      <div class="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800">
+        <h3 class="font-semibold">Create Release Train</h3>
+        <button @click="open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-4 grid gap-4 text-sm">
+        <div class="grid md:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-500 mb-1">Train Name</label>
+            <input x-model="form.name" placeholder="e.g., Core Stream" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" />
+          </div>
+          <div>
+            <label class="block text-slate-500 mb-1">Cadence</label>
+            <select x-model="form.cadence" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+              <template x-for="c in cadenceOptions" :key="c"><option x-text="c"></option></template>
+            </select>
+          </div>
+        </div>
+        <div class="grid md:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-500 mb-1">Default Branch</label>
+            <select class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+              <template x-for="b in branches" :key="b"><option x-text="b"></option></template>
+            </select>
+          </div>
+          <div>
+            <label class="block text-slate-500 mb-1">Owner</label>
+            <input x-model="form.owner" placeholder="owner@example.com" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" />
+          </div>
+        </div>
+        <div class="grid md:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-500 mb-1">Approvers (comma)</label>
+            <input x-model="form.approvers" placeholder="alice@example.com,bob@example.com" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" />
+          </div>
+          <div>
+            <label class="block text-slate-500 mb-1">Notes</label>
+            <input x-model="form.notes" placeholder="Optional notes" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" />
+          </div>
+        </div>
+        <div class="border rounded p-3 border-slate-200 dark:border-slate-800">
+          <div class="font-medium mb-2">Promotion Gates (dummy)</div>
+          <div class="grid grid-cols-3 gap-2 text-sm">
+            <label class="inline-flex items-center gap-2"><input type="checkbox" x-model="form.gates.tests"/> <span>Tests</span></label>
+            <label class="inline-flex items-center gap-2"><input type="checkbox" x-model="form.gates.security"/> <span>Security</span></label>
+            <label class="inline-flex items-center gap-2"><input type="checkbox" x-model="form.gates.approvals"/> <span>Approvals</span></label>
+          </div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 p-4 border-t border-slate-200 dark:border-slate-800">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="open=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-brand-600 text-white" @click="(()=>{ const root=document.querySelector('[x-data]'); if(root&&root.__x){ root.__x.$data.toast('Release Train created: '+(form.name||'Untitled')); } open=false; })()">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import Modal -->
+  <div x-data="{open:false, form:{file:null, name:'', validate:true}, error:''}"
+       x-init="window.addEventListener('open-import', ()=>{ form={file:null, name:'', validate:true}; error=''; open=true; })"
+       x-ref="importModal" x-show="open" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="open=false"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Import Package</h3><button @click="open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div>
+          <label class="block text-slate-500 mb-1">Package Name</label>
+          <input x-model="form.name" placeholder="my-env-package" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" />
+        </div>
+        <div>
+          <label class="block text-slate-500 mb-1">Select File</label>
+          <label class="inline-flex items-center gap-2 px-3 py-2 rounded border border-slate-300 dark:border-slate-700 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800">
+            <i data-lucide="upload" class="w-4 h-4"></i>
+            <span class="text-sm" x-text="form.file ? form.file.name : 'Choose file'"></span>
+            <input type="file" class="hidden" @change="e=>{ const f=e.target.files[0]; form.file=f||null; }" accept=".zip,.tar,.json" />
+          </label>
+        </div>
+        <label class="inline-flex items-center gap-2"><input type="checkbox" x-model="form.validate"/> <span>Validate before import</span></label>
+        <p class="text-xs text-red-600" x-text="error"></p>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="open=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-green-600 text-white" @click="(()=>{ if(!form.file||!form.name){ error='Name and file are required'; return;} const root=document.querySelector('[x-data]'); root && root.__x && root.__x.$data.toast('Imported '+form.name+' (dummy)'); open=false; })()">Import</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export Modal -->
+  <div x-data="{open:false, form:{includeConfigs:true, includeFlags:true, includeDeployments:false, env:'*'}}"
+       x-init="window.addEventListener('open-export', ()=>{ form={includeConfigs:true, includeFlags:true, includeDeployments:false, env:'*'}; open=true; })"
+       x-ref="exportModal" x-show="open" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="open=false"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Export Package</h3><button @click="open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div>
+          <label class="block text-slate-500 mb-1">Environment</label>
+          <select x-model="form.env" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+            <option value="*">All</option>
+            <option>dev</option>
+            <option>stage</option>
+            <option>prod</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <label class="inline-flex items-center gap-2"><input type="checkbox" x-model="form.includeConfigs"/> <span>Configs</span></label>
+          <label class="inline-flex items-center gap-2"><input type="checkbox" x-model="form.includeFlags"/> <span>Feature Flags</span></label>
+          <label class="inline-flex items-center gap-2"><input type="checkbox" x-model="form.includeDeployments"/> <span>Deployments</span></label>
+        </div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="open=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-blue-600 text-white" @click="(()=>{ const root=document.querySelector('[x-data]'); root && root.__x && root.__x.$data.toast('Export prepared (dummy) for '+form.env); open=false; })()">Prepare Export</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export Logs Modal -->
+  <div x-data="{open:false, form:{range:'24h', actor:'*', status:'all', format:'csv', includeDetails:true}}"
+       x-init="window.addEventListener('open-export-logs', ()=>{ form={range:'24h', actor:'*', status:'all', format:'csv', includeDetails:true}; open=true; })"
+       x-ref="exportLogsModal" x-show="open" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="open=false"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Export Logs</h3><button @click="open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-500 mb-1">Range</label>
+            <select x-model="form.range" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="1h">Last 1h</option><option value="24h">Last 24h</option><option value="7d">Last 7d</option><option value="30d">Last 30d</option></select>
+          </div>
+          <div>
+            <label class="block text-slate-500 mb-1">Status</label>
+            <select x-model="form.status" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="all">All</option><option>success</option><option>info</option><option>warn</option><option>error</option></select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-500 mb-1">Actor</label>
+            <input x-model="form.actor" placeholder="* or email" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" />
+          </div>
+          <div>
+            <label class="block text-slate-500 mb-1">Format</label>
+            <select x-model="form.format" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="csv">CSV</option><option value="json">JSON</option></select>
+          </div>
+        </div>
+        <label class="inline-flex items-center gap-2"><input type="checkbox" x-model="form.includeDetails"/> <span>Include Details</span></label>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="open=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-brand-600 text-white" @click="(()=>{ try { const rows = [['timestamp','actor','action','object','status','details'], ['2024-01-15 14:30','admin@example.com','deploy.started','dep_001','success', form.includeDetails?'Canary to stage':'-'], ['2024-01-15 13:45','system','flag.updated','ff_001','info', form.includeDetails?'Feature flag activated':'-']]; if(form.format==='json'){ const blob=new Blob([JSON.stringify({range:form.range, status:form.status, actor:form.actor, items: rows.slice(1).map(r=>({timestamp:r[0],actor:r[1],action:r[2],object:r[3],status:r[4],details:r[5]}))}, null, 2)], {type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='logs_export.json'; a.click(); URL.revokeObjectURL(a.href);} else { const csv = rows.map(r=>r.map(v=>`"${String(v).replaceAll('"','""')}"`).join(',')).join('\n'); const blob=new Blob([csv],{type:'text/csv'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='logs_export.csv'; a.click(); URL.revokeObjectURL(a.href);} const root=document.querySelector('[x-data]'); root&&root.__x&&root.__x.$data.toast('Logs export prepared (dummy)'); open=false; } catch(e){ alert('Export failed'); } })()">Export</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export Audit Modal -->
+  <div x-data="{open:false, form:{range:'30d', actor:'*', risk:'all', format:'csv'}}"
+       x-init="window.addEventListener('open-export-audit', ()=>{ form={range:'30d', actor:'*', risk:'all', format:'csv'}; open=true; })"
+       x-ref="exportAuditModal" x-show="open" x-transition class="fixed inset-0 z-50" x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="open=false"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Export Audit</h3><button @click="open=false" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-500 mb-1">Range</label>
+            <select x-model="form.range" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="7d">Last 7d</option><option value="30d">Last 30d</option><option value="90d">Last 90d</option></select>
+          </div>
+          <div>
+            <label class="block text-slate-500 mb-1">Risk</label>
+            <select x-model="form.risk" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="all">All</option><option>low</option><option>medium</option><option>high</option></select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-500 mb-1">Actor</label>
+            <input x-model="form.actor" placeholder="* or email" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" />
+          </div>
+          <div>
+            <label class="block text-slate-500 mb-1">Format</label>
+            <select x-model="form.format" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="csv">CSV</option><option value="json">JSON</option></select>
+          </div>
+        </div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="open=false">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-brand-600 text-white" @click="(()=>{ try { const rows = [['timestamp','actor','action','object','risk','status'], ['2024-01-15 14:30','admin@example.com','deploy.approve.prod','dep_001','high','approved'], ['2024-01-15 13:45','system','migration.run','mig_002','medium','completed']]; if(form.format==='json'){ const blob=new Blob([JSON.stringify({range:form.range, risk:form.risk, actor:form.actor, items: rows.slice(1).map(r=>({timestamp:r[0],actor:r[1],action:r[2],object:r[3],risk:r[4],status:r[5]}))}, null, 2)], {type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='audit_export.json'; a.click(); URL.revokeObjectURL(a.href);} else { const csv = rows.map(r=>r.map(v=>`"${String(v).replaceAll('"','""')}"`).join(',')).join('\n'); const blob=new Blob([csv],{type:'text/csv'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='audit_export.csv'; a.click(); URL.revokeObjectURL(a.href);} const root=document.querySelector('[x-data]'); root&&root.__x&&root.__x.$data.toast('Audit export prepared (dummy)'); open=false; } catch(e){ alert('Export failed'); } })()">Export</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

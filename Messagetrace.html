@@ -1,0 +1,2846 @@
+<!DOCTYPE html>
+<html lang="en" x-data="messageTraceApp()" x-init="init()" :class="theme==='dark' ? 'dark' : ''">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin — Message Trace & DLQ</title>
+  <!-- Inter font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- TailwindCSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui'] },
+          colors: {
+            brand: {
+              50: '#eef2ff', 100: '#e0e7ff', 200: '#c7d2fe', 300: '#a5b4fc',
+              400: '#818cf8', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca',
+              800: '#3730a3', 900: '#312e81'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Alpine.js -->
+  <script>
+    function messageTraceApp() {
+      return {
+        theme: 'light',
+        env: 'Prod',
+        user: { name: 'Admin User', email: 'admin@example.com', avatar: '' },
+        notifications: [
+          { id: 1, title: 'DLQ backlog increased', ts: '10:20' },
+          { id: 2, title: 'Provider outage detected', ts: '09:45' }
+        ],
+        mobileSidebar: false,
+        active: 'Message Trace & DLQ',
+        currentTab: 'overview',
+        filters: {
+          scope: 'global',
+          channel: 'all',
+          status: 'all',
+          provider: 'all',
+          range: '24h',
+          tz: 'UTC',
+          search: '',
+          density: 'comfortable'
+        },
+        sidebar: [
+          {label:'Dashboard', icon:'layout-dashboard', href: 'index.html'},
+          {label:'Resellers', icon:'users', href: 'reseller.html'},
+          {label:'Tenants', icon:'users', href: 'Tenants.html'},
+          {label:'Global Catalog ', icon:'package', href: 'GlobalChannelsRegistry.html'},
+          {label:'Plans & Packages', icon:'database',href: 'Plansandpcakges.html'},
+          {label:'Billing & Finance', icon:'database',href: 'BillingandFinance.html'},
+          {label:'Usage Quatas', icon:'database',href: 'usage-and-quotas1.html'},
+          {label:' Channels Provider', icon:'network', href: 'Provider−Registry−detailed.html'},
+          {label:' Content Templates', icon:'network', href: 'content-Template-catalog.html'},
+          {label:' Campaign BluePrints', icon:'network', href: 'Campaign-Blueprints.html'},
+          {label:' Bot Flow', icon:'network', href: 'Bot-flow-Blueprints.html'},
+          {label:' Orchestration', icon:'network', href: 'orchestration-policies.html'},
+          {label:'Compliance & Policies', icon:'shield', href: 'compliance-Audit-Detailed.html'},
+         {label:'Security & Platform Keys', icon:'key', href: 'security-&-secrets.html'},
+          {label:'Data and Privacy', icon:'key', href: 'Data-privacy.html'},
+          {label:'Domains & Whitelabel', icon:'globe', href: 'DomainsandWhitelabel.html'},
+          {label:'Branding & Theme', icon:'globe', href: 'BrandingandTheme.html'},
+          {label:'User & roles', icon:'globe', href: 'Userandroles.html'},
+          {label:'Acess Control', icon:'globe', href: 'AcessControl.html'},
+          {label:'Notifiction details', icon:'globe', href: 'Notifictiondetails.html'},
+          {label:'Api Keys ', icon:'globe', href: 'APIkeys.html'},
+          {label:'Webhooks and integration ', icon:'globe', href: 'Webhooks.html'},
+          {label:'Deliverability', icon:'trending-up', href: 'Deliverablility.html'},
+          {label:'Message Trace & DLQ', icon:'webhook', href: 'MessageTraceandDLQ.html'},
+          {label:'Reports & Analytics', icon:'bar-chart-3', href: 'reportanlyasis.html'},
+          {label:'System Health & Queues', icon:'activity', href: 'system.health.html'},
+          {label:'Support and helpcenter', icon:'activity', href: 'supportandhelp.html'},
+          {label:'Change log and release', icon:'activity', href: 'changelog.release.html'},
+          {label:'Environments', icon:'activity', href: 'Environments.html'},
+          {label:'Admin Tools', icon:'activity', href: 'AdminTools.html'},
+       
+        ],
+        tabs: [
+          { id: 'overview', label: 'Overview', icon: 'eye' },
+          { id: 'search', label: 'Search & Query', icon: 'search' },
+          { id: 'journey', label: 'Message Journey', icon: 'route' },
+          { id: 'attempts', label: 'Attempts', icon: 'repeat' },
+          { id: 'inbound', label: 'Inbound Receipts', icon: 'arrow-down' },
+          { id: 'dlq', label: 'DLQ & Replay', icon: 'archive-restore' },
+          { id: 'routing', label: 'Routing Graph', icon: 'git-branch' },
+          { id: 'latency', label: 'Latency & SLO', icon: 'timer' },
+          { id: 'providers', label: 'Provider Responses', icon: 'server' },
+          { id: 'errors', label: 'Errors Taxonomy', icon: 'alert-triangle' },
+          { id: 'export', label: 'Export & E-discovery', icon: 'download' },
+          { id: 'retention', label: 'Retention & Privacy', icon: 'shield' },
+          { id: 'health', label: 'Health & Incidents', icon: 'activity' },
+          { id: 'import-export', label: 'Import/Export', icon: 'upload' },
+          { id: 'logs', label: 'Logs', icon: 'file-text' },
+          { id: 'audit', label: 'Audit', icon: 'lock' },
+          { id: 'settings', label: 'Settings', icon: 'settings' }
+        ],
+        kpiChips: [
+          { label: 'Total msgs (24h)', value: '12.4M', color: 'blue' },
+          { label: 'Failure Rate', value: '0.61%', color: 'red' },
+          { label: 'p95 Latency', value: '1.28s', color: 'yellow' },
+          { label: 'DLQ Backlog', value: '1,274', color: 'orange' },
+          { label: 'Replay Success (7d)', value: '96%', color: 'green' }
+        ],
+        traces: [
+          {
+            id: 'trace_abc123',
+            tenant: 'TechCorp',
+            channel: 'whatsapp',
+            provider: 'Meta',
+            to: '+1234567890',
+            from: 'sender_001',
+            status: 'delivered',
+            lastStep: 'DLR Received',
+            latency: 1250,
+            attempts: 1,
+            created: '2024-09-12T10:30:00Z',
+            correlationIds: { campaign: 'camp_123', conversation: 'conv_456' }
+          },
+          {
+            id: 'trace_def456',
+            tenant: 'TechCorp',
+            channel: 'sms',
+            provider: 'Twilio',
+            to: '+0987654321',
+            from: 'sender_002',
+            status: 'failed',
+            lastStep: 'Provider Error',
+            latency: 3200,
+            attempts: 3,
+            created: '2024-09-12T09:15:00Z',
+            correlationIds: { campaign: 'camp_124', conversation: 'conv_457' }
+          },
+          {
+            id: 'trace_ghi789',
+            tenant: 'GlobalTech',
+            channel: 'email',
+            provider: 'SendGrid',
+            to: 'user@example.com',
+            from: 'noreply@platform.com',
+            status: 'bounced',
+            lastStep: 'SMTP Bounce',
+            latency: 4500,
+            attempts: 2,
+            created: '2024-09-12T08:45:00Z',
+            correlationIds: { campaign: 'camp_125', conversation: 'conv_458' }
+          }
+        ],
+        selectedTrace: null,
+        selectedDlqItem: null,
+        selectedAttempt: null,
+        selectedReceipt: null,
+        selectedIncident: null,
+        attempts: [
+          {
+            id: 'att_001',
+            attemptNumber: 1,
+            created: '2024-09-12T10:30:01Z',
+            status: 'success',
+            responseCode: 200,
+            responseExcerpt: 'Message sent successfully',
+            latency: 1200,
+            backoff: null,
+            worker: 'worker-3',
+            'requestHeaders': { 'Content-Type': 'application/json', 'X-API-Key': 'sk_***masked***' },
+            'requestBody': { to: '+1234567890', message: 'Hello World', channel: 'whatsapp' },
+            'responseHeaders': { 'Content-Type': 'application/json', 'X-Rate-Limit': '95/100' },
+            'responseBody': { messageId: 'wa_msg_123', status: 'sent', cost: '0.005' },
+            'errorDetails': null
+          },
+          {
+            id: 'att_002',
+            attemptNumber: 2,
+            created: '2024-09-12T09:15:30Z',
+            status: 'failed',
+            responseCode: 429,
+            responseExcerpt: 'Rate limit exceeded',
+            latency: 500,
+            backoff: '30s',
+            worker: 'worker-7',
+            'requestHeaders': { 'Content-Type': 'application/json', 'X-API-Key': 'sk_***masked***' },
+            'requestBody': { to: '+0987654321', message: 'Test SMS', channel: 'sms' },
+            'responseHeaders': { 'Content-Type': 'application/json', 'X-Rate-Limit': '0/100', 'Retry-After': '30' },
+            'responseBody': { error: 'rate_limit_exceeded', message: 'Too many requests' },
+            'errorDetails': { code: 'RATE_LIMIT', category: 'rate_limiting', retryable: true }
+          }
+        ],
+        receipts: [
+          {
+            id: 'dlr_001',
+            type: 'DLR',
+            time: '2024-09-12T10:30:15Z',
+            source: 'Meta Webhook',
+            correlatesTo: 'trace_abc123',
+            code: 'DELIVRD',
+            status: 'Verified',
+            rawPayload: {
+              object: 'whatsapp_business_account',
+              entry: [{
+                id: 'wa_business_id',
+                changes: [{
+                  value: {
+                    messaging_product: 'whatsapp',
+                    metadata: { display_phone_number: '+1234567890', phone_number_id: 'phone_123' },
+                    contacts: [{ profile: { name: 'John Doe' }, wa_id: '1234567890' }],
+                    messages: [{
+                      id: 'wa_msg_123',
+                      from: '1234567890',
+                      timestamp: '1726132215',
+                      type: 'text',
+                      context: { id: 'msg_context_123' }
+                    }]
+                  },
+                  field: 'messages'
+                }]
+              }]
+            }
+          },
+          {
+            id: 'arf_001',
+            type: 'ARF',
+            time: '2024-09-12T09:45:20Z',
+            source: 'SendGrid Webhook',
+            correlatesTo: 'trace_ghi789',
+            code: '550 5.1.1',
+            status: 'Processing',
+            rawPayload: {
+              email: 'user@example.com',
+              timestamp: 1726129520,
+              'smtp-id': '<smtp_id@example.com>',
+              event: 'bounce',
+              category: 'hard_bounce',
+              'sg_event_id': 'sg_event_123',
+              'sg_message_id': 'sg_msg_456',
+              reason: '550 5.1.1 The email account does not exist.',
+              status: '5.1.1'
+            }
+          }
+        ],
+        incidents: [
+          {
+            id: 'inc_001',
+            title: 'Meta API Rate Limiting',
+            description: 'Increased 470 errors from Meta WhatsApp API',
+            severity: 'Medium',
+            started: '2024-09-12T08:30:00Z',
+            status: 'Active',
+            affected: 'WhatsApp Channel',
+            impact: '10% of messages failing',
+            timeline: [
+              { time: '08:30', event: 'Rate limit errors first detected' },
+              { time: '08:45', event: 'Error rate increased to 15%' },
+              { time: '09:00', event: 'Backoff strategy implemented' },
+              { time: '09:30', event: 'Error rate stabilized at 8%' }
+            ],
+            metrics: { errorRate: '8%', affectedMsgs: '1,247', recoveryTime: '2h' }
+          },
+          {
+            id: 'inc_002',
+            title: 'SendGrid Delivery Issues',
+            description: 'High bounce rate detected',
+            severity: 'High',
+            started: '2024-09-12T06:30:00Z',
+            status: 'Active',
+            affected: 'Email Channel',
+            impact: '25% of emails bouncing',
+            timeline: [
+              { time: '06:30', event: 'Bounce rate spike detected' },
+              { time: '07:00', event: 'ISP block suspected' },
+              { time: '07:30', event: 'Alternative IP warming initiated' },
+              { time: '08:30', event: 'Bounce rate stabilized at 15%' }
+            ],
+            metrics: { bounceRate: '15%', affectedMsgs: '892', recoveryTime: '4h' }
+          }
+        ],
+        showDrawer: false,
+        showQueryBuilder: false,
+        showReplayConfirm: false,
+        showSecureView: false,
+        showExportWizard: false,
+        showSavedViews: false,
+        showSettings: false,
+        showKeyboardShortcuts: false,
+        showAttemptDetails: false,
+        showRawReceipt: false,
+        showCreateIncident: false,
+        showIncidentDetails: false,
+        showProfileModal: false,
+        dlqItems: [
+          {
+            id: 'dlq_001',
+            source: 'delivery',
+            refId: 'attempt_42',
+            reasonCode: 'WA_470_RATE_LIMIT',
+            attempts: 3,
+            lastError: 'HTTP 429 from BSP',
+            age: '2h 15m',
+            payloadHash: 'ab12cd34',
+            status: 'queued'
+          },
+          {
+            id: 'dlq_002',
+            source: 'ingest',
+            refId: 'trace_xyz789',
+            reasonCode: 'INVALID_SCHEMA',
+            attempts: 1,
+            lastError: 'Missing required field: to',
+            age: '45m',
+            payloadHash: 'ef56gh78',
+            status: 'quarantined'
+          }
+        ],
+        timeline: [
+          { step: 'Inbound Received', ts: '2024-09-12T10:30:00Z', actor: 'webhook-worker-1', duration: 50, status: 'success', meta: { source: 'provider', method: 'POST', ip: '192.168.1.100' } },
+          { step: 'Request Validated', ts: '2024-09-12T10:30:00Z', actor: 'validator', duration: 15, status: 'success', meta: { schema: 'v2.1', tenant: 'TechCorp', 'apiKey': 'valid' } },
+          { step: 'Normalized', ts: '2024-09-12T10:30:00Z', actor: 'normalizer', duration: 25, status: 'success', meta: { channel: 'whatsapp', locale: 'en_US', encoding: 'UTF-8' } },
+          { step: 'Policy Checked', ts: '2024-09-12T10:30:00Z', actor: 'policy-engine', duration: 15, status: 'success', meta: { 'policyVersion': 'v2.1', result: 'allow', rules: ['rate-limit', 'content-filter'] } },
+          { step: 'Routed', ts: '2024-09-12T10:30:01Z', actor: 'router', duration: 10, status: 'success', meta: { provider: 'Meta', 'phoneId': 'phone_123', 'routeId': 'route_wa_001' } },
+          { step: 'Queued', ts: '2024-09-12T10:30:01Z', actor: 'queue-manager', duration: 5, status: 'success', meta: { queue: 'whatsapp-outbound', priority: 'normal', 'queueLength': 42 } },
+          { step: 'Rate Limited', ts: '2024-09-12T10:30:01Z', actor: 'rate-limiter', duration: 200, status: 'success', meta: { bucket: 'wa_global', 'tokensRemaining': 95, 'refillRate': '100/min' } },
+          { step: 'Attempt 1 Sent', ts: '2024-09-12T10:30:01Z', actor: 'sender-worker-3', duration: 1200, status: 'success', meta: { 'attemptId': 'att_001', responseCode: 200, 'bytesSent': 245 } },
+          { step: 'Provider Ack', ts: '2024-09-12T10:30:02Z', actor: 'provider-callback', duration: 0, status: 'success', meta: { messageId: 'wa_msg_123', status: 'sent', cost: '0.005' } },
+          { step: 'DLR Delivered', ts: '2024-09-12T10:30:15Z', actor: 'dlr-processor', duration: 0, status: 'success', meta: { 'dlrCode': 'DELIVRD', timestamp: '2024-09-12T10:30:15Z', 'providerRef': 'msg_123' } },
+          { step: 'Read Receipt', ts: '2024-09-12T10:32:45Z', actor: 'webhook-processor', duration: 0, status: 'success', meta: { 'readTimestamp': '2024-09-12T10:32:45Z', platform: 'WhatsApp' } },
+          { step: 'User Reply', ts: '2024-09-12T10:33:12Z', actor: 'inbound-processor', duration: 30, status: 'success', meta: { 'replyType': 'text', length: 45, 'conversationId': 'conv_456' } },
+          { step: 'Conversation Updated', ts: '2024-09-12T10:33:12Z', actor: 'conversation-manager', duration: 10, status: 'success', meta: { 'lastActivity': '2024-09-12T10:33:12Z', 'messageCount': 3 } }
+        ],
+
+        init() {
+          const saved = localStorage.getItem('theme');
+          this.theme = saved || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+          window.lucide && window.lucide.createIcons();
+        },
+        setActive(label) { this.active = label; },
+        toggleTheme() { this.theme = this.theme === 'dark' ? 'light' : 'dark'; localStorage.setItem('theme', this.theme); },
+        setTab(tabId) { this.currentTab = tabId; },
+        openTrace(trace) { this.selectedTrace = trace; this.showDrawer = true; },
+        closeDrawer() { this.showDrawer = false; this.selectedTrace = null; this.selectedDlqItem = null; },
+        openQueryBuilder() { this.showQueryBuilder = true; },
+        closeQueryBuilder() { this.showQueryBuilder = false; },
+        openReplayConfirm(item) { this.selectedDlqItem = item; this.showReplayConfirm = true; },
+        closeReplayConfirm() { this.showReplayConfirm = false; },
+        openSecureView() { this.showSecureView = true; },
+        closeSecureView() { this.showSecureView = false; },
+        openExportWizard() { this.showExportWizard = true; },
+        closeExportWizard() { this.showExportWizard = false; },
+        openSavedViews() { this.showSavedViews = true; },
+        closeSavedViews() { this.showSavedViews = false; },
+        openSettings() { this.showSettings = true; },
+        closeSettings() { this.showSettings = false; },
+        openKeyboardShortcuts() { this.showKeyboardShortcuts = true; },
+        closeKeyboardShortcuts() { this.showKeyboardShortcuts = false; },
+        openAttemptDetails(attempt) { this.selectedAttempt = attempt; this.showAttemptDetails = true; },
+        closeAttemptDetails() { this.showAttemptDetails = false; this.selectedAttempt = null; },
+        openRawReceipt(receipt) { this.selectedReceipt = receipt; this.showRawReceipt = true; },
+        closeRawReceipt() { this.showRawReceipt = false; this.selectedReceipt = null; },
+        publishTaxonomy() { this.toast('Taxonomy published successfully'); },
+        createIncident() { this.showCreateIncident = true; },
+        closeCreateIncident() { this.showCreateIncident = false; },
+        viewIncidentDetails(incident) { this.selectedIncident = incident; this.showIncidentDetails = true; },
+        closeIncidentDetails() { this.showIncidentDetails = false; this.selectedIncident = null; },
+        openProfileModal() { this.showProfileModal = true; },
+        closeProfileModal() { this.showProfileModal = false; },
+        runPurgeNow() { this.toast('Purge operation started...'); },
+        cancelPurge() { this.toast('Purge operation cancelled'); },
+        importConfiguration() { this.toast('Configuration imported successfully'); },
+        generateExportPack() { this.toast('Export pack generated and downloaded'); },
+        replayItem(item) {
+          this.toast(`Replay initiated for ${item.id}`);
+          this.closeReplayConfirm();
+        },
+        refresh() {
+          this.toast('Data refreshed');
+        },
+        exportData(filename = 'message-traces.csv') {
+          const csv = [['Time','Trace ID','Tenant','Channel','Provider','To','From','Status','Last Step','Latency','Attempts'],
+                       ...this.traces.map(t=>[
+                         new Date(t.created).toLocaleString(),
+                         t.id,
+                         t.tenant,
+                         t.channel,
+                         t.provider,
+                         t.to,
+                         t.from,
+                         t.status,
+                         t.lastStep,
+                         t.latency,
+                         t.attempts
+                       ])];
+          const csvContent = csv.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+          const blob = new Blob([csvContent], {type:'text/csv'});
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = filename;
+          a.click();
+          URL.revokeObjectURL(a.href);
+          this.toast(`Data exported successfully as ${filename}`);
+        },
+        exportLogs() {
+          const logs = [
+            ['Timestamp', 'Actor', 'Action', 'Object', 'Status', 'Details'],
+            ['2024-09-12T14:30:25Z', 'admin@example.com', 'trace.view', 'trace_abc123', 'Success', 'Secure view granted'],
+            ['2024-09-12T14:25:10Z', 'system', 'dlq.replay', 'dlq_001', 'Success', 'Replayed to sandbox'],
+            ['2024-09-12T14:20:05Z', 'sarah.wilson@example.com', 'taxonomy.update', 'whatsapp-errors', 'Success', 'Added new error code mapping']
+          ];
+          const csvContent = logs.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+          const blob = new Blob([csvContent], {type:'text/csv'});
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'activity-logs.csv';
+          a.click();
+          URL.revokeObjectURL(a.href);
+          this.toast('Activity logs exported as activity-logs.csv');
+        },
+        exportAudit() {
+          const auditData = [
+            ['Timestamp', 'Actor', 'Action', 'Object', 'Before', 'After', 'Evidence'],
+            ['2024-09-12T14:30:25Z', 'admin@example.com', 'secure_view.granted', 'trace_abc123', '-', 'approved', 'Available'],
+            ['2024-09-12T14:25:10Z', 'system', 'dlq.replay.run', 'dlq_001', 'queued', 'completed', 'Available'],
+            ['2024-09-12T14:20:05Z', 'sarah.wilson@example.com', 'taxonomy.publish', 'whatsapp-errors', 'draft', 'v2.1', 'Available']
+          ];
+          const csvContent = auditData.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+          const blob = new Blob([csvContent], {type:'text/csv'});
+          const a = document.createElement('a');
+          const zip = new JSZip();
+          zip.file('audit-log.csv', csvContent);
+          zip.file('evidence-trace_abc123.json', JSON.stringify({evidence: 'Sample evidence data'}, null, 2));
+          zip.generateAsync({type:'blob'}).then(content => {
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(content);
+            a.download = 'audit-evidence-pack.zip';
+            a.click();
+            URL.revokeObjectURL(a.href);
+          });
+          this.toast('Audit pack exported as audit-evidence-pack.zip');
+        },
+        downloadPayload(receipt) {
+          if (!receipt) return;
+          const jsonData = JSON.stringify(receipt.rawPayload, null, 2);
+          const blob = new Blob([jsonData], {type:'application/json'});
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = `receipt-${receipt.id}.json`;
+          a.click();
+          URL.revokeObjectURL(a.href);
+          this.toast(`Payload downloaded as receipt-${receipt.id}.json`);
+        },
+        openNotifications() {
+          this.toast('No new notifications');
+        },
+        openHelp() {
+          this.toast('Opening help documentation');
+        },
+        signOut() {
+          this.toast('Signing out...');
+          setTimeout(() => {
+            window.location.href = 'index.html';
+          }, 1000);
+        },
+        toast(message) {
+          const toast = document.createElement('div');
+          toast.className = 'fixed bottom-4 right-4 px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow z-50';
+          toast.textContent = message;
+          document.body.appendChild(toast);
+          setTimeout(() => document.body.removeChild(toast), 3000);
+        }
+      }
+    }
+  </script>
+  <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <!-- Lucide icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js for charts -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- JSZip for file compression -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    html, body { height: 100%; }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-thumb { background: #c7d2fe; border-radius: 9999px; }
+    .dark ::-webkit-scrollbar-thumb { background: #4f46e5; }
+    .timeline-item { position: relative; padding-left: 2rem; }
+    .timeline-item::before {
+      content: '';
+      position: absolute;
+      left: 0.5rem;
+      top: 0.5rem;
+      width: 0.5rem;
+      height: 0.5rem;
+      border-radius: 50%;
+      background: #6366f1;
+    }
+    .timeline-item.success::before { background: #16a34a; }
+    .timeline-item.warning::before { background: #d97706; }
+    .timeline-item.error::before { background: #dc2626; }
+  </style>
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#111827" />
+</head>
+<body class="bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased overflow-hidden">
+  <!-- App wrapper -->
+  <div class="w-full h-screen">
+    <!-- Mobile sidebar backdrop -->
+    <div x-show="mobileSidebar" @click="mobileSidebar=false" class="fixed inset-0 bg-black/50 z-40 lg:hidden"></div>
+
+    <!-- Sidebar -->
+    <aside class="hidden lg:flex fixed left-0 top-0 bottom-0 w-72 flex-col border-r border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 backdrop-blur z-50">
+      <div class="h-16 flex items-center gap-3 px-5 border-b border-slate-200 dark:border-slate-800">
+        <div class="w-8 h-8 rounded bg-brand-600 text-white grid place-content-center font-bold">A</div>
+        <div>
+          <div class="text-sm font-semibold">Admin</div>
+          <div class="text-xs text-slate-500">Environment: <span class="font-medium" x-text="env"></span></div>
+        </div>
+      </div>
+      <nav class="flex-1 overflow-y-auto py-3">
+        <ul class="text-sm space-y-1 px-3">
+          <template x-for="item in sidebar" :key="item.label">
+            <li>
+              <a :href="item.href || '#'"
+                 @click="item.href ? null : setActive(item.label)"
+                 :class="active===item.label ? 'bg-brand-50 dark:bg-brand-900/50 text-brand-700 dark:text-brand-300' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'"
+                 class="flex items-center gap-3 px-3 py-2 rounded transition">
+                <i :data-lucide="item.icon" class="w-4 h-4"></i>
+                <span x-text="item.label"></span>
+              </a>
+            </li>
+          </template>
+        </ul>
+      </nav>
+      <div class="p-3 border-t border-slate-200 dark:border-slate-800">
+        <button @click="toggleTheme()" class="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">
+          <i data-lucide="moon" class="w-4 h-4" x-show="theme==='light'"></i>
+          <i data-lucide="sun" class="w-4 h-4" x-show="theme==='dark'"></i>
+          <span>Toggle Theme</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Mobile sidebar -->
+    <aside x-show="mobileSidebar" class="fixed left-0 top-0 bottom-0 w-72 flex-col border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 z-50 lg:hidden">
+      <div class="h-16 flex items-center gap-3 px-5 border-b border-slate-200 dark:border-slate-800">
+        <div class="w-8 h-8 rounded bg-brand-600 text-white grid place-content-center font-bold">A</div>
+        <div>
+          <div class="text-sm font-semibold">Admin</div>
+          <div class="text-xs text-slate-500">Environment: <span class="font-medium" x-text="env"></span></div>
+        </div>
+      </div>
+      <nav class="flex-1 overflow-y-auto py-3">
+        <ul class="text-sm space-y-1 px-3">
+          <template x-for="item in sidebar" :key="item.label">
+            <li>
+              <a :href="item.href || '#'"
+                 @click="item.href ? null : setActive(item.label)"
+                 :class="active===item.label ? 'bg-brand-50 dark:bg-brand-900/50 text-brand-700 dark:text-brand-300' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'"
+                 class="flex items-center gap-3 px-3 py-2 rounded transition">
+                <i :data-lucide="item.icon" class="w-4 h-4"></i>
+                <span x-text="item.label"></span>
+              </a>
+            </li>
+          </template>
+        </ul>
+      </nav>
+    </aside>
+
+    <!-- Main -->
+    <div class="lg:pl-72 flex flex-col min-w-0 h-screen">
+      <!-- Topbar -->
+      <header class="h-16 flex items-center gap-3 px-4 border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 backdrop-blur sticky top-0 z-40">
+        <button class="lg:hidden inline-flex items-center justify-center p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="mobileSidebar=true"><i data-lucide="menu" class="w-5 h-5"></i></button>
+        <div class="hidden lg:flex items-center gap-2 text-slate-500">
+          <i data-lucide="home" class="w-4 h-4"></i>
+          <span class="text-xs">Home</span>
+          <span class="text-xs">›</span>
+          <span class="text-xs">Admin</span>
+          <span class="text-xs">›</span>
+          <span class="text-xs font-medium">Message Trace & DLQ</span>
+        </div>
+        <div class="flex-1 min-w-0 flex items-center justify-center">
+          <div class="w-full max-w-2xl relative">
+            <input x-model.debounce.300ms="filters.search" @keydown.slash.window.prevent="$el.focus()" @keydown.escape.window="filters.search=''" type="text" placeholder="Search traces, campaigns, contacts (press /)" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded pl-9 pr-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button class="relative p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="openNotifications()">
+            <i data-lucide="bell" class="w-5 h-5"></i>
+            <span class="absolute -top-0.5 -right-0.5 w-2 h-2 bg-red-500 rounded-full" x-show="notifications.length>0" aria-live="polite"></span>
+          </button>
+          <button class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="openHelp()"><i data-lucide="help-circle" class="w-5 h-5"></i></button>
+          <button class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="openKeyboardShortcuts()"><i data-lucide="keyboard" class="w-5 h-5"></i></button>
+          <div class="relative" x-data="{open:false}" @keydown.escape.window="open=false">
+            <button @click="open=!open" class="inline-flex items-center gap-2 px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
+              <img src="https://i.pravatar.cc/28" alt="avatar" class="w-7 h-7 rounded-full" />
+              <i data-lucide="chevron-down" class="w-4 h-4"></i>
+            </button>
+            <div x-show="open" x-transition @click.outside="open=false" class="absolute right-0 mt-2 w-52 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded shadow-lg overflow-hidden z-50">
+              <button @click="open=false; openProfileModal()" class="w-full text-left flex items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="user" class="w-4 h-4"></i> Profile</button>
+              <button @click="open=false; openSettings()" class="w-full text-left flex items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="settings" class="w-4 h-4"></i> Settings</button>
+              <button @click="signOut()" class="w-full text-left flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40"><i data-lucide="log-out" class="w-4 h-4"></i> Sign out</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Scroll container -->
+      <div class="flex-1 min-h-0 overflow-y-auto">
+        <!-- Header with KPIs -->
+        <div class="sticky top-0 z-30 bg-white/95 dark:bg-slate-950/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+          <div class="px-4 py-3">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+              <div class="flex items-center gap-2">
+                <h1 class="text-xl font-semibold">Message Trace & DLQ</h1>
+                <span class="text-sm text-slate-500">· Environment:</span>
+                <span class="text-sm font-medium text-green-600" x-text="env"></span>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <template x-for="chip in kpiChips" :key="chip.label">
+                  <div class="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-sm">
+                    <span class="font-medium" x-text="chip.label + ': ' + chip.value"></span>
+                  </div>
+                </template>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2 mt-3">
+              <button @click="openQueryBuilder()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-brand-600 text-white"><i data-lucide="search" class="w-4 h-4"></i> Open Query Builder</button>
+              <button @click="openSavedViews()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"><i data-lucide="bookmark" class="w-4 h-4"></i> Saved Views</button>
+              <button @click="toast('Running health checks...')" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="activity" class="w-4 h-4"></i> Run Health Checks</button>
+              <button @click="openExportWizard()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="download" class="w-4 h-4"></i> Export</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Filter bar -->
+        <div class="sticky top-24 z-20 bg-white/95 dark:bg-slate-950/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+          <div class="px-4 py-3 grid grid-cols-1 gap-3 md:grid-cols-7">
+            <select x-model="filters.scope" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+              <option value="global">Global</option>
+              <option value="reseller:*">All Resellers</option>
+              <option value="tenant:*">All Tenants</option>
+              <option value="reseller:techcorp">TechCorp</option>
+              <option value="tenant:techcorp">TechCorp Tenant</option>
+            </select>
+            <select x-model="filters.channel" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+              <option value="all">All Channels</option>
+              <option value="whatsapp">WhatsApp</option>
+              <option value="sms">SMS</option>
+              <option value="rcs">RCS</option>
+              <option value="telegram">Telegram</option>
+              <option value="discord">Discord</option>
+              <option value="fbig">FB/IG</option>
+              <option value="email">Email</option>
+              <option value="voice">Voice</option>
+              <option value="webchat">Web Chat</option>
+            </select>
+            <select x-model="filters.status" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+              <option value="all">All Status</option>
+              <option value="sent">Sent</option>
+              <option value="delivered">Delivered</option>
+              <option value="read">Read</option>
+              <option value="replied">Replied</option>
+              <option value="failed">Failed</option>
+              <option value="bounced">Bounced</option>
+              <option value="queued">Queued</option>
+              <option value="deadlettered">Dead Lettered</option>
+            </select>
+            <select x-model="filters.provider" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+              <option value="all">All Providers</option>
+              <option value="twilio">Twilio</option>
+              <option value="meta">Meta</option>
+              <option value="sendgrid">SendGrid</option>
+              <option value="aws-ses">AWS SES</option>
+            </select>
+            <select x-model="filters.range" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+              <option value="1h">Last 1 hour</option>
+              <option value="24h">Last 24 hours</option>
+              <option value="7d">Last 7 days</option>
+              <option value="30d">Last 30 days</option>
+              <option value="90d">Last 90 days</option>
+            </select>
+            <select x-model="filters.tz" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+              <option value="UTC">UTC</option>
+              <option value="America/New_York">Eastern Time</option>
+              <option value="Europe/London">London</option>
+              <option value="Asia/Kolkata">India</option>
+            </select>
+            <button @click="refresh()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="refresh-cw" class="w-4 h-4"></i> Refresh</button>
+          </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="border-b border-slate-200 dark:border-slate-800">
+          <div class="px-4">
+            <nav class="flex overflow-x-auto">
+              <template x-for="tab in tabs" :key="tab.id">
+                <button @click="setTab(tab.id)"
+                        :class="currentTab===tab.id ? 'border-brand-600 text-brand-600' : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'"
+                        class="flex items-center gap-2 px-4 py-3 border-b-2 font-medium text-sm whitespace-nowrap">
+                  <i :data-lucide="tab.icon" class="w-4 h-4"></i>
+                  <span x-text="tab.label"></span>
+                </button>
+              </template>
+            </nav>
+          </div>
+        </div>
+
+        <!-- Tab Content -->
+        <div class="p-4">
+          <!-- Overview Tab -->
+          <div x-show="currentTab==='overview'" x-transition>
+            <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="flex items-center gap-2 mb-2"><i data-lucide="trending-up" class="w-4 h-4"></i><h3 class="font-medium">Throughput & Latency</h3></div>
+                <div class="space-y-2 text-sm">
+                  <div class="flex justify-between"><span>Msgs/min</span><span class="font-medium text-blue-600">2,340</span></div>
+                  <div class="flex justify-between"><span>p50 latency</span><span class="font-medium text-green-600">850ms</span></div>
+                  <div class="flex justify-between"><span>p95 latency</span><span class="font-medium text-yellow-600">1.28s</span></div>
+                </div>
+                <button @click="setTab('latency')" class="mt-3 w-full text-left text-sm text-brand-600 hover:text-brand-700">Open Latency & SLO</button>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="flex items-center gap-2 mb-2"><i data-lucide="alert-triangle" class="w-4 h-4"></i><h3 class="font-medium">Failures by Channel</h3></div>
+                <div class="space-y-2 text-sm">
+                  <div class="flex justify-between"><span>WhatsApp</span><span class="font-medium text-red-600">0.8%</span></div>
+                  <div class="flex justify-between"><span>SMS</span><span class="font-medium text-yellow-600">0.3%</span></div>
+                  <div class="flex justify-between"><span>Email</span><span class="font-medium text-orange-600">1.2%</span></div>
+                </div>
+                <button @click="setTab('errors')" class="mt-3 w-full text-left text-sm text-brand-600 hover:text-brand-700">Open Errors Taxonomy</button>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="flex items-center gap-2 mb-2"><i data-lucide="server" class="w-4 h-4"></i><h3 class="font-medium">Top Providers by Failures</h3></div>
+                <div class="space-y-2 text-sm">
+                  <div class="flex justify-between"><span>Meta</span><span class="font-medium text-red-600">45</span></div>
+                  <div class="flex justify-between"><span>Twilio</span><span class="font-medium text-yellow-600">23</span></div>
+                  <div class="flex justify-between"><span>SendGrid</span><span class="font-medium text-orange-600">18</span></div>
+                </div>
+                <button @click="setTab('providers')" class="mt-3 w-full text-left text-sm text-brand-600 hover:text-brand-700">Open Provider Responses</button>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="flex items-center gap-2 mb-2"><i data-lucide="archive-restore" class="w-4 h-4"></i><h3 class="font-medium">DLQ Backlog</h3></div>
+                <div class="space-y-2 text-sm">
+                  <div class="flex justify-between"><span>Total</span><span class="font-medium text-red-600">1,274</span></div>
+                  <div class="flex justify-between"><span>Oldest</span><span class="font-medium text-orange-600">4h 32m</span></div>
+                  <div class="flex justify-between"><span>Growth (1h)</span><span class="font-medium text-yellow-600">+127</span></div>
+                </div>
+                <button @click="setTab('dlq')" class="mt-3 w-full text-left text-sm text-brand-600 hover:text-brand-700">Open DLQ & Replay</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Search & Query Tab -->
+          <div x-show="currentTab==='search'" x-transition>
+            <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+              <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-lg font-medium">Search & Query</h3>
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm text-slate-500" x-text="traces.length + ' traces found'"></span>
+                    <button @click="openQueryBuilder()" class="px-3 py-2 text-sm rounded bg-brand-600 text-white hover:bg-brand-700 transition-colors shadow-sm">
+                      Query Builder
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                  <thead class="text-left text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                    <tr>
+                      <th class="py-3 px-4">Time</th>
+                      <th class="py-3 px-4">Trace ID</th>
+                      <th class="py-3 px-4">Tenant</th>
+                      <th class="py-3 px-4">Channel</th>
+                      <th class="py-3 px-4">Provider</th>
+                      <th class="py-3 px-4">To/From</th>
+                      <th class="py-3 px-4">Status</th>
+                      <th class="py-3 px-4">Last Step</th>
+                      <th class="py-3 px-4">Latency</th>
+                      <th class="py-3 px-4">Attempts</th>
+                      <th class="py-3 px-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <template x-for="trace in traces" :key="trace.id">
+                      <tr class="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                        <td class="py-3 px-4 text-sm" x-text="new Date(trace.created).toLocaleString()"></td>
+                        <td class="py-3 px-4 font-mono text-xs" x-text="trace.id"></td>
+                        <td class="py-3 px-4" x-text="trace.tenant"></td>
+                        <td class="py-3 px-4">
+                          <span class="px-2 py-1 rounded text-xs bg-blue-100 text-blue-700" x-text="trace.channel"></span>
+                        </td>
+                        <td class="py-3 px-4" x-text="trace.provider"></td>
+                        <td class="py-3 px-4 text-sm">
+                          <div>To: <span x-text="trace.to"></span></div>
+                          <div>From: <span x-text="trace.from"></span></div>
+                        </td>
+                        <td class="py-3 px-4">
+                          <span class="px-2 py-1 rounded text-xs font-medium"
+                                :class="trace.status==='delivered' ? 'bg-green-100 text-green-700' : trace.status==='failed' ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-700'"
+                                x-text="trace.status"></span>
+                        </td>
+                        <td class="py-3 px-4" x-text="trace.lastStep"></td>
+                        <td class="py-3 px-4" x-text="trace.latency + 'ms'"></td>
+                        <td class="py-3 px-4" x-text="trace.attempts"></td>
+                        <td class="py-3 px-4 text-right">
+                          <div class="flex items-center justify-end gap-2">
+                            <button @click="openTrace(trace)"
+                                    class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-lg
+                                           bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300
+                                           hover:bg-blue-100 dark:hover:bg-blue-900/40
+                                           border border-blue-200 dark:border-blue-800
+                                           transition-all duration-200 shadow-sm hover:shadow-md">
+                              <span>View</span>
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    </template>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Message Journey Tab -->
+          <div x-show="currentTab==='journey'" x-transition>
+            <div class="space-y-6">
+              <!-- Journey Controls -->
+              <div class="flex flex-wrap gap-3 items-center justify-between">
+                <div class="flex gap-3">
+                  <button @click="selectedTrace = traces[0]" class="px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
+                          :class="selectedTrace && selectedTrace.id === 'trace_abc123' ? 'bg-brand-50 dark:bg-brand-900/20 border-brand-300' : ''">
+                    WhatsApp Journey
+                  </button>
+                  <button @click="selectedTrace = traces[1]" class="px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
+                          :class="selectedTrace && selectedTrace.id === 'trace_def456' ? 'bg-brand-50 dark:bg-brand-900/20 border-brand-300' : ''">
+                    SMS Journey
+                  </button>
+                  <button @click="selectedTrace = traces[2]" class="px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
+                          :class="selectedTrace && selectedTrace.id === 'trace_ghi789' ? 'bg-brand-50 dark:bg-brand-900/20 border-brand-300' : ''">
+                    Email Journey
+                  </button>
+                </div>
+                <div class="flex gap-2">
+                  <button @click="toast('Timeline exported')" class="px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                  </button>
+                  <button @click="openQueryBuilder()" class="px-3 py-2 text-sm rounded bg-brand-600 text-white hover:bg-brand-700">
+                    <i data-lucide="search" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+
+              <div x-show="selectedTrace" class="grid gap-6 lg:grid-cols-3">
+                <!-- Timeline -->
+                <div class="lg:col-span-2">
+                  <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                    <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                      <div class="flex items-center justify-between">
+                        <h3 class="text-lg font-medium">Message Timeline</h3>
+                        <div class="flex items-center gap-2 text-sm text-slate-500">
+                          <span x-text="timeline.length + ' steps'"></span>
+                          <span class="text-xs">•</span>
+                          <span x-text="timeline.reduce((sum, s) => sum + s.duration, 0) + 'ms total'"></span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="p-4 space-y-4 max-h-96 overflow-y-auto">
+                      <template x-for="step in timeline" :key="step.step">
+                        <div class="timeline-item" :class="step.status">
+                          <div class="flex items-start justify-between">
+                            <div class="flex-1">
+                              <div class="flex items-center gap-2">
+                                <h4 class="font-medium" x-text="step.step"></h4>
+                                <span class="px-2 py-0.5 rounded text-xs font-medium"
+                                      :class="step.status === 'success' ? 'bg-green-100 text-green-700' :
+                                             step.status === 'warning' ? 'bg-yellow-100 text-yellow-700' :
+                                             'bg-red-100 text-red-700'"
+                                      x-text="step.status"></span>
+                              </div>
+                              <p class="text-sm text-slate-600 dark:text-slate-400 mt-1" x-text="step.actor"></p>
+                            </div>
+                            <div class="text-right ml-4">
+                              <div class="text-sm font-mono" x-text="new Date(step.ts).toLocaleTimeString()"></div>
+                              <div class="text-xs text-slate-500" x-text="step.duration + 'ms'"></div>
+                            </div>
+                          </div>
+                          <div class="mt-3 text-xs text-slate-600 dark:text-slate-400">
+                            <div class="grid grid-cols-2 gap-2">
+                              <template x-for="(value, key) in step.meta" :key="key">
+                                <div class="flex justify-between">
+                                  <span class="font-medium" x-text="key + ':'"></span>
+                                  <span x-text="typeof value === 'object' ? JSON.stringify(value) : value"></span>
+                                </div>
+                              </template>
+                            </div>
+                          </div>
+                        </div>
+                      </template>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Properties Panel -->
+                <div class="space-y-4">
+                  <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                    <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                      <h3 class="text-lg font-medium">Message Properties</h3>
+                    </div>
+                    <div class="p-4 space-y-4">
+                      <div>
+                        <label class="block text-sm font-medium mb-1">Trace ID</label>
+                        <p class="text-sm font-mono bg-slate-100 dark:bg-slate-800 p-2 rounded break-all" x-text="selectedTrace.id"></p>
+                      </div>
+                      <div>
+                        <label class="block text-sm font-medium mb-1">Status</label>
+                        <span class="px-2 py-1 rounded text-xs font-medium"
+                              :class="selectedTrace.status==='delivered' ? 'bg-green-100 text-green-700' :
+                                     selectedTrace.status==='failed' ? 'bg-red-100 text-red-700' :
+                                     selectedTrace.status==='bounced' ? 'bg-orange-100 text-orange-700' :
+                                     'bg-yellow-100 text-yellow-700'"
+                              x-text="selectedTrace.status"></span>
+                      </div>
+                      <div class="grid grid-cols-2 gap-4">
+                        <div>
+                          <label class="block text-sm font-medium mb-1">Channel</label>
+                          <p class="text-sm capitalize" x-text="selectedTrace.channel"></p>
+                        </div>
+                        <div>
+                          <label class="block text-sm font-medium mb-1">Provider</label>
+                          <p class="text-sm" x-text="selectedTrace.provider"></p>
+                        </div>
+                      </div>
+                      <div class="grid grid-cols-2 gap-4">
+                        <div>
+                          <label class="block text-sm font-medium mb-1">Tenant</label>
+                          <p class="text-sm" x-text="selectedTrace.tenant"></p>
+                        </div>
+                        <div>
+                          <label class="block text-sm font-medium mb-1">Attempts</label>
+                          <p class="text-sm" x-text="selectedTrace.attempts"></p>
+                        </div>
+                      </div>
+                      <div>
+                        <label class="block text-sm font-medium mb-1">Latency</label>
+                        <p class="text-sm font-medium text-blue-600" x-text="selectedTrace.latency + 'ms'"></p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                    <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                      <h3 class="text-lg font-medium">Journey Stats</h3>
+                    </div>
+                    <div class="p-4 space-y-3">
+                      <div class="flex justify-between">
+                        <span class="text-sm">Total Steps</span>
+                        <span class="font-medium" x-text="timeline.length"></span>
+                      </div>
+                      <div class="flex justify-between">
+                        <span class="text-sm">Success Rate</span>
+                        <span class="font-medium text-green-600" x-text="Math.round((timeline.filter(s => s.status === 'success').length / timeline.length) * 100) + '%'"></span>
+                      </div>
+                      <div class="flex justify-between">
+                        <span class="text-sm">Total Duration</span>
+                        <span class="font-medium" x-text="timeline.reduce((sum, s) => sum + s.duration, 0) + 'ms'"></span>
+                      </div>
+                      <div class="flex justify-between">
+                        <span class="text-sm">Actors Involved</span>
+                        <span class="font-medium" x-text="new Set(timeline.map(s => s.actor)).size"></span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="flex gap-2">
+                    <button @click="openSecureView()" class="flex-1 px-3 py-2 text-sm rounded bg-brand-600 text-white">Secure View</button>
+                    <button @click="toast('Exporting evidence...')" class="px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700">Export</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Empty State -->
+              <div x-show="!selectedTrace" class="text-center py-12">
+                <i data-lucide="route" class="w-16 h-16 mx-auto text-slate-400 mb-4"></i>
+                <h3 class="text-lg font-medium mb-2">Select a Message Journey</h3>
+                <p class="text-slate-600 dark:text-slate-400 mb-4">Choose a trace from the buttons above to view its complete journey timeline</p>
+                <button @click="selectedTrace = traces[0]" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">View Sample Journey</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Attempts Tab -->
+          <div x-show="currentTab==='attempts'" x-transition>
+            <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+              <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-lg font-medium">Outbound Attempts</h3>
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm text-slate-500">24 attempts today</span>
+                  </div>
+                </div>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                  <thead class="text-left text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                    <tr>
+                      <th class="py-3 px-4">Attempt #</th>
+                      <th class="py-3 px-4">Created</th>
+                      <th class="py-3 px-4">Status</th>
+                      <th class="py-3 px-4">Response Code</th>
+                      <th class="py-3 px-4">Response Excerpt</th>
+                      <th class="py-3 px-4">Latency</th>
+                      <th class="py-3 px-4">Backoff</th>
+                      <th class="py-3 px-4">Worker</th>
+                      <th class="py-3 px-4">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                      <td class="py-3 px-4">1</td>
+                      <td class="py-3 px-4 text-sm">2024-09-12T10:30:01Z</td>
+                      <td class="py-3 px-4"><span class="px-2 py-1 rounded text-xs bg-green-100 text-green-700">Success</span></td>
+                      <td class="py-3 px-4">200</td>
+                      <td class="py-3 px-4 text-sm">Message sent successfully</td>
+                      <td class="py-3 px-4">1200ms</td>
+                      <td class="py-3 px-4">-</td>
+                      <td class="py-3 px-4">worker-3</td>
+                      <td class="py-3 px-4">
+                        <button @click="openAttemptDetails(attempts[0])" class="px-3 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">View Details</button>
+                      </td>
+                    </tr>
+                    <tr class="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                      <td class="py-3 px-4">2</td>
+                      <td class="py-3 px-4 text-sm">2024-09-12T09:15:30Z</td>
+                      <td class="py-3 px-4"><span class="px-2 py-1 rounded text-xs bg-red-100 text-red-700">Failed</span></td>
+                      <td class="py-3 px-4">429</td>
+                      <td class="py-3 px-4 text-sm">Rate limit exceeded</td>
+                      <td class="py-3 px-4">500ms</td>
+                      <td class="py-3 px-4">30s</td>
+                      <td class="py-3 px-4">worker-7</td>
+                      <td class="py-3 px-4">
+                        <button @click="openAttemptDetails(attempts[1])" class="px-3 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">View Details</button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Inbound Receipts Tab -->
+          <div x-show="currentTab==='inbound'" x-transition>
+            <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+              <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-lg font-medium">Inbound Receipts & DLRs</h3>
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm text-slate-500">156 receipts today</span>
+                  </div>
+                </div>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                  <thead class="text-left text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                    <tr>
+                      <th class="py-3 px-4">Type</th>
+                      <th class="py-3 px-4">Time</th>
+                      <th class="py-3 px-4">Source</th>
+                      <th class="py-3 px-4">Correlates to</th>
+                      <th class="py-3 px-4">Code/Reason</th>
+                      <th class="py-3 px-4">Status</th>
+                      <th class="py-3 px-4">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                      <td class="py-3 px-4"><span class="px-2 py-1 rounded text-xs bg-blue-100 text-blue-700">DLR</span></td>
+                      <td class="py-3 px-4 text-sm">2024-09-12T10:30:15Z</td>
+                      <td class="py-3 px-4">Meta Webhook</td>
+                      <td class="py-3 px-4 font-mono text-xs">trace_abc123</td>
+                      <td class="py-3 px-4">DELIVRD</td>
+                      <td class="py-3 px-4"><span class="px-2 py-1 rounded text-xs bg-green-100 text-green-700">Verified</span></td>
+                      <td class="py-3 px-4">
+                        <button @click="openRawReceipt(receipts[0])" class="px-3 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">View Raw</button>
+                      </td>
+                    </tr>
+                    <tr class="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                      <td class="py-3 px-4"><span class="px-2 py-1 rounded text-xs bg-purple-100 text-purple-700">ARF</span></td>
+                      <td class="py-3 px-4 text-sm">2024-09-12T09:45:20Z</td>
+                      <td class="py-3 px-4">SendGrid Webhook</td>
+                      <td class="py-3 px-4 font-mono text-xs">trace_ghi789</td>
+                      <td class="py-3 px-4">550 5.1.1</td>
+                      <td class="py-3 px-4"><span class="px-2 py-1 rounded text-xs bg-yellow-100 text-yellow-700">Processing</span></td>
+                      <td class="py-3 px-4">
+                        <button @click="openRawReceipt(receipts[1])" class="px-3 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">View Raw</button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Routing Graph Tab -->
+          <div x-show="currentTab==='routing'" x-transition>
+            <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+              <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-lg font-medium">Routing Graph</h3>
+                  <div class="flex items-center gap-2">
+                    <button class="px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
+                      <i data-lucide="download" class="w-4 h-4"></i> Export PNG
+                    </button>
+                  </div>
+                </div>   
+              </div>
+              <div class="p-8 text-center">
+                <div class="w-full h-96 bg-slate-100 dark:bg-slate-800 rounded flex items-center justify-center">
+                  <div class="text-center">
+                    <i data-lucide="git-branch" class="w-16 h-16 mx-auto text-slate-400 mb-4"></i>
+                    <h4 class="text-lg font-medium mb-2">Interactive Routing Graph</h4>
+                    <p class="text-sm text-slate-600 dark:text-slate-400 mb-4">Visual representation of message routing decisions</p>
+                    <div class="space-y-2 text-xs text-slate-500">
+                      <p>🟢 Policy Engine → Routing → Provider Selection</p>
+                      <p>🟡 Fallback Routes → Alternative Providers</p>
+                      <p>🔴 Failure Points → Error Handling</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Latency & SLO Tab -->
+          <div x-show="currentTab==='latency'" x-transition>
+            <div class="space-y-6">
+              <div class="grid gap-4 md:grid-cols-2">
+                <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                  <div class="flex items-center gap-2 mb-4">
+                    <i data-lucide="timer" class="w-4 h-4"></i>
+                    <h3 class="font-medium">Latency Breakdown</h3>
+                  </div>
+                  <div class="space-y-3">
+                    <div class="flex justify-between items-center">
+                      <span class="text-sm">Ingest</span>
+                      <span class="text-sm font-medium">25ms</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                      <span class="text-sm">Policy Check</span>
+                      <span class="text-sm font-medium">15ms</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                      <span class="text-sm">Queue Wait</span>
+                      <span class="text-sm font-medium">50ms</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                      <span class="text-sm">Provider Response</span>
+                      <span class="text-sm font-medium">1200ms</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                      <span class="text-sm">DLR Processing</span>
+                      <span class="text-sm font-medium">10ms</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                  <div class="flex items-center gap-2 mb-4">
+                    <i data-lucide="target" class="w-4 h-4"></i>
+                    <h3 class="font-medium">SLO Performance</h3>
+                  </div>
+                  <div class="space-y-3">
+                    <div class="flex justify-between items-center">
+                      <span class="text-sm">p50 End-to-End</span>
+                      <span class="text-sm font-medium text-green-600">850ms</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                      <span class="text-sm">p95 End-to-End</span>
+                      <span class="text-sm font-medium text-yellow-600">1.28s</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                      <span class="text-sm">SLO Target (99%)</span>
+                      <span class="text-sm font-medium text-blue-600">2.0s</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                      <span class="text-sm">SLO Compliance</span>
+                      <span class="text-sm font-medium text-green-600">98.7%</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                  <h3 class="text-lg font-medium">Latency Trends</h3>
+                </div>
+                <div class="p-8 text-center">
+                  <div class="w-full h-64 bg-slate-100 dark:bg-slate-800 rounded flex items-center justify-center">
+                    <p class="text-slate-600 dark:text-slate-400">Latency chart visualization would go here</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Provider Responses Tab -->
+          <div x-show="currentTab==='providers'" x-transition>
+            <div class="space-y-6">
+              <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                  <h3 class="font-medium mb-4">Meta (WhatsApp)</h3>
+                  <div class="space-y-2 text-sm">
+                    <div class="flex justify-between"><span>200 OK</span><span class="font-medium text-green-600">1,247</span></div>
+                    <div class="flex justify-between"><span>470 Rate Limit</span><span class="font-medium text-red-600">45</span></div>
+                    <div class="flex justify-between"><span>1001 Invalid</span><span class="font-medium text-orange-600">12</span></div>
+                  </div>
+                </div>
+                <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                  <h3 class="font-medium mb-4">Twilio (SMS)</h3>
+                  <div class="space-y-2 text-sm">
+                    <div class="flex justify-between"><span>200 OK</span><span class="font-medium text-green-600">892</span></div>
+                    <div class="flex justify-between"><span>429 Rate Limit</span><span class="font-medium text-red-600">23</span></div>
+                    <div class="flex justify-between"><span>400 Invalid</span><span class="font-medium text-orange-600">8</span></div>
+                  </div>
+                </div>
+                <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                  <h3 class="font-medium mb-4">SendGrid (Email)</h3>
+                  <div class="space-y-2 text-sm">
+                    <div class="flex justify-between"><span>200 OK</span><span class="font-medium text-green-600">634</span></div>
+                    <div class="flex justify-between"><span>550 Bounce</span><span class="font-medium text-red-600">18</span></div>
+                    <div class="flex justify-between"><span>421 Throttle</span><span class="font-medium text-orange-600">5</span></div>
+                  </div>
+                </div>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                  <h3 class="text-lg font-medium">Response Code Mapping</h3>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-sm">
+                    <thead class="text-left text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                      <tr>
+                        <th class="py-3 px-4">Provider</th>
+                        <th class="py-3 px-4">Raw Code</th>
+                        <th class="py-3 px-4">Normalized Reason</th>
+                        <th class="py-3 px-4">Remediation</th>
+                        <th class="py-3 px-4">Count (24h)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr class="border-b border-slate-100 dark:border-slate-800">
+                        <td class="py-3 px-4">Meta</td>
+                        <td class="py-3 px-4">470</td>
+                        <td class="py-3 px-4">Rate Limited</td>
+                        <td class="py-3 px-4">Backoff & Retry</td>
+                        <td class="py-3 px-4 font-medium text-red-600">45</td>
+                      </tr>
+                      <tr class="border-b border-slate-100 dark:border-slate-800">
+                        <td class="py-3 px-4">Twilio</td>
+                        <td class="py-3 px-4">429</td>
+                        <td class="py-3 px-4">Rate Limited</td>
+                        <td class="py-3 px-4">Backoff & Retry</td>
+                        <td class="py-3 px-4 font-medium text-red-600">23</td>
+                      </tr>
+                      <tr class="border-b border-slate-100 dark:border-slate-800">
+                        <td class="py-3 px-4">SendGrid</td>
+                        <td class="py-3 px-4">550</td>
+                        <td class="py-3 px-4">Hard Bounce</td>
+                        <td class="py-3 px-4">Suppress Contact</td>
+                        <td class="py-3 px-4 font-medium text-orange-600">18</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Errors Taxonomy Tab -->
+          <div x-show="currentTab==='errors'" x-transition>
+            <div class="space-y-6">
+              <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                  <h3 class="text-lg font-medium">Error Taxonomy Matrix</h3>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-sm">
+                    <thead class="bg-slate-50 dark:bg-slate-800">
+                      <tr>
+                        <th class="p-3 text-left">Category</th>
+                        <th class="p-3 text-left">Sub-Reason</th>
+                        <th class="p-3 text-center">Meta</th>
+                        <th class="p-3 text-center">Twilio</th>
+                        <th class="p-3 text-center">SendGrid</th>
+                        <th class="p-3 text-left">Default Remedy</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr class="border-t border-slate-200 dark:border-slate-800">
+                        <td class="p-3 font-medium">Rate Limiting</td>
+                        <td class="p-3">API Rate Exceeded</td>
+                        <td class="p-3 text-center">470</td>
+                        <td class="p-3 text-center">429</td>
+                        <td class="p-3 text-center">421</td>
+                        <td class="p-3">Backoff & Retry</td>
+                      </tr>
+                      <tr class="border-t border-slate-200 dark:border-slate-800">
+                        <td class="p-3 font-medium">Authentication</td>
+                        <td class="p-3">Invalid Credentials</td>
+                        <td class="p-3 text-center">1001</td>
+                        <td class="p-3 text-center">401</td>
+                        <td class="p-3 text-center">-</td>
+                        <td class="p-3">Check API Keys</td>
+                      </tr>
+                      <tr class="border-t border-slate-200 dark:border-slate-800">
+                        <td class="p-3 font-medium">Content Issues</td>
+                        <td class="p-3">Invalid Content</td>
+                        <td class="p-3 text-center">1008</td>
+                        <td class="p-3 text-center">400</td>
+                        <td class="p-3 text-center">554</td>
+                        <td class="p-3">Validate Content</td>
+                      </tr>
+                      <tr class="border-t border-slate-200 dark:border-slate-800">
+                        <td class="p-3 font-medium">Delivery</td>
+                        <td class="p-3">Hard Bounce</td>
+                        <td class="p-3 text-center">-</td>
+                        <td class="p-3 text-center">-</td>
+                        <td class="p-3 text-center">550</td>
+                        <td class="p-3">Suppress Contact</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="flex gap-3">
+                <button @click="publishTaxonomy()" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Publish Taxonomy</button>
+                <button @click="createIncident()" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Create Incident</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Export & E-discovery Tab -->
+          <div x-show="currentTab==='export'" x-transition>
+            <div class="space-y-6">
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-6 bg-white dark:bg-slate-900">
+                <h3 class="text-lg font-medium mb-4">Export Configuration</h3>
+                <div class="grid gap-4 md:grid-cols-2">
+                  <div>
+                    <label class="block text-sm font-medium mb-2">Time Range</label>
+                    <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                      <option>Last 24 hours</option>
+                      <option>Last 7 days</option>
+                      <option>Last 30 days</option>
+                      <option>Custom range</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium mb-2">Redaction Level</label>
+                    <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                      <option>Standard</option>
+                      <option>Strict</option>
+                      <option>None</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="mt-4">
+                  <label class="block text-sm font-medium mb-2">Format</label>
+                  <div class="flex gap-2">
+                    <label class="flex items-center gap-2">
+                      <input type="radio" name="format" class="rounded" checked />
+                      <span class="text-sm">CSV</span>
+                    </label>
+                    <label class="flex items-center gap-2">
+                      <input type="radio" name="format" class="rounded" />
+                      <span class="text-sm">JSON</span>
+                    </label>
+                    <label class="flex items-center gap-2">
+                      <input type="radio" name="format" class="rounded" />
+                      <span class="text-sm">Evidence Pack</span>
+                    </label>
+                  </div>
+                </div>
+                <div class="mt-6 flex gap-3">
+                  <button @click="openExportWizard()" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Configure Export</button>
+                  <button @click="exportData('quick-export-traces.csv')" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Quick Export</button>
+                </div>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                  <h3 class="text-lg font-medium">Recent Exports</h3>
+                </div>
+                <div class="p-4">
+                  <div class="space-y-3">
+                    <div class="flex items-center justify-between p-3 border border-slate-200 dark:border-slate-800 rounded">
+                      <div>
+                        <p class="text-sm font-medium">message-traces-2024-09-12.csv</p>
+                        <p class="text-xs text-slate-500">1,247 traces • Standard redaction • 2.3MB</p>
+                      </div>
+                      <button @click="exportData('message-traces-2024-09-12.csv')" class="px-3 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Download</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Retention & Privacy Tab -->
+          <div x-show="currentTab==='retention'" x-transition>
+            <div class="space-y-6">
+              <div class="grid gap-4 md:grid-cols-2">
+                <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                  <h3 class="font-medium mb-4">Retention Policies</h3>
+                  <div class="space-y-3 text-sm">
+                    <div class="flex justify-between">
+                      <span>Message Traces</span>
+                      <span class="font-medium">90 days</span>
+                    </div>
+                    <div class="flex justify-between">
+                      <span>DLQ Items</span>
+                      <span class="font-medium">7 days</span>
+                    </div>
+                    <div class="flex justify-between">
+                      <span>Provider Responses</span>
+                      <span class="font-medium">30 days</span>
+                    </div>
+                    <div class="flex justify-between">
+                      <span>Activity Logs</span>
+                      <span class="font-medium">1 year</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                  <h3 class="font-medium mb-4">Privacy Controls</h3>
+                  <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                      <span class="text-sm">PII Masking</span>
+                      <input type="checkbox" checked class="rounded" />
+                    </div>
+                    <div class="flex items-center justify-between">
+                      <span class="text-sm">DSAR Holds</span>
+                      <span class="px-2 py-1 rounded text-xs bg-green-100 text-green-700">3 active</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                      <span class="text-sm">Legal Holds</span>
+                      <span class="px-2 py-1 rounded text-xs bg-yellow-100 text-yellow-700">1 active</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                  <h3 class="text-lg font-medium">Next Purge Schedule</h3>
+                </div>
+                <div class="p-4">
+                  <div class="space-y-3">
+                    <div class="flex items-center justify-between p-3 border border-slate-200 dark:border-slate-800 rounded">
+                      <div>
+                        <p class="text-sm font-medium">Message Traces (90+ days)</p>
+                        <p class="text-xs text-slate-500">Next purge: 2024-12-11 02:00 UTC</p>
+                      </div>
+                      <div class="flex gap-2">
+                        <button @click="runPurgeNow()" class="px-3 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Run Now</button>
+                        <button @click="cancelPurge()" class="px-3 py-1 text-xs rounded bg-red-600 text-white">Cancel</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Health & Incidents Tab -->
+          <div x-show="currentTab==='health'" x-transition>
+            <div class="space-y-6">
+              <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                  <div class="flex items-center gap-2 mb-2">
+                    <i data-lucide="activity" class="w-4 h-4 text-green-600"></i>
+                    <h3 class="font-medium">Queue Health</h3>
+                  </div>
+                  <div class="text-2xl font-bold text-green-600 mb-1">98%</div>
+                  <p class="text-xs text-slate-500">Healthy</p>
+                </div>
+                <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                  <div class="flex items-center gap-2 mb-2">
+                    <i data-lucide="zap" class="w-4 h-4 text-yellow-600"></i>
+                    <h3 class="font-medium">DLQ Growth</h3>
+                  </div>
+                  <div class="text-2xl font-bold text-yellow-600 mb-1">+127</div>
+                  <p class="text-xs text-slate-500">Last hour</p>
+                </div>
+                <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                  <div class="flex items-center gap-2 mb-2">
+                    <i data-lucide="alert-triangle" class="w-4 h-4 text-red-600"></i>
+                    <h3 class="font-medium">Error Spikes</h3>
+                  </div>
+                  <div class="text-2xl font-bold text-red-600 mb-1">3</div>
+                  <p class="text-xs text-slate-500">Active incidents</p>
+                </div>
+                <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                  <div class="flex items-center gap-2 mb-2">
+                    <i data-lucide="clock" class="w-4 h-4 text-blue-600"></i>
+                    <h3 class="font-medium">Avg Latency</h3>
+                  </div>
+                  <div class="text-2xl font-bold text-blue-600 mb-1">1.2s</div>
+                  <p class="text-xs text-slate-500">End-to-end</p>
+                </div>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                  <h3 class="text-lg font-medium">Active Incidents</h3>
+                </div>
+                <div class="p-4">
+                  <div class="space-y-3">
+                    <div class="p-4 border border-yellow-200 dark:border-yellow-800 bg-yellow-50 dark:bg-yellow-900/20 rounded">
+                      <div class="flex items-start justify-between">
+                        <div>
+                          <h4 class="font-medium text-yellow-800 dark:text-yellow-200">Meta API Rate Limiting</h4>
+                          <p class="text-sm text-yellow-700 dark:text-yellow-300 mt-1">Increased 470 errors from Meta WhatsApp API</p>
+                          <p class="text-xs text-yellow-600 mt-2">Started: 2 hours ago • Severity: Medium</p>
+                        </div>
+                        <button @click="viewIncidentDetails(incidents[0])" class="px-3 py-1 text-xs rounded bg-yellow-600 text-white">View Details</button>
+                      </div>
+                    </div>
+                    <div class="p-4 border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 rounded">
+                      <div class="flex items-start justify-between">
+                        <div>
+                          <h4 class="font-medium text-red-800 dark:text-red-200">SendGrid Delivery Issues</h4>
+                          <p class="text-sm text-red-700 dark:text-red-300 mt-1">High bounce rate detected</p>
+                          <p class="text-xs text-red-600 mt-2">Started: 4 hours ago • Severity: High</p>
+                        </div>
+                        <button @click="viewIncidentDetails(incidents[1])" class="px-3 py-1 text-xs rounded bg-red-600 text-white">View Details</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Import/Export Tab -->
+          <div x-show="currentTab==='import-export'" x-transition>
+            <div class="space-y-6">
+              <div class="grid gap-6 md:grid-cols-2">
+                <div class="rounded border border-slate-200 dark:border-slate-800 p-6 bg-white dark:bg-slate-900">
+                  <div class="flex items-center gap-2 mb-4">
+                    <i data-lucide="upload" class="w-5 h-5"></i>
+                    <h3 class="text-lg font-medium">Import Configuration</h3>
+                  </div>
+                  <div class="space-y-4">
+                    <div>
+                      <label class="block text-sm font-medium mb-2">Artifact Type</label>
+                      <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                        <option>Saved Views</option>
+                        <option>DSL Snippets</option>
+                        <option>Taxonomy Versions</option>
+                        <option>Remediation Playbooks</option>
+                        <option>Complete Pack</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="block text-sm font-medium mb-2">Source Environment</label>
+                      <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                        <option>Development</option>
+                        <option>Staging</option>
+                        <option>Production</option>
+                      </select>
+                    </div>
+                    <div class="border-2 border-dashed border-slate-300 dark:border-slate-600 rounded-lg p-6 text-center">
+                      <i data-lucide="file-up" class="w-8 h-8 mx-auto text-slate-400 mb-2"></i>
+                      <p class="text-sm text-slate-600 dark:text-slate-400 mb-2">Drop configuration file here</p>
+                      <p class="text-xs text-slate-500">or</p>
+                      <input type="file" class="mt-2" />
+                    </div>
+                    <button @click="importConfiguration()" class="w-full px-4 py-2 text-sm rounded bg-brand-600 text-white">Import Configuration</button>
+                  </div>
+                </div>
+                <div class="rounded border border-slate-200 dark:border-slate-800 p-6 bg-white dark:bg-slate-900">
+                  <div class="flex items-center gap-2 mb-4">
+                    <i data-lucide="download" class="w-5 h-5"></i>
+                    <h3 class="text-lg font-medium">Export Configuration</h3>
+                  </div>
+                  <div class="space-y-4">
+                    <div>
+                      <label class="block text-sm font-medium mb-2">Export Scope</label>
+                      <div class="space-y-2">
+                        <label class="flex items-center gap-2">
+                          <input type="checkbox" checked class="rounded" />
+                          <span class="text-sm">Saved Views</span>
+                        </label>
+                        <label class="flex items-center gap-2">
+                          <input type="checkbox" checked class="rounded" />
+                          <span class="text-sm">DSL Queries</span>
+                        </label>
+                        <label class="flex items-center gap-2">
+                          <input type="checkbox" checked class="rounded" />
+                          <span class="text-sm">Taxonomy</span>
+                        </label>
+                        <label class="flex items-center gap-2">
+                          <input type="checkbox" class="rounded" />
+                          <span class="text-sm">Remediation Rules</span>
+                        </label>
+                      </div>
+                    </div>
+                    <div>
+                      <label class="block text-sm font-medium mb-2">Target Environment</label>
+                      <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                        <option>Development</option>
+                        <option>Staging</option>
+                        <option>Production</option>
+                      </select>
+                    </div>
+                    <button @click="generateExportPack()" class="w-full px-4 py-2 text-sm rounded bg-brand-600 text-white">Generate Export Pack</button>
+                  </div>
+                </div>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                  <h3 class="text-lg font-medium">Recent Transfers</h3>
+                </div>
+                <div class="p-4">
+                  <div class="space-y-3">
+                    <div class="flex items-center justify-between p-3 border border-slate-200 dark:border-slate-800 rounded">
+                      <div>
+                        <p class="text-sm font-medium">WhatsApp Taxonomy v2.1</p>
+                        <p class="text-xs text-slate-500">Exported to Production • 2 hours ago</p>
+                      </div>
+                      <span class="px-2 py-1 rounded text-xs bg-green-100 text-green-700">Success</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Logs Tab -->
+          <div x-show="currentTab==='logs'" x-transition>
+            <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+              <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-lg font-medium">Activity Logs</h3>
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm text-slate-500">1,247 entries today</span>
+                    <button @click="exportLogs()" class="px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Export</button>
+                  </div>
+                </div>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                  <thead class="text-left text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                    <tr>
+                      <th class="py-3 px-4">Timestamp</th>
+                      <th class="py-3 px-4">Actor</th>
+                      <th class="py-3 px-4">Action</th>
+                      <th class="py-3 px-4">Object</th>
+                      <th class="py-3 px-4">Status</th>
+                      <th class="py-3 px-4">Details</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                      <td class="py-3 px-4 text-sm">2024-09-12T14:30:25Z</td>
+                      <td class="py-3 px-4">admin@example.com</td>
+                      <td class="py-3 px-4">trace.view</td>
+                      <td class="py-3 px-4 font-mono text-xs">trace_abc123</td>
+                      <td class="py-3 px-4"><span class="px-2 py-1 rounded text-xs bg-green-100 text-green-700">Success</span></td>
+                      <td class="py-3 px-4 text-sm">Secure view granted</td>
+                    </tr>
+                    <tr class="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                      <td class="py-3 px-4 text-sm">2024-09-12T14:25:10Z</td>
+                      <td class="py-3 px-4">system</td>
+                      <td class="py-3 px-4">dlq.replay</td>
+                      <td class="py-3 px-4 font-mono text-xs">dlq_001</td>
+                      <td class="py-3 px-4"><span class="px-2 py-1 rounded text-xs bg-green-100 text-green-700">Success</span></td>
+                      <td class="py-3 px-4 text-sm">Replayed to sandbox</td>
+                    </tr>
+                    <tr class="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                      <td class="py-3 px-4 text-sm">2024-09-12T14:20:05Z</td>
+                      <td class="py-3 px-4">sarah.wilson@example.com</td>
+                      <td class="py-3 px-4">taxonomy.update</td>
+                      <td class="py-3 px-4">whatsapp-errors</td>
+                      <td class="py-3 px-4"><span class="px-2 py-1 rounded text-xs bg-green-100 text-green-700">Success</span></td>
+                      <td class="py-3 px-4 text-sm">Added new error code mapping</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Audit Tab -->
+          <div x-show="currentTab==='audit'" x-transition>
+            <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+              <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-lg font-medium">Audit Ledger</h3>
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm text-slate-500">Immutable records</span>
+                    <button @click="exportAudit()" class="px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Export Pack</button>
+                  </div>
+                </div>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                  <thead class="text-left text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                    <tr>
+                      <th class="py-3 px-4">Timestamp</th>
+                      <th class="py-3 px-4">Actor</th>
+                      <th class="py-3 px-4">Action</th>
+                      <th class="py-3 px-4">Object</th>
+                      <th class="py-3 px-4">Before</th>
+                      <th class="py-3 px-4">After</th>
+                      <th class="py-3 px-4">Evidence</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                      <td class="py-3 px-4 text-sm">2024-09-12T14:30:25Z</td>
+                      <td class="py-3 px-4">admin@example.com</td>
+                      <td class="py-3 px-4">secure_view.granted</td>
+                      <td class="py-3 px-4 font-mono text-xs">trace_abc123</td>
+                      <td class="py-3 px-4">-</td>
+                      <td class="py-3 px-4">approved</td>
+                      <td class="py-3 px-4"><button @click="exportAudit()" class="px-2 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Download</button></td>
+                    </tr>
+                    <tr class="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                      <td class="py-3 px-4 text-sm">2024-09-12T14:25:10Z</td>
+                      <td class="py-3 px-4">system</td>
+                      <td class="py-3 px-4">dlq.replay.run</td>
+                      <td class="py-3 px-4 font-mono text-xs">dlq_001</td>
+                      <td class="py-3 px-4">queued</td>
+                      <td class="py-3 px-4">completed</td>
+                      <td class="py-3 px-4"><button @click="exportAudit()" class="px-2 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Download</button></td>
+                    </tr>
+                    <tr class="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                      <td class="py-3 px-4 text-sm">2024-09-12T14:20:05Z</td>
+                      <td class="py-3 px-4">sarah.wilson@example.com</td>
+                      <td class="py-3 px-4">taxonomy.publish</td>
+                      <td class="py-3 px-4">whatsapp-errors</td>
+                      <td class="py-3 px-4">draft</td>
+                      <td class="py-3 px-4">v2.1</td>
+                      <td class="py-3 px-4"><button @click="exportAudit()" class="px-2 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Download</button></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- DLQ & Replay Tab -->
+          <div x-show="currentTab==='dlq'" x-transition>
+            <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+              <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-lg font-medium">DLQ Items</h3>
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm text-slate-500" x-text="dlqItems.length + ' items'"></span>
+                  </div>
+                </div>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                  <thead class="text-left text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                    <tr>
+                      <th class="py-3 px-4">DLQ ID</th>
+                      <th class="py-3 px-4">Source</th>
+                      <th class="py-3 px-4">Reference</th>
+                      <th class="py-3 px-4">Reason Code</th>
+                      <th class="py-3 px-4">Attempts</th>
+                      <th class="py-3 px-4">Last Error</th>
+                      <th class="py-3 px-4">Age</th>
+                      <th class="py-3 px-4">Status</th>
+                      <th class="py-3 px-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <template x-for="item in dlqItems" :key="item.id">
+                      <tr class="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                        <td class="py-3 px-4 font-mono text-xs" x-text="item.id"></td>
+                        <td class="py-3 px-4" x-text="item.source"></td>
+                        <td class="py-3 px-4 font-mono text-xs" x-text="item.refId"></td>
+                        <td class="py-3 px-4">
+                          <span class="px-2 py-1 rounded text-xs bg-red-100 text-red-700" x-text="item.reasonCode"></span>
+                        </td>
+                        <td class="py-3 px-4" x-text="item.attempts"></td>
+                        <td class="py-3 px-4 text-sm" x-text="item.lastError"></td>
+                        <td class="py-3 px-4" x-text="item.age"></td>
+                        <td class="py-3 px-4">
+                          <span class="px-2 py-1 rounded text-xs font-medium"
+                                :class="item.status==='queued' ? 'bg-yellow-100 text-yellow-700' : 'bg-red-100 text-red-700'"
+                                x-text="item.status"></span>
+                        </td>
+                        <td class="py-3 px-4 text-right">
+                          <div class="flex items-center justify-end gap-2">
+                            <button @click="openReplayConfirm(item)"
+                                    class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-lg
+                                           bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300
+                                           hover:bg-green-100 dark:hover:bg-green-900/40
+                                           border border-green-200 dark:border-green-800
+                                           transition-all duration-200 shadow-sm hover:shadow-md">
+                              <i data-lucide="repeat" class="w-4 h-4"></i>
+                              <span>Replay</span>
+                            </button>
+                            <button @click="toast('Purging item...')"
+                                    class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-lg
+                                           bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300
+                                           hover:bg-red-100 dark:hover:bg-red-900/40
+                                           border border-red-200 dark:border-red-800
+                                           transition-all duration-200 shadow-sm hover:shadow-md">
+                              <i data-lucide="trash-2" class="w-4 h-4"></i>
+                              <span>Purge</span>
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    </template>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Settings Tab -->
+          <div x-show="currentTab==='settings'" x-transition>
+            <div class="space-y-6">
+              <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                  <h3 class="text-lg font-medium">Message Trace & DLQ Settings</h3>
+                </div>
+                <div class="p-4 space-y-6">
+                  <div>
+                    <h4 class="font-medium mb-4">Redaction & Privacy</h4>
+                    <div class="space-y-3">
+                      <div class="flex items-center justify-between">
+                        <span class="text-sm">Default redaction level</span>
+                        <select class="px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                          <option>Standard</option>
+                          <option>Strict</option>
+                          <option>None</option>
+                        </select>
+                      </div>
+                      <div class="flex items-center justify-between">
+                        <span class="text-sm">Secure view approval required</span>
+                        <input type="checkbox" checked class="rounded" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <h4 class="font-medium mb-4">Replay Settings</h4>
+                    <div class="space-y-3">
+                      <div class="flex items-center justify-between">
+                        <span class="text-sm">Require MFA for production replay</span>
+                        <input type="checkbox" checked class="rounded" />
+                      </div>
+                      <div class="flex items-center justify-between">
+                        <span class="text-sm">Sandbox by default</span>
+                        <input type="checkbox" checked class="rounded" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <h4 class="font-medium mb-4">Retention & Cleanup</h4>
+                    <div class="space-y-3">
+                      <div class="flex items-center justify-between">
+                        <span class="text-sm">Trace retention (days)</span>
+                        <input type="number" value="90" class="w-20 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+                      </div>
+                      <div class="flex items-center justify-between">
+                        <span class="text-sm">DLQ TTL (hours)</span>
+                        <input type="number" value="168" class="w-20 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="flex gap-3">
+                    <button @click="toast('Settings saved successfully')" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Save Settings</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Export Wizard Modal -->
+    <div x-show="showExportWizard" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-semibold">Export Wizard</h2>
+            <button @click="closeExportWizard()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <div class="space-y-6">
+            <div>
+              <label class="block text-sm font-medium mb-2">Export Type</label>
+              <div class="flex gap-2">
+                <label class="flex items-center gap-2">
+                  <input type="radio" name="exportType" checked class="rounded" />
+                  <span class="text-sm">Traces</span>
+                </label>
+                <label class="flex items-center gap-2">
+                  <input type="radio" name="exportType" class="rounded" />
+                  <span class="text-sm">DLQ Items</span>
+                </label>
+                <label class="flex items-center gap-2">
+                  <input type="radio" name="exportType" class="rounded" />
+                  <span class="text-sm">Activity Logs</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="grid gap-4 md:grid-cols-2">
+              <div>
+                <label class="block text-sm font-medium mb-2">Date Range</label>
+                <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                  <option>Last 24 hours</option>
+                  <option>Last 7 days</option>
+                  <option>Last 30 days</option>
+                  <option>Custom range</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-2">Format</label>
+                <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                  <option>CSV</option>
+                  <option>JSON</option>
+                  <option>Evidence Pack</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-2">Redaction Level</label>
+              <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                <option>Standard (recommended)</option>
+                <option>Strict</option>
+                <option>No redaction</option>
+              </select>
+            </div>
+
+            <div class="p-4 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded">
+              <div class="flex items-start gap-2">
+                <i data-lucide="shield" class="w-5 h-5 text-yellow-600 mt-0.5"></i>
+                <div>
+                  <h4 class="font-medium text-yellow-800 dark:text-yellow-200">Privacy Notice</h4>
+                  <p class="text-sm text-yellow-700 dark:text-yellow-300 mt-1">
+                    Exported data will be redacted according to your privacy settings. Evidence packs include audit trails.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex gap-3 pt-6">
+            <button @click="exportData('exported-traces.csv')" class="flex-1 px-4 py-2 text-sm rounded bg-brand-600 text-white">Start Export</button>
+            <button @click="closeExportWizard()" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+                  </div>
+
+                  <div>
+                    <h4 class="font-medium mb-4">Replay Settings</h4>
+                    <div class="space-y-3">
+                      <div class="flex items-center justify-between">
+                        <span class="text-sm">Require MFA for production replay</span>
+                        <input type="checkbox" checked class="rounded" />
+                      </div>
+                      <div class="flex items-center justify-between">
+                        <span class="text-sm">Sandbox by default</span>
+                        <input type="checkbox" checked class="rounded" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <h4 class="font-medium mb-4">Retention & Cleanup</h4>
+                    <div class="space-y-3">
+                      <div class="flex items-center justify-between">
+                        <span class="text-sm">Trace retention (days)</span>
+                        <input type="number" value="90" class="w-20 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+                      </div>
+                      <div class="flex items-center justify-between">
+                        <span class="text-sm">DLQ TTL (hours)</span>
+                        <input type="number" value="168" class="w-20 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="flex gap-3">
+                    <button class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Save Settings</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Trace Drawer -->
+    <div x-show="showDrawer" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div x-show="selectedTrace" class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-semibold">Message Trace Details</h2>
+            <button @click="closeDrawer()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <div class="space-y-6">
+            <div class="grid gap-4 md:grid-cols-2">
+              <div>
+                <label class="block text-sm font-medium mb-1">Trace ID</label>
+                <p class="text-sm font-mono bg-slate-100 dark:bg-slate-800 p-2 rounded" x-text="selectedTrace.id"></p>
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-1">Status</label>
+                <span class="px-2 py-1 rounded text-xs font-medium"
+                      :class="selectedTrace.status==='delivered' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'"
+                      x-text="selectedTrace.status"></span>
+              </div>
+            </div>
+
+            <div class="flex gap-3">
+              <button @click="openSecureView()" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Secure View</button>
+              <button @click="toast('Exporting evidence...')" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700">Export Evidence</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Replay Confirm Modal -->
+    <div x-show="showReplayConfirm" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-md w-full">
+        <div class="p-6">
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center">
+              <i data-lucide="alert-triangle" class="w-5 h-5 text-red-600"></i>
+            </div>
+            <div>
+              <h3 class="text-lg font-semibold">Confirm Replay</h3>
+              <p class="text-sm text-slate-500">Replay this DLQ item</p>
+            </div>
+          </div>
+
+          <div x-show="selectedDlqItem" class="mb-6 p-4 bg-slate-50 dark:bg-slate-800 rounded">
+            <div class="space-y-2">
+              <p class="text-sm"><strong>ID:</strong> <span x-text="selectedDlqItem.id"></span></p>
+              <p class="text-sm"><strong>Reason:</strong> <span x-text="selectedDlqItem.reasonCode"></span></p>
+              <p class="text-sm"><strong>Attempts:</strong> <span x-text="selectedDlqItem.attempts"></span></p>
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            <div>
+              <label class="block text-sm font-medium mb-1">Target Environment</label>
+              <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                <option>Sandbox</option>
+                <option>Production (Requires Approval)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-1">Reason</label>
+              <textarea class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" rows="3" placeholder="Reason for replay..."></textarea>
+            </div>
+          </div>
+
+          <div class="flex gap-3 pt-4">
+            <button @click="replayItem(selectedDlqItem)" class="flex-1 px-4 py-2 text-sm rounded bg-green-600 text-white">Start Replay</button>
+            <button type="button" @click="closeReplayConfirm()" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Secure View Modal -->
+    <div x-show="showSecureView" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-semibold">Secure View Request</h2>
+            <button @click="closeSecureView()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <div class="space-y-6">
+            <div class="p-4 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded">
+              <div class="flex items-start gap-2">
+                <i data-lucide="shield" class="w-5 h-5 text-yellow-600 mt-0.5"></i>
+                <div>
+                  <h4 class="font-medium text-yellow-800 dark:text-yellow-200">Secure Access Required</h4>
+                  <p class="text-sm text-yellow-700 dark:text-yellow-300 mt-1">
+                    Viewing unredacted message content requires approval and will be audited.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-1">Reason for Access</label>
+              <textarea class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" rows="4" placeholder="Please provide a detailed reason for accessing unredacted content..."></textarea>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-1">Duration</label>
+              <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                <option>15 minutes</option>
+                <option>1 hour</option>
+                <option>4 hours</option>
+                <option>24 hours</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex gap-3 pt-6">
+            <button @click="toast('Request submitted for approval')" class="flex-1 px-4 py-2 text-sm rounded bg-brand-600 text-white">Request Access</button>
+            <button @click="closeSecureView()" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Query Builder Modal -->
+    <div x-show="showQueryBuilder" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-semibold">Query Builder</h2>
+            <button @click="closeQueryBuilder()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <div class="space-y-6">
+            <div>
+              <label class="block text-sm font-medium mb-1">DSL Query</label>
+              <textarea class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono" rows="4" placeholder="channel:whatsapp AND status:failed AND tenant_id:t_123"></textarea>
+            </div>
+
+            <div class="grid gap-4 md:grid-cols-2">
+              <div>
+                <h4 class="font-medium mb-4">Quick Filters</h4>
+                <div class="space-y-2">
+                  <label class="flex items-center gap-2">
+                    <input type="checkbox" class="rounded" />
+                    <span class="text-sm">Failed messages</span>
+                  </label>
+                  <label class="flex items-center gap-2">
+                    <input type="checkbox" class="rounded" />
+                    <span class="text-sm">High latency (>5s)</span>
+                  </label>
+                  <label class="flex items-center gap-2">
+                    <input type="checkbox" class="rounded" />
+                    <span class="text-sm">Multiple attempts</span>
+                  </label>
+                </div>
+              </div>
+
+              <div>
+                <h4 class="font-medium mb-4">Example Queries</h4>
+                <div class="space-y-2 text-sm text-slate-600 dark:text-slate-400">
+                  <p><code>status:failed AND channel:whatsapp</code></p>
+                  <p><code>provider:twilio AND code:429</code></p>
+                  <p><code>latency_ms:[5000 TO *]</code></p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex gap-3 pt-6">
+            <button @click="toast('Query applied')" class="flex-1 px-4 py-2 text-sm rounded bg-brand-600 text-white">Apply Query</button>
+            <button @click="closeQueryBuilder()" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Keyboard Shortcuts Modal -->
+    <div x-show="showKeyboardShortcuts" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-md w-full">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-semibold">Keyboard Shortcuts</h2>
+            <button @click="closeKeyboardShortcuts()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <div class="space-y-3">
+            <div class="flex justify-between items-center py-2 border-b border-slate-100 dark:border-slate-800">
+              <span class="text-sm">Search</span>
+              <kbd class="px-2 py-1 text-xs bg-slate-100 dark:bg-slate-800 rounded">/</kbd>
+            </div>
+            <div class="flex justify-between items-center py-2 border-b border-slate-100 dark:border-slate-800">
+              <span class="text-sm">Close modals/drawers</span>
+              <kbd class="px-2 py-1 text-xs bg-slate-100 dark:bg-slate-800 rounded">Esc</kbd>
+            </div>
+            <div class="flex justify-between items-center py-2 border-b border-slate-100 dark:border-slate-800">
+              <span class="text-sm">Open trace</span>
+              <kbd class="px-2 py-1 text-xs bg-slate-100 dark:bg-slate-800 rounded">Enter</kbd>
+            </div>
+            <div class="flex justify-between items-center py-2 border-b border-slate-100 dark:border-slate-800">
+              <span class="text-sm">Toggle theme</span>
+              <kbd class="px-2 py-1 text-xs bg-slate-100 dark:bg-slate-800 rounded">Ctrl+T</kbd>
+            </div>
+            <div class="flex justify-between items-center py-2 border-b border-slate-100 dark:border-slate-800">
+              <span class="text-sm">Refresh data</span>
+              <kbd class="px-2 py-1 text-xs bg-slate-100 dark:bg-slate-800 rounded">F5</kbd>
+            </div>
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-slate-200 dark:border-slate-800">
+            <button @click="closeKeyboardShortcuts()" class="w-full px-4 py-2 text-sm rounded bg-brand-600 text-white">Got it</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Saved Views Modal -->
+    <div x-show="showSavedViews" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-2xl w-full max-h-[80vh] overflow-y-auto">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-semibold">Saved Views</h2>
+            <button @click="closeSavedViews()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <div class="space-y-6">
+            <div class="flex gap-3">
+              <input type="text" placeholder="Search saved views..." class="flex-1 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+            </div>
+
+            <div class="space-y-3">
+              <div class="p-4 border border-slate-200 dark:border-slate-800 rounded hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <h4 class="font-medium">Failed WhatsApp Messages</h4>
+                    <p class="text-sm text-slate-500 mt-1">Filter: status:failed AND channel:whatsapp</p>
+                    <p class="text-xs text-slate-400 mt-1">Last modified: 2 hours ago • By: admin@example.com</p>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <button class="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="star" class="w-4 h-4"></i></button>
+                    <button class="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="more-vertical" class="w-4 h-4"></i></button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="p-4 border border-slate-200 dark:border-slate-800 rounded hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <h4 class="font-medium">High Latency Traces</h4>
+                    <p class="text-sm text-slate-500 mt-1">Filter: latency_ms:[5000 TO *]</p>
+                    <p class="text-xs text-slate-400 mt-1">Last modified: 1 day ago • By: admin@example.com</p>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <button class="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="star" class="w-4 h-4 text-yellow-500"></i></button>
+                    <button class="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="more-vertical" class="w-4 h-4"></i></button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="p-4 border border-slate-200 dark:border-slate-800 rounded hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <h4 class="font-medium">Twilio SMS Failures</h4>
+                    <p class="text-sm text-slate-500 mt-1">Filter: provider:twilio AND status:failed</p>
+                    <p class="text-xs text-slate-400 mt-1">Last modified: 3 days ago • By: admin@example.com</p>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <button class="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="star" class="w-4 h-4"></i></button>
+                    <button class="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="more-vertical" class="w-4 h-4"></i></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="p-4 bg-slate-50 dark:bg-slate-800/50 rounded">
+              <h4 class="font-medium mb-2">Quick Actions</h4>
+              <div class="flex flex-wrap gap-2">
+                <button class="px-3 py-1 text-xs rounded bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600">Import Views</button>
+                <button class="px-3 py-1 text-xs rounded bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600">Export Views</button>
+                <button class="px-3 py-1 text-xs rounded bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600">Share Views</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex gap-3 pt-6">
+            <button @click="toast('View applied')" class="flex-1 px-4 py-2 text-sm rounded bg-brand-600 text-white">Apply Selected</button>
+            <button @click="closeSavedViews()" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div x-show="showSettings" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-2xl w-full max-h-[80vh] overflow-y-auto">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-semibold">Global Settings</h2>
+            <button @click="closeSettings()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <div class="space-y-6">
+            <div>
+              <h4 class="font-medium mb-4">Display Preferences</h4>
+              <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-sm">Theme</span>
+                  <select class="px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                    <option>System</option>
+                    <option>Light</option>
+                    <option>Dark</option>
+                  </select>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-sm">Default Density</span>
+                  <select class="px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                    <option>Comfortable</option>
+                    <option>Compact</option>
+                  </select>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-sm">Timezone</span>
+                  <select class="px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                    <option>UTC</option>
+                    <option>America/New_York</option>
+                    <option>Europe/London</option>
+                    <option>Asia/Kolkata</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <h4 class="font-medium mb-4">Notifications</h4>
+              <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-sm">Email alerts for failures</span>
+                  <input type="checkbox" checked class="rounded" />
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-sm">Browser notifications</span>
+                  <input type="checkbox" class="rounded" />
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-sm">DLQ backlog alerts</span>
+                  <input type="checkbox" checked class="rounded" />
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <h4 class="font-medium mb-4">Security & Privacy</h4>
+              <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-sm">Auto-lock after inactivity</span>
+                  <select class="px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                    <option>15 minutes</option>
+                    <option>30 minutes</option>
+                    <option>1 hour</option>
+                    <option>Never</option>
+                  </select>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-sm">Require MFA for sensitive actions</span>
+                  <input type="checkbox" checked class="rounded" />
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <h4 class="font-medium mb-4">Performance</h4>
+              <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-sm">Auto-refresh interval</span>
+                  <select class="px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                    <option>30 seconds</option>
+                    <option>1 minute</option>
+                    <option>5 minutes</option>
+                    <option>Manual only</option>
+                  </select>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-sm">Maximum results per page</span>
+                  <select class="px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                    <option>50</option>
+                    <option>100</option>
+                    <option>250</option>
+                    <option>500</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="p-4 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded">
+              <div class="flex items-start gap-2">
+                <i data-lucide="shield" class="w-5 h-5 text-yellow-600 mt-0.5"></i>
+                <div>
+                  <h4 class="font-medium text-yellow-800 dark:text-yellow-200">Security Notice</h4>
+                  <p class="text-sm text-yellow-700 dark:text-yellow-300 mt-1">
+                    Changes to security settings may require re-authentication. Sensitive settings are audited.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex gap-3 pt-6">
+            <button @click="toast('Settings saved')" class="flex-1 px-4 py-2 text-sm rounded bg-brand-600 text-white">Save Settings</button>
+            <button @click="closeSettings()" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Attempt Details Modal -->
+    <div x-show="showAttemptDetails" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-semibold">Attempt Details</h2>
+            <button @click="closeAttemptDetails()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <div x-show="selectedAttempt" class="space-y-6">
+            <div class="grid gap-4 md:grid-cols-2">
+              <div>
+                <label class="block text-sm font-medium mb-1">Attempt ID</label>
+                <p class="text-sm font-mono bg-slate-100 dark:bg-slate-800 p-2 rounded" x-text="selectedAttempt.id"></p>
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-1">Status</label>
+                <span class="px-2 py-1 rounded text-xs font-medium"
+                      :class="selectedAttempt.status === 'success' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'"
+                      x-text="selectedAttempt.status"></span>
+              </div>
+            </div>
+
+            <div class="grid gap-4 md:grid-cols-3">
+              <div>
+                <label class="block text-sm font-medium mb-1">Response Code</label>
+                <p class="text-sm" x-text="selectedAttempt.responseCode"></p>
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-1">Latency</label>
+                <p class="text-sm" x-text="selectedAttempt.latency + 'ms'"></p>
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-1">Worker</label>
+                <p class="text-sm" x-text="selectedAttempt.worker"></p>
+              </div>
+            </div>
+
+            <div class="space-y-4">
+              <div>
+                <h4 class="font-medium mb-3">Request Details</h4>
+                <div class="space-y-3">
+                  <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Headers</label>
+                    <pre class="bg-slate-100 dark:bg-slate-800 p-3 rounded text-xs overflow-x-auto" x-text="JSON.stringify(selectedAttempt.requestHeaders, null, 2)"></pre>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Body</label>
+                    <pre class="bg-slate-100 dark:bg-slate-800 p-3 rounded text-xs overflow-x-auto" x-text="JSON.stringify(selectedAttempt.requestBody, null, 2)"></pre>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <h4 class="font-medium mb-3">Response Details</h4>
+                <div class="space-y-3">
+                  <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Headers</label>
+                    <pre class="bg-slate-100 dark:bg-slate-800 p-3 rounded text-xs overflow-x-auto" x-text="JSON.stringify(selectedAttempt.responseHeaders, null, 2)"></pre>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Body</label>
+                    <pre class="bg-slate-100 dark:bg-slate-800 p-3 rounded text-xs overflow-x-auto" x-text="JSON.stringify(selectedAttempt.responseBody, null, 2)"></pre>
+                  </div>
+                </div>
+              </div>
+
+              <div x-show="selectedAttempt.errorDetails">
+                <h4 class="font-medium mb-3 text-red-600">Error Details</h4>
+                <pre class="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 p-3 rounded text-xs overflow-x-auto" x-text="JSON.stringify(selectedAttempt.errorDetails, null, 2)"></pre>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex gap-3 pt-6">
+            <button @click="closeAttemptDetails()" class="flex-1 px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Close</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Raw Receipt Modal -->
+    <div x-show="showRawReceipt" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-semibold">Raw Receipt Data</h2>
+            <button @click="closeRawReceipt()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <div x-show="selectedReceipt" class="space-y-6">
+            <div class="grid gap-4 md:grid-cols-2">
+              <div>
+                <label class="block text-sm font-medium mb-1">Receipt ID</label>
+                <p class="text-sm font-mono bg-slate-100 dark:bg-slate-800 p-2 rounded" x-text="selectedReceipt.id"></p>
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-1">Type</label>
+                <span class="px-2 py-1 rounded text-xs font-medium"
+                      :class="selectedReceipt.type === 'DLR' ? 'bg-blue-100 text-blue-700' : 'bg-purple-100 text-purple-700'"
+                      x-text="selectedReceipt.type"></span>
+              </div>
+            </div>
+
+            <div class="grid gap-4 md:grid-cols-3">
+              <div>
+                <label class="block text-sm font-medium mb-1">Source</label>
+                <p class="text-sm" x-text="selectedReceipt.source"></p>
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-1">Correlates to</label>
+                <p class="text-sm font-mono" x-text="selectedReceipt.correlatesTo"></p>
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-1">Status</label>
+                <span class="px-2 py-1 rounded text-xs font-medium"
+                      :class="selectedReceipt.status === 'Verified' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'"
+                      x-text="selectedReceipt.status"></span>
+              </div>
+            </div>
+
+            <div>
+              <h4 class="font-medium mb-3">Raw Payload</h4>
+              <div class="bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded">
+                <div class="p-4">
+                  <pre class="text-xs overflow-x-auto whitespace-pre-wrap" x-text="JSON.stringify(selectedReceipt.rawPayload, null, 2)"></pre>
+                </div>
+              </div>
+              <div class="flex gap-2 mt-3">
+                <button @click="navigator.clipboard.writeText(JSON.stringify(selectedReceipt.rawPayload, null, 2))" class="px-3 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Copy JSON</button>
+                <button @click="downloadPayload(selectedReceipt)" class="px-3 py-1 text-xs rounded bg-brand-600 text-white hover:bg-brand-700">Download</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex gap-3 pt-6">
+            <button @click="closeRawReceipt()" class="flex-1 px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Close</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Create Incident Modal -->
+    <div x-show="showCreateIncident" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-2xl w-full">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-semibold">Create Incident</h2>
+            <button @click="closeCreateIncident()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <div class="space-y-6">
+            <div>
+              <label class="block text-sm font-medium mb-2">Title</label>
+              <input type="text" placeholder="Brief description of the incident" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-2">Severity</label>
+              <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                <option>Low</option>
+                <option>Medium</option>
+                <option>High</option>
+                <option>Critical</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-2">Affected Systems</label>
+              <div class="space-y-2">
+                <label class="flex items-center gap-2">
+                  <input type="checkbox" class="rounded" />
+                  <span class="text-sm">WhatsApp Channel</span>
+                </label>
+                <label class="flex items-center gap-2">
+                  <input type="checkbox" class="rounded" />
+                  <span class="text-sm">SMS Channel</span>
+                </label>
+                <label class="flex items-center gap-2">
+                  <input type="checkbox" class="rounded" />
+                  <span class="text-sm">Email Channel</span>
+                </label>
+                <label class="flex items-center gap-2">
+                  <input type="checkbox" class="rounded" />
+                  <span class="text-sm">Routing Engine</span>
+                </label>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-2">Description</label>
+              <textarea class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" rows="4" placeholder="Detailed description of the incident..."></textarea>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-2">Impact Assessment</label>
+              <textarea class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" rows="3" placeholder="Describe the impact on users and systems..."></textarea>
+            </div>
+
+            <div class="p-4 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded">
+              <div class="flex items-start gap-2">
+                <i data-lucide="alert-triangle" class="w-5 h-5 text-yellow-600 mt-0.5"></i>
+                <div>
+                  <h4 class="font-medium text-yellow-800 dark:text-yellow-200">Incident Response</h4>
+                  <p class="text-sm text-yellow-700 dark:text-yellow-300 mt-1">
+                    This will trigger notifications to the incident response team and create a timeline for tracking resolution.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex gap-3 pt-6">
+            <button @click="toast('Incident created successfully')" class="flex-1 px-4 py-2 text-sm rounded bg-red-600 text-white">Create Incident</button>
+            <button @click="closeCreateIncident()" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Incident Details Modal -->
+    <div x-show="showIncidentDetails" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-semibold">Incident Details</h2>
+            <button @click="closeIncidentDetails()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <div x-show="selectedIncident" class="space-y-6">
+            <div class="grid gap-4 md:grid-cols-2">
+              <div>
+                <label class="block text-sm font-medium mb-1">Incident ID</label>
+                <p class="text-sm font-mono bg-slate-100 dark:bg-slate-800 p-2 rounded" x-text="selectedIncident.id"></p>
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-1">Status</label>
+                <span class="px-2 py-1 rounded text-xs font-medium bg-green-100 text-green-700" x-text="selectedIncident.status"></span>
+              </div>
+            </div>
+
+            <div class="grid gap-4 md:grid-cols-2">
+              <div>
+                <label class="block text-sm font-medium mb-1">Severity</label>
+                <span class="px-2 py-1 rounded text-xs font-medium"
+                      :class="selectedIncident.severity === 'High' ? 'bg-red-100 text-red-700' :
+                             selectedIncident.severity === 'Medium' ? 'bg-yellow-100 text-yellow-700' :
+                             'bg-blue-100 text-blue-700'"
+                      x-text="selectedIncident.severity"></span>
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-1">Started</label>
+                <p class="text-sm" x-text="new Date(selectedIncident.started).toLocaleString()"></p>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-2">Title</label>
+              <p class="text-lg font-medium" x-text="selectedIncident.title"></p>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-2">Description</label>
+              <p class="text-sm text-slate-600 dark:text-slate-400" x-text="selectedIncident.description"></p>
+            </div>
+
+            <div class="grid gap-4 md:grid-cols-2">
+              <div>
+                <label class="block text-sm font-medium mb-2">Affected Systems</label>
+                <p class="text-sm" x-text="selectedIncident.affected"></p>
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-2">Impact</label>
+                <p class="text-sm" x-text="selectedIncident.impact"></p>
+              </div>
+            </div>
+
+            <div>
+              <h4 class="font-medium mb-3">Incident Timeline</h4>
+              <div class="space-y-3">
+                <template x-for="event in selectedIncident.timeline" :key="event.time">
+                  <div class="flex items-start gap-3 p-3 border border-slate-200 dark:border-slate-800 rounded">
+                    <div class="text-sm font-mono text-slate-500 min-w-0" x-text="event.time"></div>
+                    <div class="text-sm" x-text="event.event"></div>
+                  </div>
+                </template>
+              </div>
+            </div>
+
+            <div>
+              <h4 class="font-medium mb-3">Key Metrics</h4>
+              <div class="grid gap-4 md:grid-cols-3">
+                <div class="p-4 border border-slate-200 dark:border-slate-800 rounded">
+                  <div class="text-sm text-slate-500">Error Rate</div>
+                  <div class="text-lg font-medium" x-text="selectedIncident.metrics.errorRate"></div>
+                </div>
+                <div class="p-4 border border-slate-200 dark:border-slate-800 rounded">
+                  <div class="text-sm text-slate-500">Affected Messages</div>
+                  <div class="text-lg font-medium" x-text="selectedIncident.metrics.affectedMsgs"></div>
+                </div>
+                <div class="p-4 border border-slate-200 dark:border-slate-800 rounded">
+                  <div class="text-sm text-slate-500">Recovery Time</div>
+                  <div class="text-lg font-medium" x-text="selectedIncident.metrics.recoveryTime"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex gap-3 pt-6">
+            <button @click="toast('Status updated')" class="px-4 py-2 text-sm rounded bg-blue-600 text-white">Update Status</button>
+            <button @click="toast('Notification sent')" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Send Update</button>
+            <button @click="closeIncidentDetails()" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Close</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Profile Modal -->
+    <div x-show="showProfileModal" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-semibold">User Profile</h2>
+            <button @click="closeProfileModal()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <div class="space-y-6">
+            <div class="flex items-center gap-6">
+              <img src="https://i.pravatar.cc/80" alt="Profile picture" class="w-20 h-20 rounded-full" />
+              <div class="flex-1">
+                <h3 class="text-lg font-medium" x-text="user.name"></h3>
+                <p class="text-sm text-slate-600 dark:text-slate-400" x-text="user.email"></p>
+                <div class="mt-2">
+                  <span class="px-2 py-1 rounded text-xs bg-green-100 text-green-700">Active</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid gap-4 md:grid-cols-2">
+              <div>
+                <label class="block text-sm font-medium mb-1">Full Name</label>
+                <input type="text" :value="user.name" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-1">Email</label>
+                <input type="email" :value="user.email" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-1">Phone</label>
+              <input type="tel" placeholder="+1 (555) 123-4567" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-2">Timezone</label>
+              <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                <option>UTC</option>
+                <option>America/New_York</option>
+                <option>Europe/London</option>
+                <option>Asia/Kolkata</option>
+                <option>Australia/Sydney</option>
+              </select>
+            </div>
+
+            <div>
+              <h4 class="font-medium mb-3">Security Settings</h4>
+              <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-sm">Two-Factor Authentication</span>
+                  <span class="px-2 py-1 rounded text-xs bg-green-100 text-green-700">Enabled</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-sm">Last Login</span>
+                  <span class="text-sm text-slate-600 dark:text-slate-400">2024-09-12 10:30 UTC</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-sm">Session Expires</span>
+                  <span class="text-sm text-slate-600 dark:text-slate-400">2024-09-12 22:30 UTC</span>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <h4 class="font-medium mb-3">Recent Activity</h4>
+              <div class="space-y-3">
+                <div class="flex items-start gap-3 p-3 border border-slate-200 dark:border-slate-800 rounded">
+                  <i data-lucide="search" class="w-4 h-4 text-blue-600 mt-0.5"></i>
+                  <div class="flex-1">
+                    <p class="text-sm font-medium">Searched message traces</p>
+                    <p class="text-xs text-slate-500">2 hours ago</p>
+                  </div>
+                </div>
+                <div class="flex items-start gap-3 p-3 border border-slate-200 dark:border-slate-800 rounded">
+                  <i data-lucide="download" class="w-4 h-4 text-green-600 mt-0.5"></i>
+                  <div class="flex-1">
+                    <p class="text-sm font-medium">Exported trace data</p>
+                    <p class="text-xs text-slate-500">4 hours ago</p>
+                  </div>
+                </div>
+                <div class="flex items-start gap-3 p-3 border border-slate-200 dark:border-slate-800 rounded">
+                  <i data-lucide="settings" class="w-4 h-4 text-purple-600 mt-0.5"></i>
+                  <div class="flex-1">
+                    <p class="text-sm font-medium">Updated notification settings</p>
+                    <p class="text-xs text-slate-500">1 day ago</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex gap-3 pt-6">
+            <button @click="toast('Profile updated')" class="flex-1 px-4 py-2 text-sm rounded bg-brand-600 text-white">Save Changes</button>
+            <button @click="closeProfileModal()" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</body>
+</html>

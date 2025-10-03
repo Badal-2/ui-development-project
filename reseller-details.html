@@ -1,0 +1,2403 @@
+<!DOCTYPE html>
+<html lang="en" x-data="resellersApp()" x-init="init()" :class="theme==='dark' ? 'dark' : ''">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin — Resellers Details</title>
+  <!-- Inter font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- TailwindCSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui'] },
+          colors: {
+            // Design System Colors
+            background: {
+              DEFAULT: '#FFFFFF',
+              dark: '#0B0F14'
+            },
+            surface: {
+              DEFAULT: '#F7F8FA',
+              dark: '#0F1621'
+            },
+            'text-primary': {
+              DEFAULT: '#0F172A',
+              dark: '#E5E7EB'
+            },
+            'text-secondary': {
+              DEFAULT: '#475569',
+              dark: '#9CA3AF'
+            },
+            accent: {
+              primary: '#2563EB',
+              success: '#16A34A',
+              warning: '#D97706',
+              danger: '#DC2626'
+            },
+            border: {
+              DEFAULT: '#E5E7EB',
+              dark: '#1F2937'
+            },
+            brand: {
+              50: '#eef2ff', 100: '#e0e7ff', 200: '#c7d2fe', 300: '#a5b4fc',
+              400: '#818cf8', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca',
+              800: '#3730a3', 900: '#312e81'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Alpine.js -->
+  <!-- App state BEFORE Alpine so x-data is available -->
+  <script>
+    function resellersApp() {
+      return {
+        theme: 'light',
+        env: 'Prod',
+        user: { name: 'Admin User', email: 'admin@example.com', avatar: '' },
+        notifications: [
+          { id: 1, title: 'Welcome to Admin', ts: '10:20' },
+          { id: 2, title: 'No new alerts', ts: '10:00' }
+        ],
+        mobileSidebar: false,
+        active: 'Resellers',
+        currentTab: 'overview',
+        currentRoute: 'resellers',
+        filters: {
+          status: 'active',
+          region: '*',
+          range: '30d',
+          tz: 'UTC',
+          search: '',
+          density: 'comfortable'
+        },
+        sidebar: [
+          {label:'Dashboard', href: 'index.html', route: 'dashboard'},
+          {label:'Tenants', href: 'tenants-all-clients.html', route: 'tenants'},
+          {label:'Resellers', href: 'reseller-details.html', route: 'resellers'},
+          {label:'Plans & Packages',href: 'plans-packages.html', route: 'plans'},
+          {label:'Global Channels Registry', route: 'channels'},
+          {label:'Global Catalog ', href: 'global-catalog.html', route: 'catalog'},
+          {label:'Templates & Catalog', route: 'templates'},
+          {label:'Compliance & Policies', route: 'compliance'},
+          {label:'Security & Platform Keys', route: 'security'},
+          {label:'Domains & Routing', route: 'domains'},
+          {label:'Deliverability', route: 'deliverability'},
+          {label:'Message Trace & DLQ', route: 'trace'},
+          {label:'Webhooks', route: 'webhooks'},
+          {label:'System Health & Queues', route: 'health'},
+          {label:'Reports & Analytics', route: 'reports'},
+          {label:'Audit Log', route: 'audit'},
+          {label:'Admin Users & Roles', route: 'users'},
+          {label:'Access Control & SSO', route: 'access'},
+          {label:'Settings', route: 'settings'}
+        ],
+        tabs: [
+          { id: 'overview', label: 'Overview', icon: 'eye' },
+          { id: 'catalog', label: 'Catalog', icon: 'list' },
+          { id: 'onboarding', label: 'Onboarding & Tasks', icon: 'clipboard-check' },
+          { id: 'branding', label: 'Branding & White-Label', icon: 'palette' },
+          { id: 'domains', label: 'Domains & Routing', icon: 'globe' },
+          { id: 'plans', label: 'Plans & Defaults', icon: 'database' },
+          { id: 'usage', label: 'Usage & Quotas', icon: 'trending-up' },
+          { id: 'billing', label: 'Billing & Revenue Share', icon: 'credit-card' },
+          { id: 'health', label: 'Health & Incidents', icon: 'activity' },
+          { id: 'deliverability', label: 'Deliverability', icon: 'send' },
+          { id: 'security', label: 'Security & SSO', icon: 'shield-check' },
+          { id: 'compliance', label: 'Compliance & Policies', icon: 'shield' },
+          { id: 'sla', label: 'SLA & Support', icon: 'scale' },
+          { id: 'tenants', label: 'Tenants (Managed)', icon: 'users' },
+          { id: 'notifications', label: 'Notifications', icon: 'bell' },
+          { id: 'logs', label: 'Logs', icon: 'file-text' },
+          { id: 'audit', label: 'Audit', icon: 'lock' },
+          { id: 'settings', label: 'Settings', icon: 'settings' }
+        ],
+        kpiChips: [
+          { label: 'Total', value: 18, color: 'blue' },
+          { label: 'Active', value: 15, color: 'green' },
+          { label: 'Paused', value: 2, color: 'yellow' },
+          { label: 'New (30d)', value: 3, color: 'purple' },
+          { label: 'Incidents open', value: 1, color: 'red' },
+          { label: 'Domains verified', value: '14/18', color: 'indigo' }
+        ],
+        resellers: [
+          {
+            id: 'r1',
+            name: 'TechCorp Solutions',
+            slug: 'techcorp',
+            region: 'us',
+            status: 'active',
+            tenants: 12,
+            messages: 245000,
+            incidents: 0,
+            domains: { verified: 2, total: 2 },
+            brandLock: true,
+            sso: true,
+            ownerAdmin: 'John Smith',
+            created: '2023-01-15'
+          },
+          {
+            id: 'r2',
+            name: 'Global Marketing Inc',
+            slug: 'globalmarketing',
+            region: 'eu',
+            status: 'active',
+            tenants: 8,
+            messages: 180000,
+            incidents: 1,
+            domains: { verified: 1, total: 2 },
+            brandLock: false,
+            sso: false,
+            ownerAdmin: 'Sarah Wilson',
+            created: '2023-02-20'
+          },
+          {
+            id: 'r3',
+            name: 'DataFlow Systems',
+            slug: 'dataflow',
+            region: 'us',
+            status: 'paused',
+            tenants: 5,
+            messages: 95000,
+            incidents: 0,
+            domains: { verified: 1, total: 1 },
+            brandLock: true,
+            sso: true,
+            ownerAdmin: 'Mike Johnson',
+            created: '2023-03-10'
+          }
+        ],
+        selectedReseller: null,
+        showDrawer: false,
+        showNewReseller: false,
+        showSendNotice: false,
+        showOpenIncident: false,
+        showSavedViews: false,
+
+        savedViews: [
+          {
+            id: '1',
+            name: 'Active Resellers Only',
+            created: '2024-01-15T10:30:00Z',
+            filters: {
+              status: 'active',
+              region: 'all',
+              search: ''
+            }
+          },
+          {
+            id: '2',
+            name: 'Enterprise Clients',
+            created: '2024-01-14T15:45:00Z',
+            filters: {
+              status: 'active',
+              region: 'all',
+              search: 'enterprise'
+            }
+          },
+          {
+            id: '3',
+            name: 'Pending Approvals',
+            created: '2024-01-10T09:20:00Z',
+            filters: {
+              status: 'pending',
+              region: 'all',
+              search: ''
+            }
+          }
+        ],
+        showProfile: false,
+        showSettings: false,
+        showDomainConfig: false,
+        showPlanModal: false,
+        showTenantModal: false,
+        selectedDomain: '',
+        planModalTitle: 'Create Plan',
+        mobileSidebar: false,
+        showPasswordPolicyModal: false,
+        showSAMLModal: false,
+        showOAuthModal: false,
+        showAddDomainModal: false,
+        planForm: { name: '', messages: '', tenants: '', support: 'Basic', price: '' },
+        selectedTenant: null,
+
+        setActiveRoute(){
+          const currentPath = window.location.pathname;
+          const filename = currentPath.split('/').pop() || 'dashboard-details.html';
+          const routeMap = {
+            'dashboard-details.html': 'dashboard',
+            'tenants-all-clients.html': 'tenants',
+            'reseller-details.html': 'resellers',
+            'plans-packages.html': 'plans',
+            'global-catalog.html': 'catalog'
+          };
+          this.currentRoute = routeMap[filename] || 'resellers';
+        },
+        isActiveRoute(route){ return this.currentRoute === route; },
+        
+        init() {
+          const saved = localStorage.getItem('theme');
+          this.theme = saved || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+          window.lucide && window.lucide.createIcons();
+          
+          // Set active route based on current page
+          this.setActiveRoute();
+        },
+        setActive(label) { this.active = label; },
+        toggleTheme() { this.theme = this.theme === 'dark' ? 'light' : 'dark'; localStorage.setItem('theme', this.theme); },
+        setTab(tabId) { this.currentTab = tabId; },
+        openReseller(reseller) { this.selectedReseller = reseller; this.showDrawer = true; },
+        closeDrawer() { this.showDrawer = false; this.selectedReseller = null; },
+        openNewReseller() { this.showNewReseller = true; },
+        closeNewReseller() { this.showNewReseller = false; },
+        openSendNotice() { this.showSendNotice = true; },
+        closeSendNotice() { this.showSendNotice = false; },
+        openIncident() { this.showOpenIncident = true; },
+        closeIncident() { this.showOpenIncident = false; },
+        openSavedViews() { this.showSavedViews = true; },
+        closeSavedViews() { this.showSavedViews = false; },
+
+        loadSavedView(viewId) {
+          const view = this.savedViews.find(v => v.id === viewId);
+          if (view) {
+            // Apply the saved view configuration
+            if (view.filters.status) this.selectedStatus = view.filters.status;
+            if (view.filters.region) this.selectedRegion = view.filters.region;
+            if (view.filters.search) this.searchQuery = view.filters.search;
+
+            // Show toast notification
+            this.toast(`Loaded view: ${view.name}`);
+
+            // Close modal
+            this.showSavedViews = false;
+          }
+        },
+
+        deleteSavedView(viewId) {
+          const index = this.savedViews.findIndex(v => v.id === viewId);
+          if (index > -1) {
+            const viewName = this.savedViews[index].name;
+            this.savedViews.splice(index, 1);
+            this.toast(`Deleted view: ${viewName}`);
+          }
+        },
+
+        createNewView() {
+          const viewName = prompt('Enter a name for this view:');
+          if (viewName && viewName.trim()) {
+            const newView = {
+              id: Date.now().toString(),
+              name: viewName.trim(),
+              created: new Date().toISOString(),
+              filters: {
+                status: this.selectedStatus,
+                region: this.selectedRegion,
+                search: this.searchQuery
+              }
+            };
+
+            this.savedViews.push(newView);
+            this.toast(`Created new view: ${viewName}`);
+            this.showSavedViews = false;
+          }
+        },
+        openProfile() { this.showProfile = true; },
+        closeProfile() { this.showProfile = false; },
+        openSettings() { this.showSettings = true; },
+        closeSettings() { this.showSettings = false; },
+        openDomainConfig(domain) {
+          this.selectedDomain = domain || '';
+          this.showDomainConfig = true;
+        },
+        closeDomainConfig() { this.showDomainConfig = false; this.selectedDomain = ''; },
+        saveDomainConfig() {
+          this.toast('Domain configuration saved successfully');
+          this.closeDomainConfig();
+        },
+        openPlanModal(plan) {
+          if (plan) {
+            this.planModalTitle = 'Edit Plan';
+            this.planForm = { ...plan };
+          } else {
+            this.planModalTitle = 'Create Plan';
+            this.planForm = { name: '', messages: '', tenants: '', support: 'Basic', price: '' };
+          }
+          this.showPlanModal = true;
+        },
+        closePlanModal() { this.showPlanModal = false; },
+        savePlan() {
+          this.toast(this.planModalTitle === 'Create Plan' ? 'Plan created successfully' : 'Plan updated successfully');
+          this.closePlanModal();
+        },
+        openTenantModal(tenant) {
+          this.selectedTenant = tenant;
+          this.showTenantModal = true;
+        },
+        closeTenantModal() { this.showTenantModal = false; this.selectedTenant = null; },
+        suspendTenant(tenant) {
+          tenant.status = tenant.status === 'active' ? 'suspended' : 'active';
+          this.toast(`Tenant ${tenant.status === 'suspended' ? 'suspended' : 'resumed'}`);
+        },
+        resetTenantPassword(tenant) {
+          this.toast('Password reset email sent to tenant');
+        },
+        viewTenantLogs(tenant) {
+          this.toast(`Viewing logs for ${tenant.name}`);
+        },
+        chooseFile() {
+          document.getElementById('logo-upload').click();
+        },
+        handleFileUpload(event) {
+          const file = event.target.files[0];
+          if (file) {
+            this.toast(`Logo uploaded: ${file.name}`);
+          }
+        },
+        addDomain() {
+          this.showAddDomainModal = true;
+        },
+        closeAddDomainModal() {
+          this.showAddDomainModal = false;
+        },
+        saveNewDomain() {
+          this.toast('Domain added successfully');
+          this.closeAddDomainModal();
+        },
+        disablePlan(planName) {
+          this.toast(`Plan ${planName} disabled`);
+        },
+        markNotificationRead() {
+          this.toast('Notification marked as read');
+        },
+        openPasswordPolicyModal() {
+          this.showPasswordPolicyModal = true;
+        },
+        closePasswordPolicyModal() {
+          this.showPasswordPolicyModal = false;
+        },
+        savePasswordPolicy() {
+          this.toast('Password policy updated successfully');
+          this.closePasswordPolicyModal();
+        },
+        openSAMLModal() {
+          this.showSAMLModal = true;
+        },
+        closeSAMLModal() {
+          this.showSAMLModal = false;
+        },
+        saveSAMLConfig() {
+          this.toast('SAML configuration saved successfully');
+          this.closeSAMLModal();
+        },
+        openOAuthModal() {
+          this.showOAuthModal = true;
+        },
+        closeOAuthModal() {
+          this.showOAuthModal = false;
+        },
+        saveOAuthConfig() {
+          this.toast('OAuth configuration saved successfully');
+          this.closeOAuthModal();
+        },
+        openNotifications() {
+          this.toast('No new notifications');
+        },
+        openHelp() {
+          this.toast('Opening help documentation');
+        },
+        signOut() {
+          this.toast('Signing out...');
+          setTimeout(() => {
+            window.location.href = 'index.html';
+          }, 1000);
+        },
+        exportData() {
+          const rows = [['Name','Slug','Region','Status','Tenants','Messages','Incidents','Domains','Owner','Created'],
+                       ...this.resellers.map(r=>[
+                         r.name,
+                         r.slug,
+                         r.region,
+                         r.status,
+                         r.tenants,
+                         r.messages,
+                         r.incidents,
+                         `${r.domains.verified}/${r.domains.total}`,
+                         r.ownerAdmin,
+                         r.created
+                       ])];
+          const csv = rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+          const blob = new Blob([csv], {type:'text/csv'});
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'resellers.csv';
+          a.click();
+          URL.revokeObjectURL(a.href);
+          this.toast('Exported resellers.csv');
+        },
+        refresh() {
+          this.toast('Refreshed reseller data');
+          // Here you could add logic to refresh data from API
+        },
+        pauseReseller(reseller) {
+          reseller.status = reseller.status === 'active' ? 'paused' : 'active';
+          this.toast(`Reseller ${reseller.status === 'paused' ? 'paused' : 'resumed'}`);
+        },
+        impersonateReseller(reseller) {
+          this.toast(`Impersonating ${reseller.name}`);
+        },
+        sendNotice() {
+          this.toast('Notice sent to selected resellers');
+          this.closeSendNotice();
+        },
+        createIncident() {
+          this.toast('Incident created and notifications sent');
+          this.closeIncident();
+        },
+        toast(message) {
+          const toast = document.createElement('div');
+          toast.className = 'fixed bottom-4 right-4 px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow z-50';
+          toast.textContent = message;
+          document.body.appendChild(toast);
+          setTimeout(() => document.body.removeChild(toast), 3000);
+        }
+      }
+    }
+  </script>
+  <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <!-- Lucide icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    html, body { height: 100%; }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-thumb { background: #c7d2fe; border-radius: 9999px; }
+    .dark ::-webkit-scrollbar-thumb { background: #4f46e5; }
+  </style>
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#111827" />
+</head>
+<body class="bg-background text-text-primary dark:bg-background-dark dark:text-text-primary-dark antialiased overflow-hidden" role="application" aria-label="Admin Resellers">
+  <!-- App wrapper -->
+  <div class="w-full h-screen">
+    <!-- Sidebar -->
+    <aside class="hidden lg:flex fixed left-0 top-0 bottom-0 w-72 flex-col border-r border-border dark:border-border-dark bg-surface/80 dark:bg-surface-dark/70 backdrop-blur z-50" role="navigation" aria-label="Main navigation">
+      <div class="h-16 flex items-center gap-3 px-5 border-b border-border dark:border-border-dark">
+        <a href="./dashboard-details.html" class="flex items-center gap-3 hover:opacity-80 transition-opacity">
+          <div class="w-8 h-8 rounded bg-brand-600 text-white grid place-content-center font-bold" role="img" aria-label="Admin logo">A</div>
+          <div>
+            <div class="text-sm font-semibold">Admin</div>
+            <div class="text-xs text-text-secondary">Environment: <span class="font-medium" x-text="env"></span></div>
+          </div>
+        </a>
+      </div>
+      <nav class="flex-1 overflow-y-auto py-3" role="navigation" aria-label="Sidebar navigation">
+        <ul class="text-sm space-y-1 px-3" role="menu">
+          <template x-for="item in sidebar" :key="item.label">
+            <li>
+              <a :href="item.href || '#'"
+                 :data-route="item.route"
+                 :class="isActiveRoute(item.route) ? 'bg-accent-primary/10 dark:bg-accent-primary/20 text-accent-primary dark:text-accent-primary font-semibold' : 'text-text-secondary dark:text-text-secondary-dark hover:bg-surface dark:hover:bg-surface-dark'"
+                 class="flex items-center gap-3 px-3 py-2 rounded transition focus:ring-2 focus:ring-accent-primary focus:outline-none"
+                 role="menuitem"
+                 :aria-current="isActiveRoute(item.route) ? 'page' : null"
+                 tabindex="0">
+                <span x-text="item.label"></span>
+              </a>
+            </li>
+          </template>
+        </ul>
+      </nav>
+      <div class="p-3 border-t border-slate-200 dark:border-slate-800">
+        <button @click="toggleTheme()" class="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">
+          <i data-lucide="moon" class="w-4 h-4" x-show="theme==='light'"></i>
+          <i data-lucide="sun" class="w-4 h-4" x-show="theme==='dark'"></i>
+          <span>Toggle Theme</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <div class="lg:pl-72 flex flex-col min-w-0 h-screen">
+      <!-- Topbar -->
+      <header class="h-16 flex items-center gap-3 px-4 border-b border-border dark:border-border-dark bg-surface/80 dark:bg-surface-dark/70 backdrop-blur sticky top-0 z-40" role="banner">
+        <button class="lg:hidden inline-flex items-center justify-center p-2 rounded hover:bg-surface dark:hover:bg-surface-dark" @click="mobileSidebar=true" aria-label="Open mobile navigation menu" aria-expanded="false"><i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i></button>
+        <nav class="hidden lg:flex items-center gap-2 text-text-secondary" aria-label="Breadcrumb navigation">
+          <i data-lucide="home" class="w-4 h-4" aria-hidden="true"></i>
+          <span class="text-xs">Home</span>
+          <span class="text-xs" aria-hidden="true">›</span>
+          <span class="text-xs">Admin</span>
+          <span class="text-xs" aria-hidden="true">›</span>
+          <a href="tenants-all-clients.html" class="text-xs hover:text-accent-primary transition-colors">Resellers</a>
+          <span class="text-xs" aria-hidden="true">›</span>
+          <span class="text-xs font-medium">Details</span>
+        </nav>
+        <div class="flex-1 min-w-0 flex items-center justify-center">
+          <div class="w-full max-w-2xl relative">
+            <input x-model.debounce.300ms="filters.search" @keydown.slash.window.prevent="$el.focus()" type="text" placeholder="Search resellers (press /)" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded pl-9 pr-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button class="relative p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="openNotifications()">
+            <i data-lucide="bell" class="w-5 h-5"></i>
+            <span class="absolute -top-0.5 -right-0.5 w-2 h-2 bg-red-500 rounded-full" x-show="kpis.incidents>0" aria-live="polite"></span>
+          </button>
+          <button class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="openHelp()"><i data-lucide="help-circle" class="w-5 h-5"></i></button>
+          <div class="relative" x-data="{open:false}" @keydown.escape.window="open=false">
+            <button @click="open=!open" class="inline-flex items-center gap-2 px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
+              <img src="https://i.pravatar.cc/28" alt="avatar" class="w-7 h-7 rounded-full" />
+              <i data-lucide="chevron-down" class="w-4 h-4"></i>
+            </button>
+            <div x-show="open" x-transition @click.outside="open=false" class="absolute right-0 mt-2 w-52 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded shadow-lg overflow-hidden z-50">
+              <button @click="open=false; openProfile()" class="w-full text-left flex items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="user" class="w-4 h-4"></i> Profile</button>
+              <button @click="open=false; openSettings()" class="w-full text-left flex items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="settings" class="w-4 h-4"></i> Settings</button>
+              <button @click="signOut()" class="w-full text-left flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40"><i data-lucide="log-out" class="w-4 h-4"></i> Sign out</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Scroll container -->
+      <div class="flex-1 min-h-0 overflow-y-auto">
+        <!-- Header with KPIs -->
+        <div class="sticky top-0 z-30 bg-white/95 dark:bg-slate-950/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+          <div class="px-4 py-3">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+              <div class="flex items-center gap-2">
+                <h1 class="text-xl font-semibold">Resellers</h1>
+                <span class="text-sm text-slate-500">· Environment:</span>
+                <span class="text-sm font-medium text-green-600" x-text="env"></span>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <template x-for="chip in kpiChips" :key="chip.label">
+                  <div class="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-sm">
+                    <span class="font-medium" x-text="chip.label + ': ' + chip.value"></span>
+                  </div>
+                </template>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2 mt-3">
+              <button @click="openNewReseller()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-brand-600 text-white"><i data-lucide="plus" class="w-4 h-4"></i> New Reseller</button>
+              <button @click="openSendNotice()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"><i data-lucide="megaphone" class="w-4 h-4"></i> Send Notice</button>
+              <button @click="openIncident()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-red-600 text-white"><i data-lucide="siren" class="w-4 h-4"></i> Open Incident</button>
+              <button @click="openSavedViews()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="bookmark" class="w-4 h-4"></i> Saved Views</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Filter bar -->
+        <div class="sticky top-24 z-20 bg-white/95 dark:bg-slate-950/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+          <div class="px-4 py-3 grid grid-cols-1 gap-3 md:grid-cols-6">
+            <select x-model="filters.status" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+              <option value="active">Active</option>
+              <option value="paused">Paused</option>
+              <option value="pending">Pending</option>
+              <option value="suspended">Suspended</option>
+              <option value="all">All Status</option>
+            </select>
+            <select x-model="filters.region" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+              <option value="*">All Regions</option>
+              <option value="us">US</option>
+              <option value="eu">EU</option>
+              <option value="apac">APAC</option>
+            </select>
+            <select x-model="filters.range" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+              <option>24h</option>
+              <option>7d</option>
+              <option>30d</option>
+              <option>90d</option>
+              <option>ytd</option>
+            </select>
+            <select x-model="filters.tz" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+              <option>UTC</option>
+              <option>Asia/Kolkata</option>
+              <option>America/New_York</option>
+            </select>
+            <button @click="refresh()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="refresh-cw" class="w-4 h-4"></i> Refresh</button>
+            <button @click="exportData()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"><i data-lucide="download" class="w-4 h-4"></i> Export</button>
+          </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="border-b border-slate-200 dark:border-slate-800">
+          <div class="px-4">
+            <nav class="flex overflow-x-auto">
+              <template x-for="tab in tabs" :key="tab.id">
+                <button @click="setTab(tab.id)"
+                        :class="currentTab===tab.id ? 'border-brand-600 text-brand-600' : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'"
+                        class="flex items-center gap-2 px-4 py-3 border-b-2 font-medium text-sm whitespace-nowrap">
+                  <i :data-lucide="tab.icon" class="w-4 h-4"></i>
+                  <span x-text="tab.label"></span>
+                </button>
+              </template>
+            </nav>
+          </div>
+        </div>
+
+        <!-- Tab Content -->
+        <div class="p-4">
+          <!-- Overview Tab -->
+          <div x-show="currentTab==='overview'" x-transition>
+            <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="flex items-center gap-2 mb-2"><i data-lucide="building-2" class="w-4 h-4"></i><h3 class="font-medium">Reseller Posture</h3></div>
+                <div class="space-y-2 text-sm">
+                  <div class="flex justify-between"><span>Active</span><span class="font-medium">15</span></div>
+                  <div class="flex justify-between"><span>Paused</span><span class="font-medium">2</span></div>
+                  <div class="flex justify-between"><span>Pending</span><span class="font-medium">1</span></div>
+                  <div class="flex justify-between"><span>US Region</span><span class="font-medium">12</span></div>
+                </div>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="flex items-center gap-2 mb-2"><i data-lucide="trending-up" class="w-4 h-4"></i><h3 class="font-medium">Usage (30d)</h3></div>
+                <div class="space-y-2 text-sm">
+                  <div class="flex justify-between"><span>Messages</span><span class="font-medium">620K</span></div>
+                  <div class="flex justify-between"><span>WhatsApp</span><span class="font-medium">45%</span></div>
+                  <div class="flex justify-between"><span>SMS</span><span class="font-medium">35%</span></div>
+                  <div class="flex justify-between"><span>Email</span><span class="font-medium">20%</span></div>
+                </div>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="flex items-center gap-2 mb-2"><i data-lucide="activity" class="w-4 h-4"></i><h3 class="font-medium">Health Status</h3></div>
+                <div class="space-y-2 text-sm">
+                  <div class="flex justify-between"><span>All OK</span><span class="font-medium text-green-600">16</span></div>
+                  <div class="flex justify-between"><span>Warnings</span><span class="font-medium text-yellow-600">2</span></div>
+                  <div class="flex justify-between"><span>Critical</span><span class="font-medium text-red-600">0</span></div>
+                </div>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="flex items-center gap-2 mb-2"><i data-lucide="send" class="w-4 h-4"></i><h3 class="font-medium">Deliverability</h3></div>
+                <div class="space-y-2 text-sm">
+                  <div class="flex justify-between"><span>WA Templates</span><span class="font-medium text-green-600">OK</span></div>
+                  <div class="flex justify-between"><span>SMS Blocks</span><span class="font-medium text-yellow-600">2</span></div>
+                  <div class="flex justify-between"><span>Email Bounce</span><span class="font-medium">1.2%</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Catalog Tab -->
+          <div x-show="currentTab==='catalog'" x-transition>
+            <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+              <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-lg font-medium">All Resellers</h3>
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm text-slate-500" x-text="resellers.length + ' resellers'"></span>
+                  </div>
+                </div>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                  <thead class="text-left text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                    <tr>
+                      <th class="py-3 px-4">Name</th>
+                      <th class="py-3 px-4">Slug</th>
+                      <th class="py-3 px-4">Region</th>
+                      <th class="py-3 px-4">Status</th>
+                      <th class="py-3 px-4">Tenants</th>
+                      <th class="py-3 px-4">Messages</th>
+                      <th class="py-3 px-4">Incidents</th>
+                      <th class="py-3 px-4">Domains</th>
+                      <th class="py-3 px-4">Owner</th>
+                      <th class="py-3 px-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <template x-for="reseller in resellers" :key="reseller.id">
+                      <tr class="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                        <td class="py-3 px-4 font-medium" x-text="reseller.name"></td>
+                        <td class="py-3 px-4" x-text="reseller.slug"></td>
+                        <td class="py-3 px-4">
+                          <span class="px-2 py-1 rounded text-xs uppercase font-medium"
+                                :class="reseller.region==='us' ? 'bg-blue-100 text-blue-700' : reseller.region==='eu' ? 'bg-green-100 text-green-700' : 'bg-purple-100 text-purple-700'"
+                                x-text="reseller.region"></span>
+                        </td>
+                        <td class="py-3 px-4">
+                          <span class="px-2 py-1 rounded text-xs font-medium"
+                                :class="reseller.status==='active' ? 'bg-green-100 text-green-700' : reseller.status==='paused' ? 'bg-yellow-100 text-yellow-700' : 'bg-gray-100 text-gray-700'"
+                                x-text="reseller.status"></span>
+                        </td>
+                        <td class="py-3 px-4" x-text="reseller.tenants"></td>
+                        <td class="py-3 px-4" x-text="reseller.messages.toLocaleString()"></td>
+                        <td class="py-3 px-4" x-text="reseller.incidents"></td>
+                        <td class="py-3 px-4" x-text="reseller.domains.verified + '/' + reseller.domains.total"></td>
+                        <td class="py-3 px-4" x-text="reseller.ownerAdmin"></td>
+                        <td class="py-3 px-4">
+                          <div class="flex items-center gap-2 justify-end">
+                            <button @click="openReseller(reseller)" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Open</button>
+                            <button @click="pauseReseller(reseller)" class="text-xs px-2 py-1 rounded" :class="reseller.status==='active' ? 'bg-amber-600 text-white' : 'bg-green-600 text-white'">
+                              <span x-text="reseller.status==='active' ? 'Pause' : 'Resume'"></span>
+                            </button>
+                            <button @click="impersonateReseller(reseller)" class="text-xs px-2 py-1 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">Impersonate</button>
+                          </div>
+                        </td>
+                      </tr>
+                    </template>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Onboarding Tab -->
+          <div x-show="currentTab==='onboarding'" x-transition>
+            <div class="space-y-6">
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-6 bg-white dark:bg-slate-900">
+                <div class="flex items-center gap-2 mb-4"><i data-lucide="clipboard-check" class="w-5 h-5"></i><h3 class="text-lg font-medium">Onboarding Pipeline</h3></div>
+                <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                  <div class="text-center p-4 bg-slate-50 dark:bg-slate-800 rounded-lg">
+                    <div class="text-2xl font-bold text-green-600" x-text="resellers.filter(r => r.status === 'active').length"></div>
+                    <div class="text-sm text-slate-500">Active Resellers</div>
+                  </div>
+                  <div class="text-center p-4 bg-slate-50 dark:bg-slate-800 rounded-lg">
+                    <div class="text-2xl font-bold text-blue-600" x-text="resellers.filter(r => r.tenants > 0).length"></div>
+                    <div class="text-sm text-slate-500">With Tenants</div>
+                  </div>
+                  <div class="text-center p-4 bg-slate-50 dark:bg-slate-800 rounded-lg">
+                    <div class="text-2xl font-bold text-amber-600" x-text="resellers.filter(r => r.status === 'trial').length"></div>
+                    <div class="text-sm text-slate-500">In Trial</div>
+                  </div>
+                  <div class="text-center p-4 bg-slate-50 dark:bg-slate-800 rounded-lg">
+                    <div class="text-2xl font-bold text-red-600" x-text="resellers.filter(r => r.status === 'suspended').length"></div>
+                    <div class="text-sm text-slate-500">Suspended</div>
+                  </div>
+                </div>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                  <h3 class="text-lg font-medium">Recent Onboarding Activity</h3>
+                </div>
+                <div class="p-4">
+                  <div class="space-y-3">
+                    <div class="flex items-center gap-3 p-3 bg-slate-50 dark:bg-slate-800 rounded">
+                      <div class="w-2 h-2 bg-green-500 rounded-full"></div>
+                      <div class="flex-1">TechCorp completed onboarding</div>
+                      <div class="text-xs text-slate-500">2 hours ago</div>
+                    </div>
+                    <div class="flex items-center gap-3 p-3 bg-slate-50 dark:bg-slate-800 rounded">
+                      <div class="w-2 h-2 bg-blue-500 rounded-full"></div>
+                      <div class="flex-1">GlobalSys invited 3 tenants</div>
+                      <div class="text-xs text-slate-500">5 hours ago</div>
+                    </div>
+                    <div class="flex items-center gap-3 p-3 bg-slate-50 dark:bg-slate-800 rounded">
+                      <div class="w-2 h-2 bg-amber-500 rounded-full"></div>
+                      <div class="flex-1">DataFlow in trial phase</div>
+                      <div class="text-xs text-slate-500">1 day ago</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+
+          <!-- Branding Tab -->
+          <div x-show="currentTab==='branding'" x-transition>
+            <div class="space-y-6">
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-6 bg-white dark:bg-slate-900">
+                <div class="flex items-center gap-2 mb-4"><i data-lucide="palette" class="w-5 h-5"></i><h3 class="text-lg font-medium">White-Label Configuration</h3></div>
+                <div class="grid gap-4 md:grid-cols-2">
+                  <div>
+                    <label class="block text-sm font-medium mb-2">Company Logo</label>
+                    <div class="border-2 border-dashed border-slate-300 dark:border-slate-600 rounded-lg p-6 text-center">
+                      <i data-lucide="upload" class="w-8 h-8 mx-auto text-slate-400 mb-2"></i>
+                      <p class="text-sm text-slate-500">Drag & drop logo or click to browse</p>
+                      <input type="file" id="logo-upload" accept="image/*" class="hidden" @change="handleFileUpload($event)" />
+                      <button @click="chooseFile()" class="mt-2 px-4 py-2 text-sm bg-brand-600 text-white rounded">Choose File</button>
+                    </div>
+                  </div>
+                  <div class="space-y-4">
+                    <div>
+                      <label class="block text-sm font-medium mb-2">Primary Color</label>
+                      <input type="color" value="#4f46e5" class="w-full h-10 rounded border border-slate-300 dark:border-slate-600">
+                    </div>
+                    <div>
+                      <label class="block text-sm font-medium mb-2">Company Name</label>
+                      <input type="text" placeholder="Your Company Name" class="w-full px-3 py-2 rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800">
+                    </div>
+                    <div>
+                      <label class="block text-sm font-medium mb-2">Support Email</label>
+                      <input type="email" placeholder="support@company.com" class="w-full px-3 py-2 rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800">
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Domains Tab -->
+          <div x-show="currentTab==='domains'" x-transition>
+            <div class="space-y-6">
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-6 bg-white dark:bg-slate-900">
+                <div class="flex items-center justify-between mb-4">
+                  <div class="flex items-center gap-2"><i data-lucide="globe" class="w-5 h-5"></i><h3 class="text-lg font-medium">Domain Management</h3></div>
+                  <button @click="addDomain()" class="px-4 py-2 bg-brand-600 text-white rounded text-sm">Add Domain</button>
+                </div>
+                <div class="space-y-3">
+                  <div class="flex items-center justify-between p-4 border border-slate-200 dark:border-slate-700 rounded">
+                    <div>
+                      <div class="font-medium">api.reseller.com</div>
+                      <div class="text-sm text-slate-500">Primary API domain</div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <span class="px-2 py-1 bg-green-100 text-green-700 rounded text-xs">Verified</span>
+                      <button @click="openDomainConfig('api.reseller.com')" class="text-xs px-2 py-1 border border-slate-300 rounded">Configure</button>
+                    </div>
+                  </div>
+                  <div class="flex items-center justify-between p-4 border border-slate-200 dark:border-slate-700 rounded">
+                    <div>
+                      <div class="font-medium">dashboard.reseller.com</div>
+                      <div class="text-sm text-slate-500">Admin dashboard</div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <span class="px-2 py-1 bg-green-100 text-green-700 rounded text-xs">Verified</span>
+                      <button @click="openDomainConfig('api.reseller.com')" class="text-xs px-2 py-1 border border-slate-300 rounded">Configure</button>
+                    </div>
+                  </div>
+                  <div class="flex items-center justify-between p-4 border border-slate-200 dark:border-slate-700 rounded">
+                    <div>
+                      <div class="font-medium">webhooks.reseller.com</div>
+                      <div class="text-sm text-slate-500">Webhook endpoints</div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <span class="px-2 py-1 bg-amber-100 text-amber-700 rounded text-xs">Pending</span>
+                      <button class="text-xs px-2 py-1 border border-slate-300 rounded">Verify</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Plans Tab -->
+          <div x-show="currentTab==='plans'" x-transition>
+            <div class="space-y-6">
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-6 bg-white dark:bg-slate-900">
+                <div class="flex items-center justify-between mb-4">
+                  <div class="flex items-center gap-2"><i data-lucide="database" class="w-5 h-5"></i><h3 class="text-lg font-medium">Plan Configuration</h3></div>
+                  <button @click="openPlanModal()" class="px-4 py-2 bg-brand-600 text-white rounded text-sm">Create Plan</button>
+                </div>
+                <div class="grid gap-4 md:grid-cols-3">
+                  <div class="border border-slate-200 dark:border-slate-700 rounded p-4">
+                    <div class="flex items-center justify-between mb-2">
+                      <h4 class="font-medium">Starter Plan</h4>
+                      <span class="px-2 py-1 bg-green-100 text-green-700 rounded text-xs">Active</span>
+                    </div>
+                    <div class="text-sm text-slate-500 space-y-1">
+                      <div>10,000 messages/month</div>
+                      <div>5 tenants max</div>
+                      <div>Basic support</div>
+                    </div>
+                    <div class="mt-3 flex gap-2">
+                      <button @click="openPlanModal({name:'Starter Plan', messages:'10000', tenants:'5', support:'Basic', price:'99'})" class="text-xs px-2 py-1 border border-slate-300 rounded">Edit</button>
+                      <button @click="disablePlan('Starter Plan')" class="text-xs px-2 py-1 bg-red-600 text-white rounded">Disable</button>
+                    </div>
+                  </div>
+                  <div class="border border-slate-200 dark:border-slate-700 rounded p-4">
+                    <div class="flex items-center justify-between mb-2">
+                      <h4 class="font-medium">Professional</h4>
+                      <span class="px-2 py-1 bg-green-100 text-green-700 rounded text-xs">Active</span>
+                    </div>
+                    <div class="text-sm text-slate-500 space-y-1">
+                      <div>100,000 messages/month</div>
+                      <div>50 tenants max</div>
+                      <div>Priority support</div>
+                    </div>
+                    <div class="mt-3 flex gap-2">
+                      <button @click="openPlanModal({name:'Starter Plan', messages:'10000', tenants:'5', support:'Basic', price:'99'})" class="text-xs px-2 py-1 border border-slate-300 rounded">Edit</button>
+                      <button @click="disablePlan('Starter Plan')" class="text-xs px-2 py-1 bg-red-600 text-white rounded">Disable</button>
+                    </div>
+                  </div>
+                  <div class="border border-slate-200 dark:border-slate-700 rounded p-4">
+                    <div class="flex items-center justify-between mb-2">
+                      <h4 class="font-medium">Enterprise</h4>
+                      <span class="px-2 py-1 bg-green-100 text-green-700 rounded text-xs">Active</span>
+                    </div>
+                    <div class="text-sm text-slate-500 space-y-1">
+                      <div>Unlimited messages</div>
+                      <div>Unlimited tenants</div>
+                      <div>Dedicated support</div>
+                    </div>
+                    <div class="mt-3 flex gap-2">
+                      <button @click="openPlanModal({name:'Starter Plan', messages:'10000', tenants:'5', support:'Basic', price:'99'})" class="text-xs px-2 py-1 border border-slate-300 rounded">Edit</button>
+                      <button @click="disablePlan('Starter Plan')" class="text-xs px-2 py-1 bg-red-600 text-white rounded">Disable</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Usage Tab -->
+          <div x-show="currentTab==='usage'" x-transition>
+            <div class="space-y-6">
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-6 bg-white dark:bg-slate-900">
+                <div class="flex items-center gap-2 mb-4"><i data-lucide="trending-up" class="w-5 h-5"></i><h3 class="text-lg font-medium">Usage Analytics</h3></div>
+                <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                  <div class="text-center p-4 bg-slate-50 dark:bg-slate-800 rounded-lg">
+                    <div class="text-2xl font-bold text-blue-600">2.4M</div>
+                    <div class="text-sm text-slate-500">Total Messages</div>
+                    <div class="text-xs text-green-600 mt-1">+12% vs last month</div>
+                  </div>
+                  <div class="text-center p-4 bg-slate-50 dark:bg-slate-800 rounded-lg">
+                    <div class="text-2xl font-bold text-green-600">98.5%</div>
+                    <div class="text-sm text-slate-500">Delivery Rate</div>
+                    <div class="text-xs text-green-600 mt-1">+0.3% vs last month</div>
+                  </div>
+                  <div class="text-center p-4 bg-slate-50 dark:bg-slate-800 rounded-lg">
+                    <div class="text-2xl font-bold text-amber-600">1.2K</div>
+                    <div class="text-sm text-slate-500">Active Tenants</div>
+                    <div class="text-xs text-green-600 mt-1">+8% vs last month</div>
+                  </div>
+                  <div class="text-center p-4 bg-slate-50 dark:bg-slate-800 rounded-lg">
+                    <div class="text-2xl font-bold text-purple-600">$45K</div>
+                    <div class="text-sm text-slate-500">Revenue</div>
+                    <div class="text-xs text-green-600 mt-1">+15% vs last month</div>
+                  </div>
+                </div>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-6 bg-white dark:bg-slate-900">
+                <h3 class="text-lg font-medium mb-4">Usage by Channel</h3>
+                <div class="space-y-3">
+                  <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                      <div class="w-4 h-4 bg-green-500 rounded"></div>
+                      <span>WhatsApp</span>
+                    </div>
+                    <div class="text-sm font-medium">1.2M messages</div>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                      <div class="w-4 h-4 bg-blue-500 rounded"></div>
+                      <span>SMS</span>
+                    </div>
+                    <div class="text-sm font-medium">850K messages</div>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                      <div class="w-4 h-4 bg-purple-500 rounded"></div>
+                      <span>Email</span>
+                    </div>
+                    <div class="text-sm font-medium">350K messages</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Billing Tab -->
+          <div x-show="currentTab==='billing'" x-transition>
+            <div class="space-y-6">
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-6 bg-white dark:bg-slate-900">
+                <div class="flex items-center gap-2 mb-4"><i data-lucide="credit-card" class="w-5 h-5"></i><h3 class="text-lg font-medium">Billing & Revenue Share</h3></div>
+                <div class="grid gap-4 md:grid-cols-3">
+                  <div class="text-center p-4 bg-slate-50 dark:bg-slate-800 rounded-lg">
+                    <div class="text-2xl font-bold text-green-600">$45,230</div>
+                    <div class="text-sm text-slate-500">Monthly Revenue</div>
+                    <div class="text-xs text-green-600 mt-1">+15% vs last month</div>
+                  </div>
+                  <div class="text-center p-4 bg-slate-50 dark:bg-slate-800 rounded-lg">
+                    <div class="text-2xl font-bold text-blue-600">$12,345</div>
+                    <div class="text-sm text-slate-500">Reseller Commission</div>
+                    <div class="text-xs text-green-600 mt-1">27% of revenue</div>
+                  </div>
+                  <div class="text-center p-4 bg-slate-50 dark:bg-slate-800 rounded-lg">
+                    <div class="text-2xl font-bold text-purple-600">$32,885</div>
+                    <div class="text-sm text-slate-500">Platform Revenue</div>
+                    <div class="text-xs text-green-600 mt-1">73% of revenue</div>
+                  </div>
+                </div>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-6 bg-white dark:bg-slate-900">
+                <h3 class="text-lg font-medium mb-4">Revenue by Reseller</h3>
+                <div class="space-y-3">
+                  <div class="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-800 rounded">
+                    <div>
+                      <div class="font-medium">TechCorp</div>
+                      <div class="text-sm text-slate-500">15 tenants</div>
+                    </div>
+                    <div class="text-right">
+                      <div class="font-medium">$12,500</div>
+                      <div class="text-sm text-green-600">Commission: $3,375</div>
+                    </div>
+                  </div>
+                  <div class="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-800 rounded">
+                    <div>
+                      <div class="font-medium">GlobalSys</div>
+                      <div class="text-sm text-slate-500">12 tenants</div>
+                    </div>
+                    <div class="text-right">
+                      <div class="font-medium">$9,800</div>
+                      <div class="text-sm text-green-600">Commission: $2,646</div>
+                    </div>
+                  </div>
+                  <div class="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-800 rounded">
+                    <div>
+                      <div class="font-medium">DataFlow</div>
+                      <div class="text-sm text-slate-500">8 tenants</div>
+                    </div>
+                    <div class="text-right">
+                      <div class="font-medium">$7,200</div>
+                      <div class="text-sm text-green-600">Commission: $1,944</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Health Tab -->
+          <div x-show="currentTab==='health'" x-transition>
+            <div class="space-y-6">
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-6 bg-white dark:bg-slate-900">
+                <div class="flex items-center gap-2 mb-4"><i data-lucide="activity" class="w-5 h-5"></i><h3 class="text-lg font-medium">System Health</h3></div>
+                <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                  <div class="text-center p-4 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800">
+                    <div class="w-4 h-4 bg-green-500 rounded-full mx-auto mb-2"></div>
+                    <div class="text-sm font-medium text-green-700 dark:text-green-300">API Services</div>
+                    <div class="text-xs text-green-600 mt-1">All systems operational</div>
+                  </div>
+                  <div class="text-center p-4 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800">
+                    <div class="w-4 h-4 bg-green-500 rounded-full mx-auto mb-2"></div>
+                    <div class="text-sm font-medium text-green-700 dark:text-green-300">Message Queue</div>
+                    <div class="text-xs text-green-600 mt-1">Processing normally</div>
+                  </div>
+                  <div class="text-center p-4 bg-amber-50 dark:bg-amber-900/20 rounded-lg border border-amber-200 dark:border-amber-800">
+                    <div class="w-4 h-4 bg-amber-500 rounded-full mx-auto mb-2"></div>
+                    <div class="text-sm font-medium text-amber-700 dark:text-amber-300">Webhooks</div>
+                    <div class="text-xs text-amber-600 mt-1">2 endpoints failing</div>
+                  </div>
+                  <div class="text-center p-4 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800">
+                    <div class="w-4 h-4 bg-green-500 rounded-full mx-auto mb-2"></div>
+                    <div class="text-sm font-medium text-green-700 dark:text-green-300">Database</div>
+                    <div class="text-xs text-green-600 mt-1">All clusters healthy</div>
+                  </div>
+                </div>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-6 bg-white dark:bg-slate-900">
+                <h3 class="text-lg font-medium mb-4">Active Incidents</h3>
+                <div class="space-y-3">
+                  <div class="flex items-start gap-3 p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded">
+                    <div class="w-2 h-2 bg-amber-500 rounded-full mt-2"></div>
+                    <div class="flex-1">
+                      <div class="font-medium">Webhook delivery failures</div>
+                      <div class="text-sm text-slate-600 dark:text-slate-400 mt-1">2 resellers affected • Started 2 hours ago</div>
+                      <div class="flex gap-2 mt-2">
+                        <span class="px-2 py-1 bg-amber-100 text-amber-700 rounded text-xs">P2</span>
+                        <span class="px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs">Investigating</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Deliverability Tab -->
+          <div x-show="currentTab==='deliverability'" x-transition>
+            <div class="space-y-6">
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-6 bg-white dark:bg-slate-900">
+                <div class="flex items-center gap-2 mb-4"><i data-lucide="send" class="w-5 h-5"></i><h3 class="text-lg font-medium">Deliverability Metrics</h3></div>
+                <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                  <div class="text-center p-4 bg-slate-50 dark:bg-slate-800 rounded-lg">
+                    <div class="text-2xl font-bold text-green-600">98.5%</div>
+                    <div class="text-sm text-slate-500">Overall Delivery</div>
+                    <div class="text-xs text-green-600 mt-1">+0.3% vs last week</div>
+                  </div>
+                  <div class="text-center p-4 bg-slate-50 dark:bg-slate-800 rounded-lg">
+                    <div class="text-2xl font-bold text-blue-600">1.2%</div>
+                    <div class="text-sm text-slate-500">Bounce Rate</div>
+                    <div class="text-xs text-green-600 mt-1">-0.1% vs last week</div>
+                  </div>
+                  <div class="text-center p-4 bg-slate-50 dark:bg-slate-800 rounded-lg">
+                    <div class="text-2xl font-bold text-amber-600">0.8%</div>
+                    <div class="text-sm text-slate-500">Complaint Rate</div>
+                    <div class="text-xs text-red-600 mt-1">+0.1% vs last week</div>
+                  </div>
+                  <div class="text-center p-4 bg-slate-50 dark:bg-slate-800 rounded-lg">
+                    <div class="text-2xl font-bold text-purple-600">94.7%</div>
+                    <div class="text-sm text-slate-500">Inbox Placement</div>
+                    <div class="text-xs text-green-600 mt-1">+1.2% vs last week</div>
+                  </div>
+                </div>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-6 bg-white dark:bg-slate-900">
+                <h3 class="text-lg font-medium mb-4">Deliverability by Provider</h3>
+                <div class="space-y-3">
+                  <div class="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-800 rounded">
+                    <div class="flex items-center gap-3">
+                      <div class="w-4 h-4 bg-green-500 rounded"></div>
+                      <span class="font-medium">WhatsApp</span>
+                    </div>
+                    <div class="text-right">
+                      <div class="font-medium">99.2%</div>
+                      <div class="text-sm text-slate-500">Delivery rate</div>
+                    </div>
+                  </div>
+                  <div class="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-800 rounded">
+                    <div class="flex items-center gap-3">
+                      <div class="w-4 h-4 bg-blue-500 rounded"></div>
+                      <span class="font-medium">SMS</span>
+                    </div>
+                    <div class="text-right">
+                      <div class="font-medium">97.8%</div>
+                      <div class="text-sm text-slate-500">Delivery rate</div>
+                    </div>
+                  </div>
+                  <div class="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-800 rounded">
+                    <div class="flex items-center gap-3">
+                      <div class="w-4 h-4 bg-purple-500 rounded"></div>
+                      <span class="font-medium">Email</span>
+                    </div>
+                    <div class="text-right">
+                      <div class="font-medium">94.5%</div>
+                      <div class="text-sm text-slate-500">Delivery rate</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Security Tab -->
+          <div x-show="currentTab==='security'" x-transition>
+            <div class="space-y-6">
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-6 bg-white dark:bg-slate-900">
+                <div class="flex items-center gap-2 mb-4"><i data-lucide="shield-check" class="w-5 h-5"></i><h3 class="text-lg font-medium">Security & SSO Settings</h3></div>
+                <div class="grid gap-6 md:grid-cols-2">
+                  <div>
+                    <h4 class="font-medium mb-3">Authentication</h4>
+                    <div class="space-y-3">
+                      <div class="flex items-center justify-between p-3 border border-slate-200 dark:border-slate-700 rounded">
+                        <div>
+                          <div class="font-medium">Password Policy</div>
+                          <div class="text-sm text-slate-500">Minimum 8 characters, mixed case</div>
+                        </div>
+                        <button @click="openPasswordPolicyModal()" class="px-3 py-1 text-sm border border-slate-300 rounded">Configure</button>
+                      </div>
+                      <div class="flex items-center justify-between p-3 border border-slate-200 dark:border-slate-700 rounded">
+                        <div>
+                          <div class="font-medium">Two-Factor Auth</div>
+                          <div class="text-sm text-slate-500">Required for all admins</div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                          <div class="w-3 h-3 bg-green-500 rounded-full"></div>
+                          <span class="text-sm text-green-600">Enabled</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div>
+                    <h4 class="font-medium mb-3">SSO Integration</h4>
+                    <div class="space-y-3">
+                      <div class="flex items-center justify-between p-3 border border-slate-200 dark:border-slate-700 rounded">
+                        <div>
+                          <div class="font-medium">SAML 2.0</div>
+                          <div class="text-sm text-slate-500">Single Sign-On</div>
+                        </div>
+                        <button @click="openSAMLModal()" class="px-3 py-1 text-sm bg-blue-600 text-white rounded">Configure</button>
+                      </div>
+                      <div class="flex items-center justify-between p-3 border border-slate-200 dark:border-slate-700 rounded">
+                        <div>
+                          <div class="font-medium">OAuth 2.0</div>
+                          <div class="text-sm text-slate-500">Social login</div>
+                        </div>
+                        <button @click="openOAuthModal()" class="px-3 py-1 text-sm border border-slate-300 rounded">Setup</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-6 bg-white dark:bg-slate-900">
+                <h3 class="text-lg font-medium mb-4">Security Events</h3>
+                <div class="space-y-3">
+                  <div class="flex items-center gap-3 p-3 bg-slate-50 dark:bg-slate-800 rounded">
+                    <div class="w-2 h-2 bg-green-500 rounded-full"></div>
+                    <div class="flex-1">
+                      <div class="font-medium">Login attempt from new device</div>
+                      <div class="text-sm text-slate-500">TechCorp admin • IP: 192.168.1.1 • 2 minutes ago</div>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-3 p-3 bg-slate-50 dark:bg-slate-800 rounded">
+                    <div class="w-2 h-2 bg-blue-500 rounded-full"></div>
+                    <div class="flex-1">
+                      <div class="font-medium">Password changed</div>
+                      <div class="text-sm text-slate-500">GlobalSys admin • 1 hour ago</div>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-3 p-3 bg-amber-50 dark:bg-amber-900/20 rounded">
+                    <div class="w-2 h-2 bg-amber-500 rounded-full"></div>
+                    <div class="flex-1">
+                      <div class="font-medium">Failed login attempts</div>
+                      <div class="text-sm text-slate-500">Unknown IP: 10.0.0.1 • 3 attempts • 30 minutes ago</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Compliance Tab -->
+          <div x-show="currentTab==='compliance'" x-transition>
+            <div class="space-y-6">
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-6 bg-white dark:bg-slate-900">
+                <div class="flex items-center gap-2 mb-4"><i data-lucide="shield" class="w-5 h-5"></i><h3 class="text-lg font-medium">Compliance & Policies</h3></div>
+                <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                  <div class="text-center p-4 bg-slate-50 dark:bg-slate-800 rounded-lg">
+                    <div class="text-2xl font-bold text-green-600">100%</div>
+                    <div class="text-sm text-slate-500">GDPR Compliant</div>
+                    <div class="text-xs text-green-600 mt-1">All resellers</div>
+        </div>
+                  <div class="text-center p-4 bg-slate-50 dark:bg-slate-800 rounded-lg">
+                    <div class="text-2xl font-bold text-green-600">98%</div>
+                    <div class="text-sm text-slate-500">CAN-SPAM</div>
+                    <div class="text-xs text-green-600 mt-1">Compliant</div>
+      </div>
+                  <div class="text-center p-4 bg-slate-50 dark:bg-slate-800 rounded-lg">
+                    <div class="text-2xl font-bold text-green-600">100%</div>
+                    <div class="text-sm text-slate-500">TCPA</div>
+                    <div class="text-xs text-green-600 mt-1">Compliant</div>
+                  </div>
+                  <div class="text-center p-4 bg-slate-50 dark:bg-slate-800 rounded-lg">
+                    <div class="text-2xl font-bold text-green-600">95%</div>
+                    <div class="text-sm text-slate-500">CTIA</div>
+                    <div class="text-xs text-green-600 mt-1">Compliant</div>
+                  </div>
+                </div>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-6 bg-white dark:bg-slate-900">
+                <h3 class="text-lg font-medium mb-4">Compliance Policies</h3>
+                <div class="space-y-3">
+                  <div class="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-800 rounded">
+                    <div>
+                      <div class="font-medium">Data Retention Policy</div>
+                      <div class="text-sm text-slate-500">Messages retained for 90 days</div>
+                    </div>
+                    <span class="px-2 py-1 bg-green-100 text-green-700 rounded text-xs">Active</span>
+                  </div>
+                  <div class="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-800 rounded">
+                    <div>
+                      <div class="font-medium">Opt-out Processing</div>
+                      <div class="text-sm text-slate-500">Automated unsubscribe handling</div>
+                    </div>
+                    <span class="px-2 py-1 bg-green-100 text-green-700 rounded text-xs">Active</span>
+                  </div>
+                  <div class="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-800 rounded">
+                    <div>
+                      <div class="font-medium">PII Encryption</div>
+                      <div class="text-sm text-slate-500">End-to-end encryption for personal data</div>
+                    </div>
+                    <span class="px-2 py-1 bg-green-100 text-green-700 rounded text-xs">Active</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SLA Tab -->
+          <div x-show="currentTab==='sla'" x-transition>
+            <div class="space-y-6">
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-6 bg-white dark:bg-slate-900">
+                <div class="flex items-center gap-2 mb-4"><i data-lucide="scale" class="w-5 h-5"></i><h3 class="text-lg font-medium">SLA & Support</h3></div>
+                <div class="grid gap-4 md:grid-cols-3">
+                  <div class="text-center p-4 bg-slate-50 dark:bg-slate-800 rounded-lg">
+                    <div class="text-2xl font-bold text-green-600">99.9%</div>
+                    <div class="text-sm text-slate-500">Uptime SLA</div>
+                    <div class="text-xs text-green-600 mt-1">Target: 99.5%</div>
+                  </div>
+                  <div class="text-center p-4 bg-slate-50 dark:bg-slate-800 rounded-lg">
+                    <div class="text-2xl font-bold text-blue-600">2.1h</div>
+                    <div class="text-sm text-slate-500">Avg Response Time</div>
+                    <div class="text-xs text-green-600 mt-1">Target: 4h</div>
+                  </div>
+                  <div class="text-center p-4 bg-slate-50 dark:bg-slate-800 rounded-lg">
+                    <div class="text-2xl font-bold text-purple-600">98.7%</div>
+                    <div class="text-sm text-slate-500">Resolution Rate</div>
+                    <div class="text-xs text-green-600 mt-1">Target: 95%</div>
+                  </div>
+                </div>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-6 bg-white dark:bg-slate-900">
+                <h3 class="text-lg font-medium mb-4">Support Tickets</h3>
+                <div class="space-y-3">
+                  <div class="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-800 rounded">
+                    <div>
+                      <div class="font-medium">TechCorp - API Integration</div>
+                      <div class="text-sm text-slate-500">Priority: High • Status: In Progress</div>
+                    </div>
+                    <div class="text-right">
+                      <div class="text-sm font-medium">2h 30m</div>
+                      <div class="text-xs text-slate-500">SLA: 4h</div>
+                    </div>
+                  </div>
+                  <div class="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-800 rounded">
+                    <div>
+                      <div class="font-medium">GlobalSys - Billing Issue</div>
+                      <div class="text-sm text-slate-500">Priority: Medium • Status: Open</div>
+                    </div>
+                    <div class="text-right">
+                      <div class="text-sm font-medium">1h 15m</div>
+                      <div class="text-xs text-slate-500">SLA: 8h</div>
+                    </div>
+                  </div>
+                  <div class="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-800 rounded">
+                    <div>
+                      <div class="font-medium">DataFlow - Domain Setup</div>
+                      <div class="text-sm text-slate-500">Priority: Low • Status: Resolved</div>
+                    </div>
+                    <div class="text-right">
+                      <div class="text-sm font-medium">45m</div>
+                      <div class="text-xs text-green-600">Within SLA</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tenants Tab -->
+          <div x-show="currentTab==='tenants'" x-transition>
+            <div class="space-y-6">
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-6 bg-white dark:bg-slate-900">
+                <div class="flex items-center gap-2 mb-4"><i data-lucide="users" class="w-5 h-5"></i><h3 class="text-lg font-medium">Tenants (Managed)</h3></div>
+                <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                  <div class="text-center p-4 bg-slate-50 dark:bg-slate-800 rounded-lg">
+                    <div class="text-2xl font-bold text-blue-600">1,247</div>
+                    <div class="text-sm text-slate-500">Total Tenants</div>
+                    <div class="text-xs text-green-600 mt-1">+5% this month</div>
+                  </div>
+                  <div class="text-center p-4 bg-slate-50 dark:bg-slate-800 rounded-lg">
+                    <div class="text-2xl font-bold text-green-600">1,189</div>
+                    <div class="text-sm text-slate-500">Active Tenants</div>
+                    <div class="text-xs text-green-600 mt-1">95.3% active rate</div>
+                  </div>
+                  <div class="text-center p-4 bg-slate-50 dark:bg-slate-800 rounded-lg">
+                    <div class="text-2xl font-bold text-amber-600">45</div>
+                    <div class="text-sm text-slate-500">Trial Tenants</div>
+                    <div class="text-xs text-amber-600 mt-1">3.6% trial rate</div>
+                  </div>
+                  <div class="text-center p-4 bg-slate-50 dark:bg-slate-800 rounded-lg">
+                    <div class="text-2xl font-bold text-red-600">13</div>
+                    <div class="text-sm text-slate-500">Suspended</div>
+                    <div class="text-xs text-red-600 mt-1">1% suspension rate</div>
+                  </div>
+                </div>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                  <h3 class="text-lg font-medium">Tenant Management</h3>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-sm">
+                    <thead class="text-left text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                      <tr>
+                        <th class="py-3 px-4">Tenant</th>
+                        <th class="py-3 px-4">Reseller</th>
+                        <th class="py-3 px-4">Status</th>
+                        <th class="py-3 px-4">Messages</th>
+                        <th class="py-3 px-4">Last Activity</th>
+                        <th class="py-3 px-4 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr class="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                        <td class="py-3 px-4 font-medium">Acme Corp</td>
+                        <td class="py-3 px-4">TechCorp</td>
+                        <td class="py-3 px-4"><span class="px-2 py-1 bg-green-100 text-green-700 rounded text-xs">Active</span></td>
+                        <td class="py-3 px-4">45,230</td>
+                        <td class="py-3 px-4">2 hours ago</td>
+                        <td class="py-3 px-4">
+                          <div class="flex items-center gap-2 justify-end">
+                            <button @click="openTenantModal({name:'Acme Corp', company:'TechCorp', status:'active', messages:45230, created:'2023-01-15', lastActivity:'2 hours ago'})" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">View</button>
+                          </div>
+                        </td>
+                      </tr>
+                      <tr class="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                        <td class="py-3 px-4 font-medium">Global Solutions</td>
+                        <td class="py-3 px-4">GlobalSys</td>
+                        <td class="py-3 px-4"><span class="px-2 py-1 bg-amber-100 text-amber-700 rounded text-xs">Trial</span></td>
+                        <td class="py-3 px-4">12,450</td>
+                        <td class="py-3 px-4">1 day ago</td>
+                        <td class="py-3 px-4">
+                          <div class="flex items-center gap-2 justify-end">
+                            <button @click="openTenantModal({name:'Global Solutions', company:'GlobalSys', status:'trial', messages:12450, created:'2023-01-20', lastActivity:'1 day ago'})" class="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">View</button>
+                          </div>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Notifications Tab -->
+          <div x-show="currentTab==='notifications'" x-transition>
+            <div class="space-y-6">
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-6 bg-white dark:bg-slate-900">
+                <div class="flex items-center gap-2 mb-4"><i data-lucide="bell" class="w-5 h-5"></i><h3 class="text-lg font-medium">Notifications</h3></div>
+                <div class="space-y-4">
+                  <div class="flex items-start gap-3 p-4 bg-slate-50 dark:bg-slate-800 rounded">
+                    <div class="w-2 h-2 bg-blue-500 rounded-full mt-2"></div>
+                    <div class="flex-1">
+                      <div class="font-medium">New reseller onboarded</div>
+                      <div class="text-sm text-slate-600 dark:text-slate-400 mt-1">TechCorp Solutions has been successfully onboarded and is now active.</div>
+                      <div class="flex items-center gap-4 mt-2">
+                        <div class="text-xs text-slate-500">2 hours ago</div>
+                        <button @click="markNotificationRead()" class="text-xs px-2 py-1 bg-blue-600 text-white rounded">Mark Read</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="flex items-start gap-3 p-4 bg-slate-50 dark:bg-slate-800 rounded">
+                    <div class="w-2 h-2 bg-green-500 rounded-full mt-2"></div>
+                    <div class="flex-1">
+                      <div class="font-medium">Domain verification completed</div>
+                      <div class="text-sm text-slate-600 dark:text-slate-400 mt-1">api.reseller.com has been successfully verified and is now active.</div>
+                      <div class="flex items-center gap-4 mt-2">
+                        <div class="text-xs text-slate-500">4 hours ago</div>
+                        <button @click="markNotificationRead()" class="text-xs px-2 py-1 bg-blue-600 text-white rounded">Mark Read</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="flex items-start gap-3 p-4 bg-amber-50 dark:bg-amber-900/20 rounded">
+                    <div class="w-2 h-2 bg-amber-500 rounded-full mt-2"></div>
+                    <div class="flex-1">
+                      <div class="font-medium">System maintenance scheduled</div>
+                      <div class="text-sm text-slate-600 dark:text-slate-400 mt-1">Scheduled maintenance will occur tonight from 2-4 AM UTC.</div>
+                      <div class="flex items-center gap-4 mt-2">
+                        <div class="text-xs text-slate-500">6 hours ago</div>
+                        <button @click="markNotificationRead()" class="text-xs px-2 py-1 bg-blue-600 text-white rounded">Mark Read</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-6 bg-white dark:bg-slate-900">
+                <h3 class="text-lg font-medium mb-4">Notification Settings</h3>
+                <div class="space-y-4">
+                  <div class="flex items-center justify-between">
+                    <div>
+                      <div class="font-medium">Email Notifications</div>
+                      <div class="text-sm text-slate-500">Receive notifications via email</div>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                      <input type="checkbox" class="sr-only peer" checked>
+                      <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-blue-600"></div>
+                    </label>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <div>
+                      <div class="font-medium">System Alerts</div>
+                      <div class="text-sm text-slate-500">Critical system notifications</div>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                      <input type="checkbox" class="sr-only peer" checked>
+                      <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-blue-600"></div>
+                    </label>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <div>
+                      <div class="font-medium">Billing Alerts</div>
+                      <div class="text-sm text-slate-500">Revenue and billing notifications</div>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                      <input type="checkbox" class="sr-only peer" checked>
+                      <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-blue-600"></div>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Logs Tab -->
+          <div x-show="currentTab==='logs'" x-transition>
+            <div class="space-y-6">
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-6 bg-white dark:bg-slate-900">
+                <div class="flex items-center gap-2 mb-4"><i data-lucide="file-text" class="w-5 h-5"></i><h3 class="text-lg font-medium">System Logs</h3></div>
+                <div class="space-y-3 font-mono text-sm">
+                  <div class="flex items-start gap-3 p-3 bg-slate-50 dark:bg-slate-800 rounded">
+                    <div class="text-xs text-slate-500 w-20">10:23:45</div>
+                    <div class="w-16 text-center">
+                      <span class="px-2 py-1 bg-green-100 text-green-700 rounded text-xs">INFO</span>
+                    </div>
+                    <div class="flex-1">Reseller TechCorp authenticated successfully</div>
+                  </div>
+                  <div class="flex items-start gap-3 p-3 bg-slate-50 dark:bg-slate-800 rounded">
+                    <div class="text-xs text-slate-500 w-20">10:22:31</div>
+                    <div class="w-16 text-center">
+                      <span class="px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs">DEBUG</span>
+                    </div>
+                    <div class="flex-1">Message batch processed: 1500 messages sent</div>
+                  </div>
+                  <div class="flex items-start gap-3 p-3 bg-slate-50 dark:bg-slate-800 rounded">
+                    <div class="text-xs text-slate-500 w-20">10:21:15</div>
+                    <div class="w-16 text-center">
+                      <span class="px-2 py-1 bg-amber-100 text-amber-700 rounded text-xs">WARN</span>
+                    </div>
+                    <div class="flex-1">Rate limit approaching for reseller GlobalSys</div>
+                  </div>
+                  <div class="flex items-start gap-3 p-3 bg-slate-50 dark:bg-slate-800 rounded">
+                    <div class="text-xs text-slate-500 w-20">10:20:02</div>
+                    <div class="w-16 text-center">
+                      <span class="px-2 py-1 bg-red-100 text-red-700 rounded text-xs">ERROR</span>
+                    </div>
+                    <div class="flex-1">Failed to send webhook to endpoint: timeout</div>
+                  </div>
+                  <div class="flex items-start gap-3 p-3 bg-slate-50 dark:bg-slate-800 rounded">
+                    <div class="text-xs text-slate-500 w-20">10:19:45</div>
+                    <div class="w-16 text-center">
+                      <span class="px-2 py-1 bg-green-100 text-green-700 rounded text-xs">INFO</span>
+                    </div>
+                    <div class="flex-1">Domain verification completed for api.reseller.com</div>
+                  </div>
+                </div>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-6 bg-white dark:bg-slate-900">
+                <h3 class="text-lg font-medium mb-4">Log Filters</h3>
+                <div class="grid gap-4 md:grid-cols-3">
+                  <div>
+                    <label class="block text-sm font-medium mb-2">Log Level</label>
+                    <select class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+                      <option>All Levels</option>
+                      <option>ERROR</option>
+                      <option>WARN</option>
+                      <option>INFO</option>
+                      <option>DEBUG</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium mb-2">Time Range</label>
+                    <select class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+                      <option>Last 24 hours</option>
+                      <option>Last 7 days</option>
+                      <option>Last 30 days</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium mb-2">Search</label>
+                    <input type="text" placeholder="Search logs..." class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Audit Tab -->
+          <div x-show="currentTab==='audit'" x-transition>
+            <div class="space-y-6">
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-6 bg-white dark:bg-slate-900">
+                <div class="flex items-center gap-2 mb-4"><i data-lucide="lock" class="w-5 h-5"></i><h3 class="text-lg font-medium">Audit Log</h3></div>
+                <div class="space-y-3">
+                  <div class="flex items-start gap-3 p-3 bg-slate-50 dark:bg-slate-800 rounded">
+                    <div class="w-8 h-8 bg-blue-100 dark:bg-blue-900/20 rounded flex items-center justify-center">
+                      <i data-lucide="user-plus" class="w-4 h-4 text-blue-600"></i>
+                    </div>
+                    <div class="flex-1">
+                      <div class="font-medium">Reseller Created</div>
+                      <div class="text-sm text-slate-600 dark:text-slate-400">Created new reseller "TechCorp Solutions" by Admin User</div>
+                      <div class="text-xs text-slate-500 mt-1">2023-01-15 14:30:22 UTC</div>
+                    </div>
+                  </div>
+                  <div class="flex items-start gap-3 p-3 bg-slate-50 dark:bg-slate-800 rounded">
+                    <div class="w-8 h-8 bg-green-100 dark:bg-green-900/20 rounded flex items-center justify-center">
+                      <i data-lucide="key" class="w-4 h-4 text-green-600"></i>
+                    </div>
+                    <div class="flex-1">
+                      <div class="font-medium">API Key Generated</div>
+                      <div class="text-sm text-slate-600 dark:text-slate-400">Generated new API key for reseller GlobalSys by Admin User</div>
+                      <div class="text-xs text-slate-500 mt-1">2023-01-15 13:45:10 UTC</div>
+                    </div>
+                  </div>
+                  <div class="flex items-start gap-3 p-3 bg-slate-50 dark:bg-slate-800 rounded">
+                    <div class="w-8 h-8 bg-amber-100 dark:bg-amber-900/20 rounded flex items-center justify-center">
+                      <i data-lucide="settings" class="w-4 h-4 text-amber-600"></i>
+                    </div>
+                    <div class="flex-1">
+                      <div class="font-medium">Configuration Changed</div>
+                      <div class="text-sm text-slate-600 dark:text-slate-400">Updated billing settings for reseller DataFlow by Admin User</div>
+                      <div class="text-xs text-slate-500 mt-1">2023-01-15 12:20:05 UTC</div>
+                    </div>
+                  </div>
+                  <div class="flex items-start gap-3 p-3 bg-slate-50 dark:bg-slate-800 rounded">
+                    <div class="w-8 h-8 bg-red-100 dark:bg-red-900/20 rounded flex items-center justify-center">
+                      <i data-lucide="user-x" class="w-4 h-4 text-red-600"></i>
+                    </div>
+                    <div class="flex-1">
+                      <div class="font-medium">Reseller Suspended</div>
+                      <div class="text-sm text-slate-600 dark:text-slate-400">Suspended reseller "OldCorp" due to policy violation by Admin User</div>
+                      <div class="text-xs text-slate-500 mt-1">2023-01-15 11:15:33 UTC</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-6 bg-white dark:bg-slate-900">
+                <h3 class="text-lg font-medium mb-4">Audit Filters</h3>
+                <div class="grid gap-4 md:grid-cols-3">
+                  <div>
+                    <label class="block text-sm font-medium mb-2">Action Type</label>
+                    <select class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+                      <option>All Actions</option>
+                      <option>Create</option>
+                      <option>Update</option>
+                      <option>Delete</option>
+                      <option>Login</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium mb-2">Time Range</label>
+                    <select class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+                      <option>Last 24 hours</option>
+                      <option>Last 7 days</option>
+                      <option>Last 30 days</option>
+                      <option>Last 90 days</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium mb-2">User</label>
+                    <select class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+                      <option>All Users</option>
+                      <option>Admin User</option>
+                      <option>System</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Settings Tab -->
+          <div x-show="currentTab==='settings'" x-transition>
+            <div class="space-y-6">
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-6 bg-white dark:bg-slate-900">
+                <div class="flex items-center gap-2 mb-4"><i data-lucide="settings" class="w-5 h-5"></i><h3 class="text-lg font-medium">Platform Settings</h3></div>
+                <div class="grid gap-6 md:grid-cols-2">
+                  <div>
+                    <h4 class="font-medium mb-3">General Settings</h4>
+                    <div class="space-y-4">
+                      <div>
+                        <label class="block text-sm font-medium mb-2">Platform Name</label>
+                        <input type="text" value="Admin Platform" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" />
+                      </div>
+                      <div>
+                        <label class="block text-sm font-medium mb-2">Default Timezone</label>
+                        <select class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+                          <option>UTC</option>
+                          <option>America/New_York</option>
+                          <option>Europe/London</option>
+                          <option>Asia/Kolkata</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label class="block text-sm font-medium mb-2">Session Timeout (minutes)</label>
+                        <input type="number" value="60" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" />
+                      </div>
+                    </div>
+                  </div>
+                  <div>
+                    <h4 class="font-medium mb-3">Notification Settings</h4>
+                    <div class="space-y-4">
+                      <div class="flex items-center justify-between">
+                        <div>
+                          <div class="font-medium">Email Alerts</div>
+                          <div class="text-sm text-slate-500">Send email notifications</div>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                          <input type="checkbox" class="sr-only peer" checked>
+                          <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-blue-600"></div>
+                        </label>
+                      </div>
+                      <div class="flex items-center justify-between">
+                        <div>
+                          <div class="font-medium">SMS Alerts</div>
+                          <div class="text-sm text-slate-500">Send SMS notifications</div>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                          <input type="checkbox" class="sr-only peer">
+                          <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-blue-600"></div>
+                        </label>
+                      </div>
+                      <div class="flex items-center justify-between">
+                        <div>
+                          <div class="font-medium">Webhook Alerts</div>
+                          <div class="text-sm text-slate-500">Send webhook notifications</div>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                          <input type="checkbox" class="sr-only peer" checked>
+                          <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-blue-600"></div>
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-6 bg-white dark:bg-slate-900">
+                <h3 class="text-lg font-medium mb-4">Advanced Settings</h3>
+                <div class="grid gap-4 md:grid-cols-2">
+                  <div>
+                    <label class="block text-sm font-medium mb-2">Rate Limiting</label>
+                    <div class="space-y-2">
+                      <div class="flex items-center gap-2">
+                        <input type="number" value="1000" class="w-20 px-2 py-1 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" />
+                        <span class="text-sm text-slate-500">requests per minute</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium mb-2">Data Retention</label>
+                    <div class="space-y-2">
+                      <div class="flex items-center gap-2">
+                        <input type="number" value="90" class="w-20 px-2 py-1 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" />
+                        <span class="text-sm text-slate-500">days</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reseller Drawer -->
+  <div x-show="showDrawer" x-transition class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="closeDrawer()"></div>
+    <div class="absolute right-0 top-0 bottom-0 w-full max-w-2xl bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 overflow-y-auto">
+      <div class="p-6" x-show="selectedReseller">
+        <div class="flex items-center justify-between mb-6">
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded bg-brand-600 text-white grid place-content-center font-bold text-lg">
+              <span x-text="selectedReseller?.name?.charAt(0) || 'R'"></span>
+            </div>
+            <div>
+              <h2 class="text-xl font-semibold" x-text="selectedReseller?.name"></h2>
+              <p class="text-sm text-slate-500" x-text="selectedReseller?.slug"></p>
+            </div>
+          </div>
+          <button @click="closeDrawer()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+
+        <div class="space-y-6">
+          <!-- Overview -->
+          <div class="grid grid-cols-2 gap-4">
+            <div class="space-y-2">
+              <label class="text-sm font-medium text-slate-500">Status</label>
+              <span class="px-2 py-1 rounded text-sm font-medium"
+                    :class="selectedReseller?.status==='active' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'"
+                    x-text="selectedReseller?.status"></span>
+            </div>
+            <div class="space-y-2">
+              <label class="text-sm font-medium text-slate-500">Region</label>
+              <span class="text-sm" x-text="selectedReseller?.region?.toUpperCase()"></span>
+            </div>
+            <div class="space-y-2">
+              <label class="text-sm font-medium text-slate-500">Tenants</label>
+              <span class="text-sm" x-text="selectedReseller?.tenants"></span>
+            </div>
+            <div class="space-y-2">
+              <label class="text-sm font-medium text-slate-500">Messages (30d)</label>
+              <span class="text-sm" x-text="selectedReseller?.messages?.toLocaleString()"></span>
+            </div>
+          </div>
+
+          <!-- Actions -->
+          <div class="flex flex-wrap gap-2 pt-4 border-t border-slate-200 dark:border-slate-800">
+            <button @click="pauseReseller(selectedReseller)" class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
+              <span x-text="selectedReseller?.status==='active' ? 'Pause Reseller' : 'Resume Reseller'"></span>
+            </button>
+            <button @click="impersonateReseller(selectedReseller)" class="px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">
+              Impersonate
+            </button>
+            <button @click="openSendNotice()" class="px-3 py-2 text-sm rounded bg-emerald-600 text-white">
+              Send Notice
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Reseller Modal -->
+  <div x-show="showNewReseller" x-transition class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="closeNewReseller()"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold">New Reseller</h3>
+        <button @click="closeNewReseller()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium mb-1">Name</label>
+          <input type="text" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="Reseller name" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Slug</label>
+          <input type="text" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="reseller-slug" />
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium mb-1">Region</label>
+            <select class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+              <option>us</option>
+              <option>eu</option>
+              <option>apac</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">Owner Email</label>
+            <input type="email" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="owner@example.com" />
+          </div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button @click="closeNewReseller()" class="px-4 py-2 text-sm rounded border border-slate-300 dark:border-slate-700">Cancel</button>
+        <button @click="closeNewReseller(); toast('Reseller created successfully')" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Create Reseller</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Send Notice Modal -->
+  <div x-show="showSendNotice" x-transition class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="closeSendNotice()"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold">Send Notice</h3>
+        <button @click="closeSendNotice()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium mb-1">Target</label>
+          <select class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+            <option>All resellers</option>
+            <option>Active resellers</option>
+            <option>Paused resellers</option>
+            <option>Specific resellers</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Subject</label>
+          <input type="text" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="Notice subject" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Message</label>
+          <textarea rows="4" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="Notice content"></textarea>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button @click="closeSendNotice()" class="px-4 py-2 text-sm rounded border border-slate-300 dark:border-slate-700">Cancel</button>
+        <button @click="sendNotice()" class="px-4 py-2 text-sm rounded bg-emerald-600 text-white">Send Notice</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Open Incident Modal -->
+  <div x-show="showOpenIncident" x-transition class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="closeIncident()"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold">Open Incident</h3>
+        <button @click="closeIncident()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium mb-1">Severity</label>
+          <select class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+            <option>P0</option>
+            <option>P1</option>
+            <option>P2</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Title</label>
+          <input type="text" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="Incident title" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Description</label>
+          <textarea rows="3" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="Incident details"></textarea>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button @click="closeIncident()" class="px-4 py-2 text-sm rounded border border-slate-300 dark:border-slate-700">Cancel</button>
+        <button @click="createIncident()" class="px-4 py-2 text-sm rounded bg-red-600 text-white">Create Incident</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Profile Modal -->
+  <div x-show="showProfile" x-transition class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="closeProfile()"></div>
+    <div class="absolute inset-x-0 top-16 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-semibold">Profile</h3>
+        <button @click="closeProfile()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="mt-3 grid gap-3">
+        <div class="flex items-center gap-3">
+          <img src="https://i.pravatar.cc/80" alt="avatar" class="w-14 h-14 rounded-full object-cover border border-slate-200 dark:border-slate-700" />
+          <div>
+            <div class="text-sm text-slate-500">Upload new avatar</div>
+            <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded border border-slate-300 dark:border-slate-700 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800">
+              <i data-lucide="upload" class="w-4 h-4"></i>
+              <span class="text-sm">Choose file</span>
+              <input type="file" class="hidden" accept="image/*" />
+            </label>
+            <div class="text-xs mt-1">No file chosen</div>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3 text-sm">
+          <div>
+            <label class="block text-slate-500 mb-1">Name</label>
+            <input x-model="user.name" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" />
+          </div>
+          <div>
+            <label class="block text-slate-500 mb-1">Email</label>
+            <input x-model="user.email" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" />
+          </div>
+        </div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="closeProfile()">Cancel</button>
+        <button class="px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900" @click="closeProfile(); toast('Profile updated')">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div x-show="showSettings" x-transition class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="closeSettings()"></div>
+    <div class="absolute inset-x-0 top-24 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Settings</h3><button @click="closeSettings()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="mt-3 grid gap-3 text-sm">
+        <div><label class="block text-slate-500 mb-1">Density</label><select x-model="filters.density" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></div>
+        <div><label class="block text-slate-500 mb-1">Environment</label><select x-model="env" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900"><option>Dev</option><option>Stage</option><option>Prod</option></select></div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700" @click="closeSettings()">Close</button>
+        <button class="px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900" @click="closeSettings(); toast('Settings saved')">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Saved Views Modal -->
+  <div x-show="showSavedViews" x-transition class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="closeSavedViews()"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-4">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold">Saved Views</h3>
+        <button @click="closeSavedViews()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-4">
+        <!-- Create New View Button -->
+        <div class="flex justify-between items-center">
+          <p class="text-sm text-slate-500">Save current filter configuration for quick access</p>
+          <button @click="createNewView()" class="px-3 py-2 text-sm rounded bg-brand-600 text-white hover:bg-brand-700 transition-all duration-200">Create View</button>
+        </div>
+
+        <!-- Saved Views List -->
+        <div class="space-y-3" x-show="savedViews.length > 0" x-transition>
+          <template x-for="view in savedViews" :key="view.id">
+            <div class="flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 transition-all duration-200">
+              <div class="flex-1">
+                <div class="flex items-center gap-3">
+                  <div class="w-8 h-8 rounded bg-brand-600 text-white flex items-center justify-center text-sm font-bold">
+                    <i data-lucide="bookmark" class="w-4 h-4"></i>
+                  </div>
+                  <div>
+                    <h4 class="font-medium text-slate-900 dark:text-slate-100" x-text="view.name"></h4>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">
+                      Created <span x-text="new Date(view.created).toLocaleDateString()"></span>
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <!-- Load Button -->
+                <button @click="loadSavedView(view.id)"
+                        class="px-3 py-1 text-sm rounded bg-blue-600 text-white hover:bg-blue-700 transition-all duration-200">
+                  Load
+                </button>
+
+                <!-- Delete Button -->
+                <button @click="deleteSavedView(view.id)"
+                        class="px-3 py-1 text-sm rounded bg-red-600 text-white hover:bg-red-700 transition-all duration-200">
+                  Delete
+                </button>
+              </div>
+            </div>
+          </template>
+        </div>
+
+        <!-- Empty State -->
+        <div x-show="savedViews.length === 0" x-transition class="text-center py-8">
+          <i data-lucide="bookmark" class="w-12 h-12 mx-auto text-slate-400 mb-4"></i>
+          <p class="text-slate-500">No saved views yet</p>
+          <button @click="createNewView()" class="mt-4 px-4 py-2 text-sm rounded bg-brand-600 text-white hover:bg-brand-700 transition-all duration-200">
+            Create Your First View
+          </button>
+        </div>
+      </div>
+      <div class="flex justify-end mt-6">
+        <button @click="closeSavedViews()" class="px-4 py-2 text-sm rounded border border-slate-300 dark:border-slate-700">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Domain Configuration Modal -->
+  <div x-show="showDomainConfig" x-transition class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="closeDomainConfig()"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold">Domain Configuration</h3>
+        <button @click="closeDomainConfig()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium mb-2">Domain Name</label>
+          <input x-model="selectedDomain" type="text" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="api.reseller.com" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-2">SSL Certificate</label>
+          <select class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+            <option>Lets Encrypt (Auto)</option>
+            <option>Custom Certificate</option>
+            <option>No SSL</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-2">CDN Configuration</label>
+          <select class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+            <option>Enabled</option>
+            <option>Disabled</option>
+          </select>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button @click="closeDomainConfig()" class="px-4 py-2 text-sm rounded border border-slate-300 dark:border-slate-700">Cancel</button>
+        <button @click="saveDomainConfig()" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Save Configuration</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Domain Modal -->
+  <div x-show="showAddDomainModal" x-transition class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="closeAddDomainModal()"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold">Add New Domain</h3>
+        <button @click="closeAddDomainModal()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium mb-2">Domain Name</label>
+          <input type="text" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="example.com" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-2">Domain Type</label>
+          <select class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+            <option>API Domain</option>
+            <option>Web Domain</option>
+            <option>Custom Domain</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-2">SSL Configuration</label>
+          <select class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+            <option>Lets Encrypt (Auto)</option>
+            <option>Custom Certificate</option>
+          </select>
+        </div>
+        <div class="flex items-center gap-2">
+          <input type="checkbox" id="enable-cdn" class="rounded" />
+          <label for="enable-cdn" class="text-sm">Enable CDN</label>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button @click="closeAddDomainModal()" class="px-4 py-2 text-sm rounded border border-slate-300 dark:border-slate-700">Cancel</button>
+        <button @click="saveNewDomain()" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Add Domain</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Plan Modal -->
+  <div x-show="showPlanModal" x-transition class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="closePlanModal()"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold" x-text="planModalTitle">Create Plan</h3>
+        <button @click="closePlanModal()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium mb-2">Plan Name</label>
+          <input x-model="planForm.name" type="text" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="Professional Plan" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-2">Monthly Messages</label>
+          <input x-model="planForm.messages" type="number" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="100000" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-2">Max Tenants</label>
+          <input x-model="planForm.tenants" type="number" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="50" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-2">Support Level</label>
+          <select x-model="planForm.support" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+            <option>Basic</option>
+            <option>Priority</option>
+            <option>Dedicated</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-2">Monthly Price</label>
+          <input x-model="planForm.price" type="number" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="499" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button @click="closePlanModal()" class="px-4 py-2 text-sm rounded border border-slate-300 dark:border-slate-700">Cancel</button>
+        <button @click="savePlan()" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Save Plan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tenant Details Modal -->
+  <div x-show="showTenantModal" x-transition class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="closeTenantModal()"></div>
+    <div class="absolute right-0 top-0 bottom-0 w-full max-w-2xl bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 overflow-y-auto">
+      <div class="p-6" x-show="selectedTenant">
+        <div class="flex items-center justify-between mb-6">
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded bg-brand-600 text-white grid place-content-center font-bold text-lg">
+              <span x-text="selectedTenant?.name?.charAt(0) || 'T'"></span>
+            </div>
+            <div>
+              <h2 class="text-xl font-semibold" x-text="selectedTenant?.name"></h2>
+              <p class="text-sm text-slate-500" x-text="selectedTenant?.company"></p>
+            </div>
+          </div>
+          <button @click="closeTenantModal()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+
+        <div class="space-y-6">
+          <!-- Overview -->
+          <div class="grid grid-cols-2 gap-4">
+            <div class="space-y-2">
+              <label class="text-sm font-medium text-slate-500">Status</label>
+              <span class="px-2 py-1 rounded text-sm font-medium"
+                    :class="selectedTenant?.status==='active' ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'"
+                    x-text="selectedTenant?.status"></span>
+            </div>
+            <div class="space-y-2">
+              <label class="text-sm font-medium text-slate-500">Messages (30d)</label>
+              <span class="text-sm" x-text="selectedTenant?.messages?.toLocaleString()"></span>
+            </div>
+            <div class="space-y-2">
+              <label class="text-sm font-medium text-slate-500">Created</label>
+              <span class="text-sm" x-text="selectedTenant?.created"></span>
+            </div>
+            <div class="space-y-2">
+              <label class="text-sm font-medium text-slate-500">Last Activity</label>
+              <span class="text-sm" x-text="selectedTenant?.lastActivity"></span>
+            </div>
+          </div>
+
+          <!-- Actions -->
+          <div class="flex flex-wrap gap-2 pt-4 border-t border-slate-200 dark:border-slate-800">
+            <button @click="suspendTenant(selectedTenant)" class="px-3 py-2 text-sm rounded border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
+              <span x-text="selectedTenant?.status==='active' ? 'Suspend Tenant' : 'Resume Tenant'"></span>
+            </button>
+            <button @click="resetTenantPassword(selectedTenant)" class="px-3 py-2 text-sm rounded bg-blue-600 text-white">
+              Reset Password
+            </button>
+            <button @click="viewTenantLogs(selectedTenant)" class="px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">
+              View Logs
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile sidebar drawer -->
+  <div class="fixed inset-0 z-50 lg:hidden" x-show="mobileSidebar" x-transition x-cloak>
+    <div class="absolute inset-0 bg-black/40" @click="mobileSidebar=false" @touchstart="mobileSidebar=false"></div>
+    <aside class="absolute left-0 top-0 bottom-0 w-72 bg-surface dark:bg-surface-dark border-r border-border dark:border-border-dark p-3 overflow-y-auto">
+      <div class="flex items-center justify-between h-12">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded bg-brand-600 text-white grid place-content-center font-bold">A</div>
+          <div class="text-sm font-semibold">Admin</div>
+        </div>
+        <button @click="mobileSidebar=false" class="p-2 rounded hover:bg-surface dark:hover:bg-surface-dark" aria-label="Close mobile menu">
+          <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
+        </button>
+      </div>
+      <nav class="py-3">
+        <ul class="text-sm space-y-1">
+          <template x-for="item in sidebar" :key="item.label">
+            <li>
+              <a :href="item.href || '#'"
+                 :data-route="item.route"
+                 @click="item.href ? mobileSidebar=false : setActive(item.label)"
+                 :class="isActiveRoute(item.route) ? 'bg-accent-primary/10 dark:bg-accent-primary/20 text-accent-primary dark:text-accent-primary font-semibold' : 'text-text-secondary dark:text-text-secondary-dark hover:bg-surface dark:hover:bg-surface-dark'"
+                 class="flex items-center gap-3 px-3 py-2 rounded transition touch-manipulation focus:ring-2 focus:ring-accent-primary focus:outline-none"
+                 role="menuitem"
+                 :aria-current="isActiveRoute(item.route) ? 'page' : null"
+                 tabindex="0">
+                <span x-text="item.label"></span>
+              </a>
+            </li>
+          </template>
+        </ul>
+      </nav>
+      <div class="p-2">
+        <button @click="toggleTheme()" class="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"><i data-lucide="sun" class="w-4 h-4"></i> Toggle Theme</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Password Policy Modal -->
+  <div x-show="showPasswordPolicyModal" x-transition class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="closePasswordPolicyModal()"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold">Password Policy Configuration</h3>
+        <button @click="closePasswordPolicyModal()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium mb-2">Minimum Length</label>
+          <select class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+            <option>8 characters</option>
+            <option>12 characters</option>
+            <option>16 characters</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-2">Complexity Requirements</label>
+          <div class="space-y-2">
+            <label class="flex items-center gap-2">
+              <input type="checkbox" checked class="rounded" />
+              <span class="text-sm">Require uppercase letters</span>
+            </label>
+            <label class="flex items-center gap-2">
+              <input type="checkbox" checked class="rounded" />
+              <span class="text-sm">Require lowercase letters</span>
+            </label>
+            <label class="flex items-center gap-2">
+              <input type="checkbox" checked class="rounded" />
+              <span class="text-sm">Require numbers</span>
+            </label>
+            <label class="flex items-center gap-2">
+              <input type="checkbox" class="rounded" />
+              <span class="text-sm">Require special characters</span>
+            </label>
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-2">Password Expiration</label>
+          <select class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+            <option>Never</option>
+            <option>90 days</option>
+            <option>180 days</option>
+            <option>365 days</option>
+          </select>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button @click="closePasswordPolicyModal()" class="px-4 py-2 text-sm rounded border border-slate-300 dark:border-slate-700">Cancel</button>
+        <button @click="savePasswordPolicy()" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Save Policy</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SAML Configuration Modal -->
+  <div x-show="showSAMLModal" x-transition class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="closeSAMLModal()"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold">SAML 2.0 Configuration</h3>
+        <button @click="closeSAMLModal()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium mb-2">Identity Provider URL</label>
+          <input type="url" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="https://idp.example.com/saml" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-2">Entity ID</label>
+          <input type="text" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="your-entity-id" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-2">Certificate</label>
+          <textarea class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" rows="4" placeholder="Paste your X.509 certificate here..."></textarea>
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-2">Name ID Format</label>
+          <select class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+            <option>urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress</option>
+            <option>urn:oasis:names:tc:SAML:1.1:nameid-format:unspecified</option>
+            <option>urn:oasis:names:tc:SAML:2.0:nameid-format:persistent</option>
+          </select>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button @click="closeSAMLModal()" class="px-4 py-2 text-sm rounded border border-slate-300 dark:border-slate-700">Cancel</button>
+        <button @click="saveSAMLConfig()" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Save Configuration</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- OAuth Configuration Modal -->
+  <div x-show="showOAuthModal" x-transition class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" @click="closeOAuthModal()"></div>
+    <div class="absolute inset-x-0 top-20 mx-auto w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold">OAuth 2.0 Configuration</h3>
+        <button @click="closeOAuthModal()" class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium mb-2">Provider</label>
+          <select class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+            <option>Google</option>
+            <option>Microsoft</option>
+            <option>GitHub</option>
+            <option>Custom</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-2">Client ID</label>
+          <input type="text" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="Your OAuth Client ID" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-2">Client Secret</label>
+          <input type="password" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="Your OAuth Client Secret" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-2">Redirect URI</label>
+          <input type="url" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="https://yourapp.com/oauth/callback" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-2">Scopes</label>
+          <input type="text" class="w-full px-3 py-2 rounded border dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="openid profile email" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button @click="closeOAuthModal()" class="px-4 py-2 text-sm rounded border border-slate-300 dark:border-slate-700">Cancel</button>
+        <button @click="saveOAuthConfig()" class="px-4 py-2 text-sm rounded bg-brand-600 text-white">Save Configuration</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,3185 @@
+<!DOCTYPE html>
+<html lang="en" x-data="supportHelpApp()" x-init="init()" :class="theme==='dark' ? 'dark' : ''">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin — Support & Help Center</title>
+  <!-- Inter font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- TailwindCSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui'] },
+          colors: {
+            brand: {
+              50: '#eef2ff', 100: '#e0e7ff', 200: '#c7d2fe', 300: '#a5b4fc',
+              400: '#818cf8', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca',
+              800: '#3730a3', 900: '#312e81'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Alpine.js -->
+  <script>
+    function supportHelpApp() {
+      return {
+        theme: 'light',
+        env: 'Prod',
+        user: { name: 'Admin User', email: 'admin@example.com', avatar: '' },
+        notifications: [
+          { id: 1, title: 'New ticket escalated', ts: '10:20' },
+          { id: 2, title: 'KB article published', ts: '09:45' }
+        ],
+        mobileSidebar: false,
+        active: 'Support & Help Center',
+        currentTab: 'overview',
+        filters: {
+          status: 'active',
+          scope: 'global',
+          range: '30d',
+          tz: 'UTC',
+          search: '',
+          density: 'comfortable'
+        },
+        sidebar: [
+          {label:'Dashboard', icon:'layout-dashboard', href: 'index.html'},
+          {label:'Resellers', icon:'building-2', href: 'reseller.html'},
+          {label:'Tenants', icon:'users', href: 'Tenants.html'},
+          {label:'Plans & Packages', icon:'database', href: 'Plansandpcakges.html'},
+          {label:'Global Channels Registry', icon:'network'},
+          {label:'Global Catalog ', icon:'package', href: 'GlobalChannelsRegistry.html'},
+          {label:'Templates & Catalog', icon:'clipboard-list'},
+          {label:'Compliance & Policies', icon:'shield'},
+          {label:'Security & Platform Keys', icon:'key'},
+          {label:'Domains & Routing', icon:'globe'},
+          {label:'Deliverability', icon:'trending-up'},
+          {label:'Message Trace & DLQ', icon:'webhook'},
+          {label:'Webhooks', icon:'git-branch'},
+          {label:'System Health & Queues', icon:'activity'},
+          {label:'Reports & Analytics', icon:'bar-chart-3'},
+          {label:'Audit Log', icon:'file-text'},
+          {label:'Admin Users & Roles', icon:'lock', href: 'Userandroles.html'},
+          {label:'Access Control & SSO', icon:'shield-check'},
+          {label:'Support & Help Center', icon:'help-circle', active: true},
+          {label:'Settings', icon:'settings'}
+        ],
+        tabs: [
+          { id: 'overview', label: 'Overview', icon: 'eye' },
+          { id: 'kb', label: 'Knowledge Base', icon: 'book-open' },
+          { id: 'tickets', label: 'Tickets', icon: 'message-square' },
+          { id: 'workflows-automations', label: 'Workflows & Automations', icon: 'zap' },
+          { id: 'slas-hours', label: 'SLAs & Operating Hours', icon: 'clock' },
+          { id: 'channels', label: 'Channels', icon: 'mail' },
+          { id: 'inapp-help', label: 'In-App Help', icon: 'help-circle' },
+          { id: 'feedback-surveys', label: 'Feedback & Surveys', icon: 'heart' },
+          { id: 'release-notes-docs', label: 'Release Notes & Docs', icon: 'file-text' },
+          { id: 'community', label: 'Community', icon: 'users' },
+          { id: 'import-export', label: 'Import/Export', icon: 'upload' },
+          { id: 'health', label: 'Health', icon: 'activity' },
+          { id: 'reports', label: 'Reports', icon: 'bar-chart-3' },
+          { id: 'logs', label: 'Logs', icon: 'file-text' },
+          { id: 'audit', label: 'Audit', icon: 'lock' },
+          { id: 'settings', label: 'Settings', icon: 'settings' }
+        ],
+        kpiChips: [
+          { label: 'Articles', value: '842', color: 'blue' },
+          { label: 'Locales', value: '9', color: 'green' },
+          { label: 'Open Tickets', value: '312', color: 'red' },
+          { label: 'SLA Breach Risk', value: '18', color: 'orange' },
+          { label: 'CSAT (30d)', value: '4.6/5', color: 'purple' },
+          { label: 'NPS (Quarter)', value: '+43', color: 'yellow' }
+        ],
+        // Knowledge Base data
+        kbCollections: [
+          { id: 'c1', name: 'Getting Started', slug: 'getting-started', order: 1 },
+          { id: 'c2', name: 'Channels', slug: 'channels', order: 2 },
+          { id: 'c3', name: 'Campaigns', slug: 'campaigns', order: 3 }
+        ],
+        kbCategories: [
+          { id: 'cat1', collectionId: 'c1', name: 'Account Setup', slug: 'account-setup', order: 1 },
+          { id: 'cat2', collectionId: 'c2', name: 'WhatsApp', slug: 'whatsapp', order: 1 }
+        ],
+        kbArticles: [
+          {
+            id: 'a1',
+            title: 'Connect your WhatsApp BSP',
+            slug: 'connect-whatsapp-bsp',
+            categoryId: 'cat2',
+            locale: 'en',
+            status: 'published',
+            ownerId: 'u1',
+            views: 1247,
+            updatedAt: '2024-09-10T14:30:00Z'
+          },
+          {
+            id: 'a2',
+            title: 'Create Your First Campaign',
+            slug: 'create-first-campaign',
+            categoryId: 'cat1',
+            locale: 'en',
+            status: 'draft',
+            ownerId: 'u2',
+            views: 0,
+            updatedAt: '2024-09-09T10:15:00Z'
+          }
+        ],
+        // Tickets data
+        tickets: [
+          {
+            id: 'T-12345',
+            subject: 'WhatsApp delivery failed for campaign #456',
+            priority: 'high',
+            status: 'open',
+            sla: { firstResponse: 'breached', resolution: 'at-risk' },
+            assignee: 'John Smith',
+            group: 'Technical Support',
+            channel: 'email',
+            updatedAt: '2024-09-11T09:30:00Z'
+          },
+          {
+            id: 'T-12346',
+            subject: 'How to set up SMS channel?',
+            priority: 'normal',
+            status: 'pending',
+            sla: { firstResponse: 'ok', resolution: 'ok' },
+            assignee: 'Sarah Wilson',
+            group: 'Customer Success',
+            channel: 'web',
+            updatedAt: '2024-09-10T16:45:00Z'
+          }
+        ],
+        // Support channels
+        supportChannels: [
+          {
+            id: 'ch1',
+            type: 'email',
+            name: 'Support Email',
+            provider: 'Gmail',
+            status: 'healthy',
+            lastHealthAt: '2024-09-11T10:00:00Z'
+          },
+          {
+            id: 'ch2',
+            type: 'whatsapp',
+            name: 'WhatsApp Business',
+            provider: '360Dialog',
+            status: 'healthy',
+            lastHealthAt: '2024-09-11T09:45:00Z'
+          }
+        ],
+        // UI state
+        selectedArticle: null,
+        selectedTicket: null,
+        selectedChannel: null,
+        selectedRule: null,
+        selectedArticles: [],
+        showDrawer: false,
+        showArticleEditor: false,
+        showTicketDrawer: false,
+        showChannelWizard: false,
+        showWorkflowViewer: false,
+        showWorkflowEditor: false,
+        showNewWorkflow: false,
+        showSLAPolicy: false,
+        showSurveyDesigner: false,
+        showPostEditor: false,
+        showImportWizard: false,
+        showHealthRun: false,
+        showSavedViews: false,
+        showProfile: false,
+        showSettings: false,
+        showKeyboardShortcuts: false,
+        showInviteUser: false,
+        showNewRole: false,
+        showImpersonationConfirm: false,
+        showPolicyEditor: false,
+        showScopeSelector: false,
+        showGroupEditor: false,
+        showSSOMapping: false,
+        showMFAConfig: false,
+        showJITRequest: false,
+        showBulkImport: false,
+        showNewTicket: false,
+        showNewMacro: false,
+        showNewCalendar: false,
+        showSurveySettings: false,
+        showChannelWizard: false,
+
+        init() {
+          const saved = localStorage.getItem('theme');
+          this.theme = saved || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+          window.lucide && window.lucide.createIcons();
+        },
+        setActive(label) { this.active = label; },
+        toggleTheme() { this.theme = this.theme === 'dark' ? 'light' : 'dark'; localStorage.setItem('theme', this.theme); },
+        setTab(tabId) { this.currentTab = tabId; },
+        openArticle(article) { this.selectedArticle = article; this.showDrawer = true; },
+        openTicket(ticket) { this.selectedTicket = ticket; this.showTicketDrawer = true; },
+        openChannel(channel) { this.selectedChannel = channel; this.showDrawer = true; },
+        closeDrawer() { this.showDrawer = false; this.selectedArticle = null; this.selectedTicket = null; this.selectedChannel = null; },
+        closeTicketDrawer() { this.showTicketDrawer = false; this.selectedTicket = null; },
+        openArticleEditor(article) {
+          this.selectedArticle = article || { title: '', slug: '', categoryId: '', locale: 'en', status: 'draft', body: '' };
+          this.showArticleEditor = true;
+        },
+        closeArticleEditor() { this.showArticleEditor = false; this.selectedArticle = null; },
+        openChannelWizard() { this.showChannelWizard = true; },
+        closeChannelWizard() { this.showChannelWizard = false; },
+        openWorkflowViewer() { this.showWorkflowViewer = true; },
+        closeWorkflowViewer() { this.showWorkflowViewer = false; },
+        openWorkflowEditor() { this.showWorkflowEditor = true; },
+        closeWorkflowEditor() { this.showWorkflowEditor = false; },
+        openNewWorkflow() { this.showNewWorkflow = true; },
+        closeNewWorkflow() { this.showNewWorkflow = false; },
+        openSLAPolicy() { this.showSLAPolicy = true; },
+        closeSLAPolicy() { this.showSLAPolicy = false; },
+        openSurveyDesigner() { this.showSurveyDesigner = true; },
+        closeSurveyDesigner() { this.showSurveyDesigner = false; },
+        openPostEditor() { this.showPostEditor = true; },
+        closePostEditor() { this.showPostEditor = false; },
+        openImportWizard() { this.showImportWizard = true; },
+        closeImportWizard() { this.showImportWizard = false; },
+        openHealthRun() { this.showHealthRun = true; },
+        closeHealthRun() { this.showHealthRun = false; },
+        openSavedViews() { this.showSavedViews = true; },
+        closeSavedViews() { this.showSavedViews = false; },
+        openProfile() { this.showProfile = true; },
+        closeProfile() { this.showProfile = false; },
+        openSettings() { this.showSettings = true; },
+        closeSettings() { this.showSettings = false; },
+        openKeyboardShortcuts() { this.showKeyboardShortcuts = true; },
+        closeKeyboardShortcuts() { this.showKeyboardShortcuts = false; },
+        openInviteUser() { this.showInviteUser = true; },
+        closeInviteUser() { this.showInviteUser = false; },
+        openNewRole() { this.showNewRole = true; },
+        closeNewRole() { this.showNewRole = false; },
+        openImpersonationConfirm(user) {
+          this.selectedUser = user;
+          this.showImpersonationConfirm = true;
+        },
+        closeImpersonationConfirm() { this.showImpersonationConfirm = false; },
+        openPolicyEditor() { this.showPolicyEditor = true; },
+        closePolicyEditor() { this.showPolicyEditor = false; },
+        openScopeSelector() { this.showScopeSelector = true; },
+        closeScopeSelector() { this.showScopeSelector = false; },
+        openGroupEditor() { this.showGroupEditor = true; },
+        closeGroupEditor() { this.showGroupEditor = false; },
+        openSSOMapping() { this.showSSOMapping = true; },
+        closeSSOMapping() { this.showSSOMapping = false; },
+        openMFAConfig() { this.showMFAConfig = true; },
+        closeMFAConfig() { this.showMFAConfig = false; },
+        openJITRequest() { this.showJITRequest = true; },
+        closeJITRequest() { this.showJITRequest = false; },
+        openBulkImport() { this.showBulkImport = true; },
+        closeBulkImport() { this.showBulkImport = false; },
+        openNewTicket() { this.showNewTicket = true; },
+        closeNewTicket() { this.showNewTicket = false; },
+        openNewMacro() { this.showNewMacro = true; },
+        closeNewMacro() { this.showNewMacro = false; },
+        openNewCalendar() { this.showNewCalendar = true; },
+        closeNewCalendar() { this.showNewCalendar = false; },
+        openSurveySettings() { this.showSurveySettings = true; },
+        closeSurveySettings() { this.showSurveySettings = false; },
+        viewPost(post) { this.selectedPost = post; this.openPostEditor(); },
+        editPost(post) { this.selectedPost = post; this.openPostEditor(); },
+        openChannelWizard() { this.showChannelWizard = true; },
+        closeChannelWizard() { this.showChannelWizard = false; },
+        viewChannel(channel) { this.selectedChannel = channel; this.openChannelWizard(); },
+        editChannel(channel) { this.selectedChannel = channel; this.openChannelWizard(); },
+        editWorkflow(rule) { this.selectedRule = rule; this.openWorkflowEditor(); },
+        viewWorkflow(rule) { this.selectedRule = rule; this.openWorkflowViewer(); },
+        runWorkflow(rule) { this.toast(`Running workflow: ${rule}`); },
+        updateWorkflow() { this.toast(`Workflow "${this.selectedRule}" updated successfully`); },
+        testWorkflow(rule) { this.toast(`Testing workflow: ${rule.name}`); },
+
+        // Actions
+        publishArticle(article) {
+          article.status = 'published';
+          article.updatedAt = new Date().toISOString();
+          this.toast(`Article "${article.title}" published successfully`);
+        },
+        archiveArticle(article) {
+          article.status = 'archived';
+          article.updatedAt = new Date().toISOString();
+          this.toast(`Article "${article.title}" archived`);
+        },
+        createArticle() { this.openArticleEditor(); },
+        editArticle(article) { this.openArticleEditor(article); },
+        deleteArticle(article) {
+          if (confirm(`Are you sure you want to delete "${article.title}"? This action cannot be undone.`)) {
+            const index = this.kbArticles.findIndex(a => a.id === article.id);
+            if (index > -1) {
+              this.kbArticles.splice(index, 1);
+              this.toast(`Article "${article.title}" deleted successfully`);
+            }
+          }
+        },
+        duplicateArticle(article) {
+          const duplicatedArticle = {
+            ...article,
+            id: 'a' + Date.now(),
+            title: article.title + ' (Copy)',
+            slug: article.slug + '-copy',
+            status: 'draft',
+            views: 0,
+            updatedAt: new Date().toISOString()
+          };
+          this.kbArticles.push(duplicatedArticle);
+          this.toast(`Article "${article.title}" duplicated successfully`);
+        },
+        toggleArticleSelection(articleId) {
+          const index = this.selectedArticles.indexOf(articleId);
+          if (index > -1) {
+            this.selectedArticles.splice(index, 1);
+          } else {
+            this.selectedArticles.push(articleId);
+          }
+        },
+        selectAllArticles() {
+          if (this.selectedArticles.length === this.kbArticles.length) {
+            this.selectedArticles = [];
+          } else {
+            this.selectedArticles = this.kbArticles.map(a => a.id);
+          }
+        },
+        bulkPublishArticles() {
+          if (this.selectedArticles.length === 0) {
+            this.toast('Please select articles to publish');
+            return;
+          }
+          this.selectedArticles.forEach(id => {
+            const article = this.kbArticles.find(a => a.id === id);
+            if (article && article.status !== 'published') {
+              article.status = 'published';
+              article.updatedAt = new Date().toISOString();
+            }
+          });
+          this.toast(`${this.selectedArticles.length} articles published successfully`);
+          this.selectedArticles = [];
+        },
+        bulkArchiveArticles() {
+          if (this.selectedArticles.length === 0) {
+            this.toast('Please select articles to archive');
+            return;
+          }
+          this.selectedArticles.forEach(id => {
+            const article = this.kbArticles.find(a => a.id === id);
+            if (article) {
+              article.status = 'archived';
+              article.updatedAt = new Date().toISOString();
+            }
+          });
+          this.toast(`${this.selectedArticles.length} articles archived successfully`);
+          this.selectedArticles = [];
+        },
+        bulkDeleteArticles() {
+          if (this.selectedArticles.length === 0) {
+            this.toast('Please select articles to delete');
+            return;
+          }
+          if (confirm(`Are you sure you want to delete ${this.selectedArticles.length} articles? This action cannot be undone.`)) {
+            this.selectedArticles.forEach(id => {
+              const index = this.kbArticles.findIndex(a => a.id === id);
+              if (index > -1) {
+                this.kbArticles.splice(index, 1);
+              }
+            });
+            this.toast(`${this.selectedArticles.length} articles deleted successfully`);
+            this.selectedArticles = [];
+          }
+        },
+        saveArticle() {
+          const article = this.selectedArticle;
+          if (!article.title || !article.slug || !article.categoryId) {
+            this.toast('Please fill in all required fields');
+            return;
+          }
+
+          // Check for duplicate slug (excluding current article)
+          const existingArticle = this.kbArticles.find(a =>
+            a.slug === article.slug && a.id !== article.id
+          );
+          if (existingArticle) {
+            this.toast('Article slug must be unique');
+            return;
+          }
+
+          if (article.id) {
+            // Update existing article
+            const index = this.kbArticles.findIndex(a => a.id === article.id);
+            if (index > -1) {
+              article.updatedAt = new Date().toISOString();
+              this.kbArticles[index] = { ...article };
+              this.toast(`Article "${article.title}" updated successfully`);
+            }
+          } else {
+            // Create new article
+            const newArticle = {
+              ...article,
+              id: 'a' + Date.now(),
+              status: article.status || 'draft',
+              views: 0,
+              ownerId: 'u1', // Current user
+              updatedAt: new Date().toISOString()
+            };
+            this.kbArticles.push(newArticle);
+            this.toast(`Article "${article.title}" created successfully`);
+          }
+
+          this.closeArticleEditor();
+        },
+        replyToTicket(ticket) { this.toast(`Reply sent for ticket ${ticket.id}`); },
+        assignTicket(ticket) { this.toast(`Ticket ${ticket.id} assigned`); },
+        closeTicket(ticket) {
+          ticket.status = 'closed';
+          this.toast(`Ticket ${ticket.id} closed`);
+        },
+        createTicket() { this.openNewTicket(); },
+        addChannel() { this.openChannelWizard(); },
+        testChannel(channel) { this.toast(`Testing ${channel.name}...`); },
+        runHealthChecks() { this.openHealthRun(); },
+        createWorkflow() { this.openNewWorkflow(); },
+        createSLAPolicy() { this.openSLAPolicy(); },
+        createSurvey() { this.openSurveyDesigner(); },
+        createPost() { this.openPostEditor(); },
+        importData() { this.openImportWizard(); },
+        exportData() {
+          const csv = 'Article,Status,Views,Updated\n' + this.kbArticles.map(a => `${a.title},${a.status},${a.views},${a.updatedAt}`).join('\n');
+          const blob = new Blob([csv], {type:'text/csv'});
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'support-data.csv';
+          a.click();
+          URL.revokeObjectURL(a.href);
+          this.toast('Support data exported successfully');
+        },
+        rebuildSearchIndex() { this.toast('Search index rebuild started...'); },
+        refresh() { this.toast('Data refreshed'); },
+        openNotifications() { this.toast('No new notifications'); },
+        openHelp() { this.toast('Opening help documentation'); },
+        signOut() {
+          this.toast('Signing out...');
+          setTimeout(() => {
+            window.location.href = 'index.html';
+          }, 1000);
+        },
+        // Additional functions for modals
+        inviteUser() {
+          this.toast('Support agent invitation sent successfully');
+          this.closeInviteUser();
+        },
+        submitCreateRole() {
+          this.toast('Support role created successfully');
+          this.closeNewRole();
+        },
+        startImpersonation() {
+          this.toast('Impersonation session started');
+          this.closeImpersonationConfirm();
+        },
+        submitNewTicket() {
+          this.toast('New ticket created successfully');
+          this.closeNewTicket();
+        },
+        submitNewMacro() {
+          this.toast('New macro created successfully');
+          this.closeNewMacro();
+        },
+        submitNewCalendar() {
+          this.toast('New calendar created successfully');
+          this.closeNewCalendar();
+        },
+        submitSurveySettings() {
+          this.toast('Survey settings updated successfully');
+          this.closeSurveySettings();
+        },
+        manageTours() {
+          this.toast('Opening Tours Management...');
+          // Could open a modal or navigate to tours management
+        },
+        manageChecklists() {
+          this.toast('Opening Checklists Management...');
+          // Could open a modal or navigate to checklists management
+        },
+        manageTooltips() {
+          this.toast('Opening Tooltips Management...');
+          // Could open a modal or navigate to tooltips management
+        },
+        updateBeacon() {
+          this.toast('Beacon settings updated successfully');
+        },
+        previewBeacon() {
+          this.toast('Beacon preview opened');
+          // Could open a preview modal or show preview
+        },
+        createNewBoard() {
+          this.toast('New community board created successfully');
+        },
+        exportHealthReport() {
+          this.toast('Health check report exported successfully');
+        },
+        generateReport() {
+          this.toast('Report generated and downloaded successfully');
+        },
+        scheduleReport() {
+          this.toast('Report scheduled successfully');
+        },
+        exportAuditCSV() {
+          const csvHeaders = 'Timestamp,Actor,Action,Object,Evidence\\n';
+          const auditData = [
+            '2024-09-12 10:30:00,John Doe,Login,User Account,IP: 192.168.1.1',
+            '2024-09-12 10:25:00,Jane Smith,Update,Article Settings,Changed visibility to public',
+            '2024-09-12 10:20:00,Bob Johnson,Delete,Support Ticket #1234,Closed ticket',
+            '2024-09-12 10:15:00,Alice Brown,Create,New User Account,Email: alice@example.com',
+            '2024-09-12 10:10:00,Charlie Wilson,Edit,Workflow Rule,Modified trigger conditions'
+          ].join('\\n');
+
+          const csvContent = csvHeaders + auditData;
+          const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+          const link = document.createElement('a');
+          const url = URL.createObjectURL(blob);
+          link.setAttribute('href', url);
+          link.setAttribute('download', 'audit_trail_' + new Date().toISOString().split('T')[0] + '.csv');
+          link.style.visibility = 'hidden';
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          this.toast('Audit trail CSV downloaded successfully');
+        },
+        saveSettings() {
+          this.toast('Settings saved successfully');
+        },
+        resetToDefaults() {
+          if (confirm('Are you sure you want to reset all settings to defaults?')) {
+            this.toast('Settings reset to defaults successfully');
+          }
+        },
+        submitChannelWizard() {
+          this.toast('Channel saved successfully');
+          this.closeChannelWizard();
+        },
+
+        toast(message) {
+          const toast = document.createElement('div');
+          toast.className = 'fixed bottom-4 right-4 px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow z-50';
+          toast.textContent = message;
+          document.body.appendChild(toast);
+          setTimeout(() => document.body.removeChild(toast), 3000);
+        }
+      }
+    }
+  </script>
+  <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <!-- Lucide icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js for charts -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    html, body { height: 100%; }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-thumb { background: #c7d2fe; border-radius: 9999px; }
+    .dark ::-webkit-scrollbar-thumb { background: #4f46e5; }
+    .impersonation-banner { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+    [x-cloak] { display: none !important; }
+  </style>
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#111827" />
+</head>
+
+<body class="bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased overflow-hidden">
+  <!-- App wrapper -->
+  <div class="w-full h-screen">
+    <!-- Mobile sidebar backdrop -->
+    <div x-show="mobileSidebar" @click="mobileSidebar=false" class="fixed inset-0 bg-black/50 z-40 lg:hidden"></div>
+
+    <!-- Sidebar -->
+    <aside class="hidden lg:flex fixed left-0 top-0 bottom-0 w-72 flex-col border-r border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 backdrop-blur z-50">
+      <div class="h-16 flex items-center gap-3 px-5 border-b border-slate-200 dark:border-slate-800">
+        <div class="w-8 h-8 rounded bg-brand-600 text-white grid place-content-center font-bold">A</div>
+        <div>
+          <div class="text-sm font-semibold">Admin</div>
+          <div class="text-xs text-slate-500">Environment: <span class="font-medium" x-text="env"></span></div>
+        </div>
+      </div>
+      <nav class="flex-1 overflow-y-auto py-3">
+        <ul class="text-sm space-y-1 px-3">
+          <template x-for="item in sidebar" :key="item.label">
+            <li>
+              <a :href="item.href || '#'"
+                 @click="item.href ? null : setActive(item.label)"
+                 :class="active===item.label ? 'bg-brand-50 dark:bg-brand-900/50 text-brand-700 dark:text-brand-300' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'"
+                 class="flex items-center gap-3 px-3 py-2 rounded transition">
+                <i :data-lucide="item.icon" class="w-4 h-4"></i>
+                <span x-text="item.label"></span>
+              </a>
+            </li>
+          </template>
+        </ul>
+      </nav>
+      <div class="p-3 border-t border-slate-200 dark:border-slate-800">
+        <button @click="toggleTheme()" class="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">
+          <i data-lucide="moon" class="w-4 h-4" x-show="theme==='light'"></i>
+          <i data-lucide="sun" class="w-4 h-4" x-show="theme==='dark'"></i>
+          <span>Toggle Theme</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Mobile sidebar -->
+    <aside x-show="mobileSidebar" class="fixed left-0 top-0 bottom-0 w-72 flex-col border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 z-50 lg:hidden">
+      <div class="h-16 flex items-center gap-3 px-5 border-b border-slate-200 dark:border-slate-800">
+        <div class="w-8 h-8 rounded bg-brand-600 text-white grid place-content-center font-bold">A</div>
+        <div>
+          <div class="text-sm font-semibold">Admin</div>
+          <div class="text-xs text-slate-500">Environment: <span class="font-medium" x-text="env"></span></div>
+        </div>
+      </div>
+      <nav class="flex-1 overflow-y-auto py-3">
+        <ul class="text-sm space-y-1 px-3">
+          <template x-for="item in sidebar" :key="item.label">
+            <li>
+              <a :href="item.href || '#'"
+                 @click="item.href ? null : setActive(item.label)"
+                 :class="active===item.label ? 'bg-brand-50 dark:bg-brand-900/50 text-brand-700 dark:text-brand-300' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'"
+                 class="flex items-center gap-3 px-3 py-2 rounded transition">
+                <i :data-lucide="item.icon" class="w-4 h-4"></i>
+                <span x-text="item.label"></span>
+              </a>
+            </li>
+          </template>
+        </ul>
+      </nav>
+    </aside>
+
+    <!-- Main -->
+    <div class="lg:pl-72 flex flex-col min-w-0 h-screen">
+      <!-- Topbar -->
+      <header class="h-16 flex items-center gap-3 px-4 border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 backdrop-blur sticky top-0 z-40">
+        <button class="lg:hidden inline-flex items-center justify-center p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="mobileSidebar=true"><i data-lucide="menu" class="w-5 h-5"></i></button>
+        <div class="hidden lg:flex items-center gap-2 text-slate-500">
+          <i data-lucide="home" class="w-4 h-4"></i>
+          <span class="text-xs">Home</span>
+          <span class="text-xs">›</span>
+          <span class="text-xs">Admin</span>
+          <span class="text-xs">›</span>
+          <span class="text-xs font-medium">Support & Help Center</span>
+        </div>
+        <div class="flex-1 min-w-0 flex items-center justify-center">
+          <div class="w-full max-w-2xl relative">
+            <input x-model.debounce.300ms="filters.search" @keydown.slash.window.prevent="$el.focus()" @keydown.escape.window="filters.search=''" type="text" placeholder="Search articles, tickets, channels (press /)" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded pl-9 pr-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button class="relative p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="openNotifications()">
+            <i data-lucide="bell" class="w-5 h-5"></i>
+            <span class="absolute -top-0.5 -right-0.5 w-2 h-2 bg-red-500 rounded-full" x-show="notifications.length>0" aria-live="polite"></span>
+          </button>
+          <button class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="openHelp()"><i data-lucide="help-circle" class="w-5 h-5"></i></button>
+          <button class="p-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800" @click="openKeyboardShortcuts()"><i data-lucide="keyboard" class="w-5 h-5"></i></button>
+          <div class="relative" x-data="{open:false}" @keydown.escape.window="open=false">
+            <button @click="open=!open" class="inline-flex items-center gap-2 px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
+              <img src="https://i.pravatar.cc/28" alt="avatar" class="w-7 h-7 rounded-full" />
+              <i data-lucide="chevron-down" class="w-4 h-4"></i>
+            </button>
+            <div x-show="open" x-transition @click.outside="open=false" class="absolute right-0 mt-2 w-52 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded shadow-lg overflow-hidden z-50">
+              <button @click="open=false; openProfile()" class="w-full text-left flex items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="user" class="w-4 h-4"></i> Profile</button>
+              <button @click="open=false; openSettings()" class="w-full text-left flex items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="settings" class="w-4 h-4"></i> Settings</button>
+              <button @click="signOut()" class="w-full text-left flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40"><i data-lucide="log-out" class="w-4 h-4"></i> Sign out</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Scroll container -->
+      <div class="flex-1 min-h-0 overflow-y-auto">
+        <!-- Header with KPIs -->
+        <div class="sticky top-0 z-30 bg-white/95 dark:bg-slate-950/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+          <div class="px-4 py-3">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+              <div class="flex items-center gap-2">
+                <h1 class="text-xl font-semibold">Support & Help Center</h1>
+                <span class="text-sm text-slate-500">· Environment:</span>
+                <span class="text-sm font-medium text-green-600" x-text="env"></span>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <template x-for="chip in kpiChips" :key="chip.label">
+                  <div class="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-sm">
+                    <span class="font-medium" x-text="chip.label + ': ' + chip.value"></span>
+                  </div>
+                </template>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2 mt-3">
+              <button @click="createArticle()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-brand-600 text-white"><i data-lucide="file-plus" class="w-4 h-4"></i> New Article</button>
+              <button @click="createTicket()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"><i data-lucide="plus-circle" class="w-4 h-4"></i> New Ticket</button>
+              <button @click="createWorkflow()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="zap" class="w-4 h-4"></i> New Workflow</button>
+              <button @click="runHealthChecks()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="activity" class="w-4 h-4"></i> Run Health Checks</button>
+              <button @click="openSavedViews()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="bookmark" class="w-4 h-4"></i> Saved Views</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Filter bar -->
+        <div class="sticky top-24 z-20 bg-white/95 dark:bg-slate-950/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+          <div class="px-4 py-3 grid grid-cols-1 gap-3 md:grid-cols-6">
+            <select x-model="filters.status" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+              <option value="active">Active</option>
+              <option value="draft">Draft</option>
+              <option value="published">Published</option>
+              <option value="archived">Archived</option>
+              <option value="all">All Status</option>
+            </select>
+            <select x-model="filters.scope" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+              <option value="global">Global</option>
+              <option value="reseller:*">All Resellers</option>
+              <option value="tenant:*">All Tenants</option>
+              <option value="reseller:techcorp">TechCorp</option>
+              <option value="tenant:techcorp">TechCorp Tenant</option>
+            </select>
+            <select x-model="filters.range" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+              <option value="7d">Last 7 days</option>
+              <option value="30d">Last 30 days</option>
+              <option value="90d">Last 90 days</option>
+              <option value="ytd">Year to date</option>
+              <option value="custom">Custom range</option>
+            </select>
+            <select x-model="filters.tz" class="px-2 py-2 text-sm rounded border dark:border-slate-700 bg-white dark:bg-slate-900">
+              <option value="UTC">UTC</option>
+              <option value="America/New_York">Eastern Time</option>
+              <option value="Europe/London">London</option>
+              <option value="Asia/Kolkata">India</option>
+            </select>
+            <button @click="refresh()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"><i data-lucide="refresh-cw" class="w-4 h-4"></i> Refresh</button>
+            <button @click="exportData()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"><i data-lucide="download" class="w-4 h-4"></i> Export</button>
+          </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="border-b border-slate-200 dark:border-slate-800">
+          <div class="px-4">
+            <nav class="flex overflow-x-auto">
+              <template x-for="tab in tabs" :key="tab.id">
+                <button @click="setTab(tab.id)"
+                        :class="currentTab===tab.id ? 'border-brand-600 text-brand-600' : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'"
+                        class="flex items-center gap-2 px-4 py-3 border-b-2 font-medium text-sm whitespace-nowrap">
+                  <i :data-lucide="tab.icon" class="w-4 h-4"></i>
+                  <span x-text="tab.label"></span>
+                </button>
+              </template>
+            </nav>
+          </div>
+        </div>
+
+        <!-- Tab Content -->
+        <div class="p-4">
+          <!-- Overview Tab -->
+          <div x-show="currentTab==='overview'" x-transition>
+            <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <div class="text-sm font-medium text-slate-500">Ticket Load & SLA</div>
+                    <div class="text-2xl font-bold">312 Open</div>
+                    <div class="text-xs text-green-600">↓ 12% vs last week</div>
+                  </div>
+                  <i data-lucide="message-square" class="w-8 h-8 text-blue-500"></i>
+                </div>
+                <div class="mt-2 text-xs text-slate-500">
+                  First response: 89% on time • Resolution: 76% on time
+                </div>
+              </div>
+
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <div class="text-sm font-medium text-slate-500">Article Impact</div>
+                    <div class="text-2xl font-bold">842 Articles</div>
+                    <div class="text-xs text-blue-600">15.2M total views</div>
+                  </div>
+                  <i data-lucide="book-open" class="w-8 h-8 text-green-500"></i>
+                </div>
+                <div class="mt-2 text-xs text-slate-500">
+                  89% search hit rate • 23% deflection rate
+                </div>
+              </div>
+
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <div class="text-sm font-medium text-slate-500">Channels Health</div>
+                    <div class="text-2xl font-bold">5/6 Healthy</div>
+                    <div class="text-xs text-red-600">WhatsApp issues</div>
+                  </div>
+                  <i data-lucide="activity" class="w-8 h-8 text-orange-500"></i>
+                </div>
+                <div class="mt-2">
+                  <button @click="runHealthChecks()" class="text-xs text-brand-600 hover:text-brand-700">Open Health</button>
+                </div>
+              </div>
+
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <div class="text-sm font-medium text-slate-500">CSAT/NPS</div>
+                    <div class="text-2xl font-bold">4.6/5</div>
+                    <div class="text-xs text-green-600">↑ 0.2 vs last month</div>
+                  </div>
+                  <i data-lucide="heart" class="w-8 h-8 text-purple-500"></i>
+                </div>
+                <div class="mt-2 text-xs text-slate-500">
+                  NPS: +43 (quarter) • 1,247 responses
+                </div>
+              </div>
+
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <div class="text-sm font-medium text-slate-500">Release Notes</div>
+                    <div class="text-2xl font-bold">Latest v2.4.1</div>
+                    <div class="text-xs text-slate-500">Sep 8, 2024</div>
+                  </div>
+                  <i data-lucide="file-text" class="w-8 h-8 text-slate-500"></i>
+                </div>
+                <div class="mt-2">
+                  <button class="text-xs text-brand-600 hover:text-brand-700">Open Release Notes & Docs</button>
+                </div>
+              </div>
+
+              <div class="rounded border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
+                <div class="text-sm font-medium text-slate-500 mb-3">Quick Actions</div>
+                <div class="space-y-2">
+                  <button @click="createArticle()" class="w-full text-left text-sm px-3 py-2 rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
+                    <i data-lucide="file-plus" class="w-4 h-4 inline mr-2"></i> New Article
+                  </button>
+                  <button @click="createWorkflow()" class="w-full text-left text-sm px-3 py-2 rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
+                    <i data-lucide="zap" class="w-4 h-4 inline mr-2"></i> New Workflow
+                  </button>
+                  <button @click="createTicket()" class="w-full text-left text-sm px-3 py-2 rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
+                    <i data-lucide="plus-circle" class="w-4 h-4 inline mr-2"></i> New Ticket Form
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Knowledge Base Tab -->
+          <div x-show="currentTab==='kb'" x-transition>
+            <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+              <!-- Left Nav -->
+              <div class="lg:col-span-1">
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-4">
+                  <div class="text-sm font-medium mb-3">Collections</div>
+                  <div class="space-y-1">
+                    <template x-for="collection in kbCollections" :key="collection.id">
+                      <div class="text-sm py-1 px-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+                        <i data-lucide="folder" class="w-4 h-4 inline mr-2"></i>
+                        <span x-text="collection.name"></span>
+                      </div>
+                    </template>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Right Table -->
+              <div class="lg:col-span-3">
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded overflow-hidden">
+                  <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                    <div class="flex items-center justify-between">
+                      <div class="flex items-center gap-3">
+                        <h3 class="font-medium">Articles</h3>
+                        <span x-show="selectedArticles.length > 0" class="text-sm text-slate-500" x-text="selectedArticles.length + ' selected'"></span>
+                      </div>
+                      <div class="flex items-center gap-2">
+                        <div x-show="selectedArticles.length > 0" class="flex gap-1">
+                          <button @click="bulkPublishArticles()" class="inline-flex items-center gap-1 px-2 py-1 text-xs rounded bg-green-600 text-white hover:bg-green-700">
+                            <i data-lucide="eye" class="w-3 h-3"></i> Publish
+                          </button>
+                          <button @click="bulkArchiveArticles()" class="inline-flex items-center gap-1 px-2 py-1 text-xs rounded bg-yellow-600 text-white hover:bg-yellow-700">
+                            <i data-lucide="archive" class="w-3 h-3"></i> Archive
+                          </button>
+                          <button @click="bulkDeleteArticles()" class="inline-flex items-center gap-1 px-2 py-1 text-xs rounded bg-red-600 text-white hover:bg-red-700">
+                            <i data-lucide="trash-2" class="w-3 h-3"></i> Delete
+                          </button>
+                        </div>
+                        <button @click="createArticle()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-brand-600 text-white">
+                          <i data-lucide="plus" class="w-4 h-4"></i> New Article
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                      <thead class="bg-slate-50 dark:bg-slate-800">
+                        <tr>
+                          <th class="w-12 p-3">
+                            <input type="checkbox" @change="selectAllArticles()"
+                                   :checked="selectedArticles.length === kbArticles.length && kbArticles.length > 0"
+                                   class="rounded">
+                          </th>
+                          <th class="text-left p-3 font-medium">Title</th>
+                          <th class="text-left p-3 font-medium">Slug</th>
+                          <th class="text-left p-3 font-medium">Locale</th>
+                          <th class="text-left p-3 font-medium">Status</th>
+                          <th class="text-left p-3 font-medium">Updated</th>
+                          <th class="text-left p-3 font-medium">Views</th>
+                          <th class="text-left p-3 font-medium">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <template x-for="article in kbArticles" :key="article.id">
+                          <tr class="border-b border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800">
+                            <td class="p-3">
+                              <input type="checkbox" @change="toggleArticleSelection(article.id)"
+                                     :checked="selectedArticles.includes(article.id)"
+                                     class="rounded">
+                            </td>
+                            <td class="p-3">
+                              <div class="font-medium" x-text="article.title"></div>
+                            </td>
+                            <td class="p-3 text-slate-500" x-text="article.slug"></td>
+                            <td class="p-3">
+                              <span class="px-2 py-1 bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 rounded text-xs" x-text="article.locale.toUpperCase()"></span>
+                            </td>
+                            <td class="p-3">
+                              <span :class="article.status === 'published' ? 'bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200' : article.status === 'draft' ? 'bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200' : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200'" class="px-2 py-1 rounded text-xs" x-text="article.status"></span>
+                            </td>
+                            <td class="p-3 text-slate-500" x-text="new Date(article.updatedAt).toLocaleDateString()"></td>
+                            <td class="p-3 text-slate-500" x-text="article.views.toLocaleString()"></td>
+                            <td class="p-3">
+                              <div class="flex gap-2">
+                                <button @click="editArticle(article)" class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300" title="Edit Article">
+                                  <i data-lucide="edit" class="w-4 h-4"></i>
+                                  Edit
+                                </button>
+                                <button @click="duplicateArticle(article)" class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300" title="Duplicate Article">
+                                  <i data-lucide="copy" class="w-4 h-4"></i>
+                                  Copy
+                                </button>
+                                <button @click="publishArticle(article)" x-show="article.status !== 'published'" class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded border border-green-300 dark:border-green-600 bg-green-50 dark:bg-green-900/30 hover:bg-green-100 dark:hover:bg-green-800 text-green-700 dark:text-green-300" title="Publish Article">
+                                  <i data-lucide="eye" class="w-4 h-4"></i>
+                                  Publish
+                                </button>
+                                <button @click="archiveArticle(article)" x-show="article.status === 'published'" class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded border border-yellow-300 dark:border-yellow-600 bg-yellow-50 dark:bg-yellow-900/30 hover:bg-yellow-100 dark:hover:bg-yellow-800 text-yellow-700 dark:text-yellow-300" title="Archive Article">
+                                  <i data-lucide="archive" class="w-4 h-4"></i>
+                                  Archive
+                                </button>
+                                <button @click="deleteArticle(article)" class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded border border-red-300 dark:border-red-600 bg-red-50 dark:bg-red-900/30 hover:bg-red-100 dark:hover:bg-red-800 text-red-700 dark:text-red-300" title="Delete Article">
+                                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                  Delete
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        </template>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tickets Tab -->
+          <div x-show="currentTab==='tickets'" x-transition>
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded overflow-hidden">
+              <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                <div class="flex items-center justify-between">
+                  <h3 class="font-medium">Support Tickets</h3>
+                  <button @click="createTicket()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-brand-600 text-white">
+                    <i data-lucide="plus" class="w-4 h-4"></i> New Ticket
+                  </button>
+                </div>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                  <thead class="bg-slate-50 dark:bg-slate-800">
+                    <tr>
+                      <th class="text-left p-3 font-medium">ID</th>
+                      <th class="text-left p-3 font-medium">Subject</th>
+                      <th class="text-left p-3 font-medium">Priority</th>
+                      <th class="text-left p-3 font-medium">Status</th>
+                      <th class="text-left p-3 font-medium">SLA</th>
+                      <th class="text-left p-3 font-medium">Assignee</th>
+                      <th class="text-left p-3 font-medium">Channel</th>
+                      <th class="text-left p-3 font-medium">Updated</th>
+                      <th class="text-left p-3 font-medium">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <template x-for="ticket in tickets" :key="ticket.id">
+                      <tr class="border-b border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800">
+                        <td class="p-3 font-mono text-sm" x-text="ticket.id"></td>
+                        <td class="p-3">
+                          <div class="font-medium max-w-xs truncate" x-text="ticket.subject"></div>
+                        </td>
+                        <td class="p-3">
+                          <span :class="ticket.priority === 'high' ? 'bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200' : ticket.priority === 'normal' ? 'bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200' : 'bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200'" class="px-2 py-1 rounded text-xs" x-text="ticket.priority"></span>
+                        </td>
+                        <td class="p-3">
+                          <span :class="ticket.status === 'open' ? 'bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200' : ticket.status === 'pending' ? 'bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200' : 'bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200'" class="px-2 py-1 rounded text-xs" x-text="ticket.status"></span>
+                        </td>
+                        <td class="p-3">
+                          <div class="text-xs">
+                            <div :class="ticket.sla.firstResponse === 'breached' ? 'text-red-600' : ticket.sla.firstResponse === 'at-risk' ? 'text-yellow-600' : 'text-green-600'">
+                              FR: <span x-text="ticket.sla.firstResponse"></span>
+                            </div>
+                            <div :class="ticket.sla.resolution === 'breached' ? 'text-red-600' : ticket.sla.resolution === 'at-risk' ? 'text-yellow-600' : 'text-green-600'">
+                              Res: <span x-text="ticket.sla.resolution"></span>
+                            </div>
+                          </div>
+                        </td>
+                        <td class="p-3 text-sm" x-text="ticket.assignee"></td>
+                        <td class="p-3">
+                          <span class="px-2 py-1 bg-slate-100 dark:bg-slate-800 rounded text-xs" x-text="ticket.channel"></span>
+                        </td>
+                        <td class="p-3 text-slate-500" x-text="new Date(ticket.updatedAt).toLocaleDateString()"></td>
+                        <td class="p-3">
+                          <div class="flex gap-2">
+                            <button @click="openTicket(ticket)" class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300">
+                              <i data-lucide="eye" class="w-4 h-4"></i>
+                              View
+                            </button>
+                            <button @click="replyToTicket(ticket)" class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300">
+                              <i data-lucide="reply" class="w-4 h-4"></i>
+                              Reply
+                            </button>
+                            <button @click="closeTicket(ticket)" x-show="ticket.status !== 'closed'" class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded border border-green-300 dark:border-green-600 bg-green-50 dark:bg-green-900/30 hover:bg-green-100 dark:hover:bg-green-800 text-green-700 dark:text-green-300">
+                              <i data-lucide="check-circle" class="w-4 h-4"></i>
+                              Close
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    </template>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Channels Tab -->
+          <div x-show="currentTab==='channels'" x-transition>
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded overflow-hidden">
+              <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                <div class="flex items-center justify-between">
+                  <h3 class="font-medium">Support Channels</h3>
+                  <button @click="addChannel()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-brand-600 text-white">
+                    <i data-lucide="plus" class="w-4 h-4"></i> Add Channel
+                  </button>
+                </div>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                  <thead class="bg-slate-50 dark:bg-slate-800">
+                    <tr>
+                      <th class="text-left p-3 font-medium">Type</th>
+                      <th class="text-left p-3 font-medium">Name</th>
+                      <th class="text-left p-3 font-medium">Provider</th>
+                      <th class="text-left p-3 font-medium">Status</th>
+                      <th class="text-left p-3 font-medium">Last Health</th>
+                      <th class="text-left p-3 font-medium">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <template x-for="channel in supportChannels" :key="channel.id">
+                      <tr class="border-b border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800">
+                        <td class="p-3">
+                          <div class="flex items-center gap-2">
+                            <i :data-lucide="channel.type === 'email' ? 'mail' : channel.type === 'whatsapp' ? 'message-circle' : 'phone'" class="w-4 h-4"></i>
+                            <span class="capitalize" x-text="channel.type"></span>
+                          </div>
+                        </td>
+                        <td class="p-3 font-medium" x-text="channel.name"></td>
+                        <td class="p-3 text-slate-500" x-text="channel.provider"></td>
+                        <td class="p-3">
+                          <span :class="channel.status === 'healthy' ? 'bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200' : 'bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200'" class="px-2 py-1 rounded text-xs" x-text="channel.status"></span>
+                        </td>
+                        <td class="p-3 text-slate-500" x-text="new Date(channel.lastHealthAt).toLocaleString()"></td>
+                        <td class="p-3">
+                          <div class="flex gap-2">
+                            <button @click="viewChannel(channel)" class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300">
+                              <i data-lucide="eye" class="w-4 h-4"></i>
+                              View
+                            </button>
+                            <button @click="editChannel(channel)" class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300">
+                              <i data-lucide="edit" class="w-4 h-4"></i>
+                              Edit
+                            </button>
+                            <button @click="testChannel(channel)" class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded border border-blue-300 dark:border-blue-600 bg-blue-50 dark:bg-blue-900/30 hover:bg-blue-100 dark:hover:bg-blue-800 text-blue-700 dark:text-blue-300">
+                              <i data-lucide="play" class="w-4 h-4"></i>
+                              Test
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    </template>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Settings Tab -->
+          <div x-show="currentTab==='settings'" x-transition>
+            <div class="max-w-4xl space-y-6">
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-6">
+                <h3 class="text-lg font-medium mb-4">Global Support & Help Settings</h3>
+                <div class="grid gap-6 md:grid-cols-2">
+                  <div>
+                    <label class="block text-sm font-medium mb-2">Support Email Domain</label>
+                    <input type="text" value="support.example.com" class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900" />
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium mb-2">Default Timezone</label>
+                    <select class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900">
+                      <option value="UTC">UTC</option>
+                      <option value="America/New_York">Eastern Time</option>
+                      <option value="Europe/London">London</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium mb-2">Auto-close Resolved Tickets (days)</label>
+                    <input type="number" value="7" class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900" />
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium mb-2">CSAT Survey Delay (hours)</label>
+                    <input type="number" value="24" class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900" />
+                  </div>
+                </div>
+                <div class="mt-6 flex gap-3">
+                  <button @click="saveSettings()" class="px-4 py-2 bg-brand-600 text-white rounded hover:bg-brand-700">Save Settings</button>
+                  <button @click="resetToDefaults()" class="px-4 py-2 border border-slate-200 dark:border-slate-700 rounded hover:bg-slate-50 dark:hover:bg-slate-800">Reset to Defaults</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Workflows & Automations Tab -->
+          <div x-show="currentTab==='workflows-automations'" x-transition>
+            <div class="space-y-6">
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded overflow-hidden">
+                <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                  <div class="flex items-center justify-between">
+                    <h3 class="font-medium">Automation Rules</h3>
+                    <button @click="createWorkflow()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-brand-600 text-white">
+                      <i data-lucide="plus" class="w-4 h-4"></i> New Rule
+                    </button>
+                  </div>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-sm">
+                    <thead class="bg-slate-50 dark:bg-slate-800">
+                      <tr>
+                        <th class="text-left p-3 font-medium">Name</th>
+                        <th class="text-left p-3 font-medium">Scope</th>
+                        <th class="text-left p-3 font-medium">Status</th>
+                        <th class="text-left p-3 font-medium">Last Fired</th>
+                        <th class="text-left p-3 font-medium">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr class="border-b border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800">
+                        <td class="p-3">
+                          <div class="font-medium">Auto-assign billing tickets</div>
+                          <div class="text-xs text-slate-500">When tag contains 'billing'</div>
+                        </td>
+                        <td class="p-3">Global</td>
+                        <td class="p-3">
+                          <span class="px-2 py-1 bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 rounded text-xs">Active</span>
+                        </td>
+                        <td class="p-3 text-slate-500">2 hours ago</td>
+                        <td class="p-3">
+                          <div class="flex gap-2">
+                            <button @click="runWorkflow('Auto-assign billing tickets')" class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded bg-green-600 text-white hover:bg-green-700">
+                              Run
+                            </button>
+                            <button @click="editWorkflow('Auto-assign billing tickets')" class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300">
+                              Edit
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                      <tr class="border-b border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800">
+                        <td class="p-3">
+                          <div class="font-medium">Escalate high priority tickets</div>
+                          <div class="text-xs text-slate-500">When SLA at risk</div>
+                        </td>
+                        <td class="p-3">Global</td>
+                        <td class="p-3">
+                          <span class="px-2 py-1 bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 rounded text-xs">Active</span>
+                        </td>
+                        <td class="p-3 text-slate-500">5 minutes ago</td>
+                        <td class="p-3">
+                          <div class="flex gap-2">
+                            <button @click="runWorkflow('Escalate high priority tickets')" class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded bg-green-600 text-white hover:bg-green-700">
+                              Run
+                            </button>
+                            <button @click="editWorkflow('Escalate high priority tickets')" class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300">
+                              Edit
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded overflow-hidden">
+                <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                  <div class="flex items-center justify-between">
+                    <h3 class="font-medium">Macros</h3>
+                    <button @click="openNewMacro()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-brand-600 text-white hover:bg-brand-700">
+                      <i data-lucide="plus" class="w-4 h-4"></i> New Macro
+                    </button>
+                  </div>
+                </div>
+                <div class="p-4">
+                  <div class="text-center text-slate-500 py-8">
+                    <i data-lucide="zap" class="w-12 h-12 mx-auto mb-4"></i>
+                    <p>Create reusable action sequences for common support tasks.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SLAs & Operating Hours Tab -->
+          <div x-show="currentTab==='slas-hours'" x-transition>
+            <div class="grid gap-6 md:grid-cols-2">
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded overflow-hidden">
+                <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                  <div class="flex items-center justify-between">
+                    <h3 class="font-medium">SLA Policies</h3>
+                    <button @click="createSLAPolicy()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-brand-600 text-white">
+                      <i data-lucide="plus" class="w-4 h-4"></i> New Policy
+                    </button>
+                  </div>
+                </div>
+                <div class="p-4 space-y-4">
+                  <div class="flex items-center justify-between p-3 border border-slate-200 dark:border-slate-800 rounded">
+                    <div>
+                      <div class="font-medium">Urgent Tickets</div>
+                      <div class="text-sm text-slate-500">First response: 1 hour, Resolution: 4 hours</div>
+                    </div>
+                    <span class="px-2 py-1 bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 rounded text-xs">Urgent</span>
+                  </div>
+                  <div class="flex items-center justify-between p-3 border border-slate-200 dark:border-slate-800 rounded">
+                    <div>
+                      <div class="font-medium">High Priority</div>
+                      <div class="text-sm text-slate-500">First response: 4 hours, Resolution: 24 hours</div>
+                    </div>
+                    <span class="px-2 py-1 bg-orange-100 dark:bg-orange-900 text-orange-800 dark:text-orange-200 rounded text-xs">High</span>
+                  </div>
+                  <div class="flex items-center justify-between p-3 border border-slate-200 dark:border-slate-800 rounded">
+                    <div>
+                      <div class="font-medium">Normal Priority</div>
+                      <div class="text-sm text-slate-500">First response: 8 hours, Resolution: 72 hours</div>
+                    </div>
+                    <span class="px-2 py-1 bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200 rounded text-xs">Normal</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded overflow-hidden">
+                <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                  <div class="flex items-center justify-between">
+                    <h3 class="font-medium">Operating Hours</h3>
+                    <button @click="openNewCalendar()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
+                      <i data-lucide="plus" class="w-4 h-4"></i> New Calendar
+                    </button>
+                  </div>
+                </div>
+                <div class="p-4 space-y-4">
+                  <div class="p-3 border border-slate-200 dark:border-slate-800 rounded">
+                    <div class="font-medium mb-2">Business Hours (UTC)</div>
+                    <div class="text-sm text-slate-500 space-y-1">
+                      <div>Monday - Friday: 9:00 AM - 6:00 PM</div>
+                      <div>Saturday: 10:00 AM - 4:00 PM</div>
+                      <div>Sunday: Closed</div>
+                    </div>
+                  </div>
+                  <div class="p-3 border border-slate-200 dark:border-slate-800 rounded">
+                    <div class="font-medium mb-2">Holidays 2024</div>
+                    <div class="text-sm text-slate-500 space-y-1">
+                      <div>January 1: New Year's Day</div>
+                      <div>December 25: Christmas Day</div>
+                      <div>December 26: Boxing Day</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- In-App Help Tab -->
+          <div x-show="currentTab==='inapp-help'" x-transition>
+            <div class="grid gap-6 md:grid-cols-3">
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-6">
+                <div class="text-center mb-4">
+                  <i data-lucide="route" class="w-12 h-12 text-blue-500 mx-auto mb-3"></i>
+                  <h3 class="font-medium">Tours</h3>
+                </div>
+                <p class="text-sm text-slate-500 mb-4">Guided walkthroughs for new users</p>
+                <button @click="manageTours()" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
+                  Manage Tours
+                </button>
+              </div>
+
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-6">
+                <div class="text-center mb-4">
+                  <i data-lucide="check-square" class="w-12 h-12 text-green-500 mx-auto mb-3"></i>
+                  <h3 class="font-medium">Checklists</h3>
+                </div>
+                <p class="text-sm text-slate-500 mb-4">Onboarding task completion</p>
+                <button @click="manageChecklists()" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
+                  Manage Checklists
+                </button>
+              </div>
+
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-6">
+                <div class="text-center mb-4">
+                  <i data-lucide="help-circle" class="w-12 h-12 text-purple-500 mx-auto mb-3"></i>
+                  <h3 class="font-medium">Tooltips</h3>
+                </div>
+                <p class="text-sm text-slate-500 mb-4">Contextual help hints</p>
+                <button @click="manageTooltips()" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
+                  Manage Tooltips
+                </button>
+              </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-6">
+              <h3 class="font-medium mb-4">Help Beacon</h3>
+              <div class="grid gap-4 md:grid-cols-2">
+                <div>
+                  <label class="block text-sm font-medium mb-2">Beacon Position</label>
+                  <select class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900">
+                    <option>Bottom Right</option>
+                    <option>Bottom Left</option>
+                    <option>Top Right</option>
+                    <option>Top Left</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-sm font-medium mb-2">Beacon Color</label>
+                  <input type="color" value="#4f46e5" class="w-full h-10 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900" />
+                </div>
+              </div>
+              <div class="mt-4 flex gap-3">
+                <button @click="updateBeacon()" class="px-4 py-2 bg-brand-600 text-white rounded hover:bg-brand-700">Update Beacon</button>
+                <button @click="previewBeacon()" class="px-4 py-2 border border-slate-200 dark:border-slate-700 rounded hover:bg-slate-50 dark:hover:bg-slate-800">Preview</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Feedback & Surveys Tab -->
+          <div x-show="currentTab==='feedback-surveys'" x-transition>
+            <div class="space-y-6">
+              <div class="grid gap-4 md:grid-cols-3">
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-4">
+                  <div class="text-center">
+                    <div class="text-2xl font-bold text-green-600 mb-1">4.6/5</div>
+                    <div class="text-sm text-slate-500">CSAT Score</div>
+                    <div class="text-xs text-green-600 mt-1">↑ 0.2 vs last month</div>
+                  </div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-4">
+                  <div class="text-center">
+                    <div class="text-2xl font-bold text-blue-600 mb-1">+43</div>
+                    <div class="text-sm text-slate-500">NPS Score</div>
+                    <div class="text-xs text-green-600 mt-1">↑ 5 vs last quarter</div>
+                  </div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-4">
+                  <div class="text-center">
+                    <div class="text-2xl font-bold text-purple-600 mb-1">1,247</div>
+                    <div class="text-sm text-slate-500">Responses</div>
+                    <div class="text-xs text-slate-500 mt-1">Last 30 days</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded overflow-hidden">
+                <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                  <div class="flex items-center justify-between">
+                    <h3 class="font-medium">Active Surveys</h3>
+                    <button @click="createSurvey()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-brand-600 text-white">
+                      <i data-lucide="plus" class="w-4 h-4"></i> New Survey
+                    </button>
+                  </div>
+                </div>
+                <div class="p-4 space-y-4">
+                  <div class="flex items-center justify-between p-3 border border-slate-200 dark:border-slate-800 rounded">
+                    <div>
+                      <div class="font-medium">Post-Resolution CSAT</div>
+                      <div class="text-sm text-slate-500">Sent 24 hours after ticket closure</div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <span class="px-2 py-1 bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 rounded text-xs">Active</span>
+                      <button @click="openSurveySettings()" class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300">
+                        <i data-lucide="settings" class="w-4 h-4"></i>
+                        Settings
+                      </button>
+                    </div>
+                  </div>
+                  <div class="flex items-center justify-between p-3 border border-slate-200 dark:border-slate-800 rounded">
+                    <div>
+                      <div class="font-medium">Monthly NPS Survey</div>
+                      <div class="text-sm text-slate-500">Sent to all active users</div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <span class="px-2 py-1 bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 rounded text-xs">Active</span>
+                      <button class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300">
+                        <i data-lucide="settings" class="w-4 h-4"></i>
+                        Settings
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Release Notes & Docs Tab -->
+          <div x-show="currentTab==='release-notes-docs'" x-transition>
+            <div class="space-y-6">
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded overflow-hidden">
+                <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                  <div class="flex items-center justify-between">
+                    <h3 class="font-medium">Release Notes & Documentation</h3>
+                    <button @click="createPost()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-brand-600 text-white">
+                      <i data-lucide="plus" class="w-4 h-4"></i> New Post
+                    </button>
+                  </div>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-sm">
+                    <thead class="bg-slate-50 dark:bg-slate-800">
+                      <tr>
+                        <th class="text-left p-3 font-medium">Title</th>
+                        <th class="text-left p-3 font-medium">Version</th>
+                        <th class="text-left p-3 font-medium">Type</th>
+                        <th class="text-left p-3 font-medium">Status</th>
+                        <th class="text-left p-3 font-medium">Published</th>
+                        <th class="text-left p-3 font-medium">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr class="border-b border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800">
+                        <td class="p-3">
+                          <div class="font-medium">Version 2.4.1 - Bug Fixes & Improvements</div>
+                        </td>
+                        <td class="p-3">2.4.1</td>
+                        <td class="p-3">
+                          <span class="px-2 py-1 bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 rounded text-xs">Release Notes</span>
+                        </td>
+                        <td class="p-3">
+                          <span class="px-2 py-1 bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 rounded text-xs">Published</span>
+                        </td>
+                        <td class="p-3 text-slate-500">Sep 8, 2024</td>
+                        <td class="p-3">
+                          <div class="flex gap-2">
+                            <button @click="viewPost('Version 2.4.1 - Bug Fixes & Improvements')" class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300">
+                              <i data-lucide="eye" class="w-4 h-4"></i>
+                              View
+                            </button>
+                            <button @click="editPost('Version 2.4.1 - Bug Fixes & Improvements')" class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300">
+                              <i data-lucide="edit" class="w-4 h-4"></i>
+                              Edit
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                      <tr class="border-b border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800">
+                        <td class="p-3">
+                          <div class="font-medium">API Documentation Updates</div>
+                        </td>
+                        <td class="p-3">N/A</td>
+                        <td class="p-3">
+                          <span class="px-2 py-1 bg-purple-100 dark:bg-purple-900 text-purple-800 dark:text-purple-200 rounded text-xs">Documentation</span>
+                        </td>
+                        <td class="p-3">
+                          <span class="px-2 py-1 bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 rounded text-xs">Published</span>
+                        </td>
+                        <td class="p-3 text-slate-500">Sep 5, 2024</td>
+                        <td class="p-3">
+                          <div class="flex gap-2">
+                            <button class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300">
+                              <i data-lucide="eye" class="w-4 h-4"></i>
+                              View
+                            </button>
+                            <button class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300">
+                              <i data-lucide="edit" class="w-4 h-4"></i>
+                              Edit
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Community Tab -->
+          <div x-show="currentTab==='community'" x-transition>
+            <div class="grid gap-6 md:grid-cols-2">
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-6">
+                <h3 class="font-medium mb-4">Community Boards</h3>
+                <div class="space-y-3">
+                  <div class="flex items-center justify-between p-3 border border-slate-200 dark:border-slate-800 rounded">
+                    <div>
+                      <div class="font-medium">Q&A Forum</div>
+                      <div class="text-sm text-slate-500">Get help from the community</div>
+                    </div>
+                    <span class="px-2 py-1 bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 rounded text-xs">Active</span>
+                  </div>
+                  <div class="flex items-center justify-between p-3 border border-slate-200 dark:border-slate-800 rounded">
+                    <div>
+                      <div class="font-medium">Feature Requests</div>
+                      <div class="text-sm text-slate-500">Suggest new features</div>
+                    </div>
+                    <span class="px-2 py-1 bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 rounded text-xs">Active</span>
+                  </div>
+                </div>
+                <button @click="createNewBoard()" class="w-full mt-4 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
+                  Create New Board
+                </button>
+              </div>
+
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-6">
+                <h3 class="font-medium mb-4">Moderation</h3>
+                <div class="space-y-4">
+                  <div>
+                    <label class="block text-sm font-medium mb-2">Content Moderation</label>
+                    <select class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900">
+                      <option>Automatic</option>
+                      <option>Manual Review</option>
+                      <option>Disabled</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium mb-2">Spam Protection</label>
+                    <select class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900">
+                      <option>High</option>
+                      <option>Medium</option>
+                      <option>Low</option>
+                    </select>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span class="text-sm">Allow anonymous posting</span>
+                    <input type="checkbox" class="rounded" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Import/Export Tab -->
+          <div x-show="currentTab==='import-export'" x-transition>
+            <div class="grid gap-6 md:grid-cols-2">
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-6">
+                <h3 class="font-medium mb-4">Import Support Pack</h3>
+                <div class="space-y-4">
+                  <div>
+                    <label class="block text-sm font-medium mb-2">Pack File</label>
+                    <input type="file" accept=".zip,.json" class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900" />
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium mb-2">Import Options</label>
+                    <div class="space-y-2">
+                      <label class="flex items-center">
+                        <input type="checkbox" class="mr-2" checked />
+                        <span class="text-sm">Import articles</span>
+                      </label>
+                      <label class="flex items-center">
+                        <input type="checkbox" class="mr-2" checked />
+                        <span class="text-sm">Import workflows</span>
+                      </label>
+                      <label class="flex items-center">
+                        <input type="checkbox" class="mr-2" />
+                        <span class="text-sm">Import settings</span>
+                      </label>
+                    </div>
+                  </div>
+                  <button @click="importData()" class="w-full px-4 py-2 bg-brand-600 text-white rounded">Import Pack</button>
+                </div>
+              </div>
+
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-6">
+                <h3 class="font-medium mb-4">Export Support Pack</h3>
+                <div class="space-y-4">
+                  <div>
+                    <label class="block text-sm font-medium mb-2">Export Scope</label>
+                    <select class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900">
+                      <option>All content</option>
+                      <option>Published only</option>
+                      <option>Selected categories</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium mb-2">Include In Export</label>
+                    <div class="space-y-2">
+                      <label class="flex items-center">
+                        <input type="checkbox" class="mr-2" checked />
+                        <span class="text-sm">Knowledge base articles</span>
+                      </label>
+                      <label class="flex items-center">
+                        <input type="checkbox" class="mr-2" checked />
+                        <span class="text-sm">Workflows & automations</span>
+                      </label>
+                      <label class="flex items-center">
+                        <input type="checkbox" class="mr-2" checked />
+                        <span class="text-sm">Survey templates</span>
+                      </label>
+                      <label class="flex items-center">
+                        <input type="checkbox" class="mr-2" />
+                        <span class="text-sm">Channel configurations</span>
+                      </label>
+                    </div>
+                  </div>
+                  <button @click="exportData()" class="w-full px-4 py-2 bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 rounded">Export Pack</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Health Tab -->
+          <div x-show="currentTab==='health'" x-transition>
+            <div class="space-y-6">
+              <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-4">
+                  <div class="flex items-center justify-between mb-2">
+                    <span class="text-sm font-medium">Email Channel</span>
+                    <span class="w-2 h-2 bg-green-500 rounded-full"></span>
+                  </div>
+                  <div class="text-xs text-slate-500">Last checked: 2 min ago</div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-4">
+                  <div class="flex items-center justify-between mb-2">
+                    <span class="text-sm font-medium">WhatsApp API</span>
+                    <span class="w-2 h-2 bg-red-500 rounded-full"></span>
+                  </div>
+                  <div class="text-xs text-slate-500">Last checked: 5 min ago</div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-4">
+                  <div class="flex items-center justify-between mb-2">
+                    <span class="text-sm font-medium">Search Index</span>
+                    <span class="w-2 h-2 bg-green-500 rounded-full"></span>
+                  </div>
+                  <div class="text-xs text-slate-500">Last updated: 1 hour ago</div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-4">
+                  <div class="flex items-center justify-between mb-2">
+                    <span class="text-sm font-medium">KB Links</span>
+                    <span class="w-2 h-2 bg-yellow-500 rounded-full"></span>
+                  </div>
+                  <div class="text-xs text-slate-500">3 broken links found</div>
+                </div>
+              </div>
+
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-6">
+                <div class="flex items-center justify-between mb-4">
+                  <h3 class="font-medium">Health Check Results</h3>
+                  <button @click="runHealthChecks()" class="px-4 py-2 bg-brand-600 text-white rounded">Run Checks</button>
+                </div>
+                <div class="space-y-3">
+                  <div class="flex items-center justify-between p-3 border border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-950/20 rounded">
+                    <div class="flex items-center gap-2">
+                      <i data-lucide="check-circle" class="w-4 h-4 text-green-600"></i>
+                      <span class="text-sm">SMTP connectivity</span>
+                    </div>
+                    <span class="text-xs text-green-600">OK</span>
+                  </div>
+                  <div class="flex items-center justify-between p-3 border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/20 rounded">
+                    <div class="flex items-center gap-2">
+                      <i data-lucide="x-circle" class="w-4 h-4 text-red-600"></i>
+                      <span class="text-sm">WhatsApp webhook</span>
+                    </div>
+                    <span class="text-xs text-red-600">Failed</span>
+                  </div>
+                  <div class="flex items-center justify-between p-3 border border-yellow-200 dark:border-yellow-800 bg-yellow-50 dark:bg-yellow-950/20 rounded">
+                    <div class="flex items-center gap-2">
+                      <i data-lucide="alert-triangle" class="w-4 h-4 text-yellow-600"></i>
+                      <span class="text-sm">Broken links in KB</span>
+                    </div>
+                    <span class="text-xs text-yellow-600">3 issues</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Reports Tab -->
+          <div x-show="currentTab==='reports'" x-transition>
+            <div class="space-y-6">
+              <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-4">
+                  <div class="text-center">
+                    <div class="text-2xl font-bold mb-1">1,234</div>
+                    <div class="text-sm text-slate-500">Total Tickets</div>
+                    <div class="text-xs text-green-600 mt-1">↑ 12% vs last month</div>
+                  </div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-4">
+                  <div class="text-center">
+                    <div class="text-2xl font-bold mb-1">89%</div>
+                    <div class="text-sm text-slate-500">SLA Compliance</div>
+                    <div class="text-xs text-green-600 mt-1">↑ 3% vs last month</div>
+                  </div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-4">
+                  <div class="text-center">
+                    <div class="text-2xl font-bold mb-1">2.4h</div>
+                    <div class="text-sm text-slate-500">Avg Resolution</div>
+                    <div class="text-xs text-red-600 mt-1">↑ 0.3h vs last month</div>
+                  </div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-4">
+                  <div class="text-center">
+                    <div class="text-2xl font-bold mb-1">23%</div>
+                    <div class="text-sm text-slate-500">Self-Service Rate</div>
+                    <div class="text-xs text-green-600 mt-1">↑ 5% vs last month</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-6">
+                <h3 class="font-medium mb-4">Generate Report</h3>
+                <div class="grid gap-4 md:grid-cols-3">
+                  <div>
+                    <label class="block text-sm font-medium mb-2">Report Type</label>
+                    <select class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900">
+                      <option>Support Performance</option>
+                      <option>Ticket Analytics</option>
+                      <option>CSAT Trends</option>
+                      <option>Channel Usage</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium mb-2">Time Range</label>
+                    <select class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900">
+                      <option>Last 7 days</option>
+                      <option>Last 30 days</option>
+                      <option>Last 90 days</option>
+                      <option>Year to date</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium mb-2">Format</label>
+                    <select class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900">
+                      <option>PDF</option>
+                      <option>CSV</option>
+                      <option>Excel</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="mt-4 flex gap-3">
+                  <button @click="generateReport()" class="px-4 py-2 bg-brand-600 text-white rounded hover:bg-brand-700">Generate Report</button>
+                  <button @click="scheduleReport()" class="px-4 py-2 border border-slate-200 dark:border-slate-700 rounded hover:bg-slate-50 dark:hover:bg-slate-800">Schedule Report</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Logs Tab -->
+          <div x-show="currentTab==='logs'" x-transition>
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded overflow-hidden">
+              <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                <div class="flex items-center justify-between">
+                  <h3 class="font-medium">Activity Logs</h3>
+                  <button @click="exportData()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">
+                    <i data-lucide="download" class="w-4 h-4"></i> Export Logs
+                  </button>
+                </div>
+              </div>
+              <div class="max-h-96 overflow-y-auto">
+                <table class="w-full text-sm">
+                  <thead class="bg-slate-50 dark:bg-slate-800 sticky top-0">
+                    <tr>
+                      <th class="text-left p-3 font-medium">Timestamp</th>
+                      <th class="text-left p-3 font-medium">Actor</th>
+                      <th class="text-left p-3 font-medium">Action</th>
+                      <th class="text-left p-3 font-medium">Object</th>
+                      <th class="text-left p-3 font-medium">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="border-b border-slate-200 dark:border-slate-800">
+                      <td class="p-3 text-slate-500">2024-09-11 14:30:25</td>
+                      <td class="p-3">admin@example.com</td>
+                      <td class="p-3">ticket.reply</td>
+                      <td class="p-3">T-12345</td>
+                      <td class="p-3"><span class="px-2 py-1 bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 rounded text-xs">Success</span></td>
+                    </tr>
+                    <tr class="border-b border-slate-200 dark:border-slate-800">
+                      <td class="p-3 text-slate-500">2024-09-11 14:25:10</td>
+                      <td class="p-3">admin@example.com</td>
+                      <td class="p-3">kb.article.publish</td>
+                      <td class="p-3">Connect WhatsApp BSP</td>
+                      <td class="p-3"><span class="px-2 py-1 bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 rounded text-xs">Success</span></td>
+                    </tr>
+                    <tr class="border-b border-slate-200 dark:border-slate-800">
+                      <td class="p-3 text-slate-500">2024-09-11 14:20:05</td>
+                      <td class="p-3">system</td>
+                      <td class="p-3">workflow.fire</td>
+                      <td class="p-3">Auto-assign billing</td>
+                      <td class="p-3"><span class="px-2 py-1 bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 rounded text-xs">Success</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Audit Tab -->
+          <div x-show="currentTab==='audit'" x-transition>
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded overflow-hidden">
+              <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+                <div class="flex items-center justify-between">
+                  <h3 class="font-medium">Audit Trail</h3>
+                  <div class="flex gap-2">
+                    <button @click="exportAuditCSV()" class="inline-flex items-center gap-2 px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
+                      <i data-lucide="download" class="w-4 h-4"></i> Download CSV
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div class="max-h-96 overflow-y-auto">
+                <table class="w-full text-sm">
+                  <thead class="bg-slate-50 dark:bg-slate-800 sticky top-0">
+                    <tr>
+                      <th class="text-left p-3 font-medium">Timestamp</th>
+                      <th class="text-left p-3 font-medium">Actor</th>
+                      <th class="text-left p-3 font-medium">Action</th>
+                      <th class="text-left p-3 font-medium">Object</th>
+                      <th class="text-left p-3 font-medium">Evidence</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="border-b border-slate-200 dark:border-slate-800">
+                      <td class="p-3 text-slate-500">2024-09-11 14:30:25</td>
+                      <td class="p-3">admin@example.com</td>
+                      <td class="p-3">kb.article.publish</td>
+                      <td class="p-3">Connect WhatsApp BSP</td>
+                      <td class="p-3"><button class="text-xs text-brand-600 hover:text-brand-700">Download</button></td>
+                    </tr>
+                    <tr class="border-b border-slate-200 dark:border-slate-800">
+                      <td class="p-3 text-slate-500">2024-09-11 14:25:10</td>
+                      <td class="p-3">admin@example.com</td>
+                      <td class="p-3">channel.create</td>
+                      <td class="p-3">WhatsApp Business API</td>
+                      <td class="p-3"><button class="text-xs text-brand-600 hover:text-brand-700">Download</button></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Article Editor Modal -->
+    <div x-show="showArticleEditor" x-transition class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center" @keydown.escape.window="closeArticleEditor()">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-4xl w-full mx-4 max-h-[90vh] overflow-hidden flex flex-col">
+        <div class="flex items-center justify-between p-6 border-b border-slate-200 dark:border-slate-800">
+          <h2 class="text-xl font-semibold" x-text="selectedArticle?.id ? 'Edit Article' : 'New Article'"></h2>
+          <button @click="closeArticleEditor()" class="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div class="flex-1 overflow-y-auto p-6">
+          <div class="space-y-6">
+            <div>
+              <label class="block text-sm font-medium mb-2">Title</label>
+              <input x-model="selectedArticle.title" type="text" class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-2">Slug</label>
+              <input x-model="selectedArticle.slug" type="text" class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900" />
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-medium mb-2">Category</label>
+                <select x-model="selectedArticle.categoryId" class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900">
+                  <option value="cat1">Getting Started</option>
+                  <option value="cat2">Channels</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-2">Locale</label>
+                <select x-model="selectedArticle.locale" class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900">
+                  <option value="en">English</option>
+                  <option value="es">Spanish</option>
+                  <option value="fr">French</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-2">Content (Markdown)</label>
+              <textarea x-model="selectedArticle.body" rows="12" class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900 font-mono text-sm"></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="p-6 border-t border-slate-200 dark:border-slate-800">
+          <div class="flex justify-end gap-3">
+            <button @click="closeArticleEditor()" class="px-4 py-2 border border-slate-200 dark:border-slate-700 rounded hover:bg-slate-50 dark:hover:bg-slate-800">Cancel</button>
+            <button @click="saveArticle()" class="px-4 py-2 bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 rounded">Save Draft</button>
+            <button @click="selectedArticle.status = 'published'; saveArticle()" class="px-4 py-2 bg-brand-600 text-white rounded">Publish</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ticket Modal -->
+    <div x-show="showTicketDrawer" x-transition class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center" @keydown.escape.window="closeTicketDrawer()">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-4xl w-full mx-4 max-h-[90vh] overflow-hidden flex flex-col">
+        <div class="flex items-center justify-between p-6 border-b border-slate-200 dark:border-slate-800">
+          <h2 class="text-xl font-semibold" x-text="selectedTicket?.subject || 'Ticket Details'"></h2>
+          <button @click="closeTicketDrawer()" class="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div class="flex-1 overflow-y-auto p-6">
+          <div class="space-y-6">
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-medium mb-1">ID</label>
+                <div class="font-mono text-sm" x-text="selectedTicket?.id"></div>
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-1">Status</label>
+                <span :class="selectedTicket?.status === 'open' ? 'bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200' : selectedTicket?.status === 'pending' ? 'bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200' : 'bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200'" class="px-2 py-1 rounded text-xs" x-text="selectedTicket?.status"></span>
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-1">Priority</label>
+                <span :class="selectedTicket?.priority === 'high' ? 'bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200' : selectedTicket?.priority === 'normal' ? 'bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200' : 'bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200'" class="px-2 py-1 rounded text-xs" x-text="selectedTicket?.priority"></span>
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-1">Assignee</label>
+                <div class="text-sm" x-text="selectedTicket?.assignee"></div>
+              </div>
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-2">Conversation</label>
+              <div class="border border-slate-200 dark:border-slate-700 rounded p-4 bg-slate-50 dark:bg-slate-800 min-h-64">
+                <div class="space-y-4">
+                  <div class="text-sm text-slate-500">No messages yet. Start the conversation.</div>
+                </div>
+              </div>
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-2">Reply</label>
+              <textarea rows="4" placeholder="Type your response..." class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900"></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="p-6 border-t border-slate-200 dark:border-slate-800">
+          <div class="flex justify-end gap-3">
+            <button @click="assignTicket(selectedTicket)" class="px-4 py-2 border border-slate-200 dark:border-slate-700 rounded hover:bg-slate-50 dark:hover:bg-slate-800">Assign</button>
+            <button @click="closeTicket(selectedTicket)" x-show="selectedTicket?.status !== 'closed'" class="px-4 py-2 bg-green-600 text-white rounded">Close Ticket</button>
+            <button class="px-4 py-2 bg-brand-600 text-white rounded">Send Reply</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modals -->
+    <div x-show="showSavedViews" x-transition class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center" @keydown.escape.window="closeSavedViews()">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-md w-full mx-4 max-h-[70vh] overflow-y-auto">
+        <div class="flex items-center justify-between p-6 border-b border-slate-200 dark:border-slate-800">
+          <h2 class="text-xl font-semibold">Saved Views</h2>
+          <button @click="closeSavedViews()" class="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div class="p-6">
+          <div class="text-center text-slate-500 py-8">
+            <i data-lucide="bookmark" class="w-12 h-12 mx-auto mb-4"></i>
+            <p>No saved views yet. Create filters and save them for quick access.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div x-show="showProfile" x-transition class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center" @keydown.escape.window="closeProfile()">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-md w-full mx-4 max-h-[70vh] overflow-y-auto">
+        <div class="flex items-center justify-between p-6 border-b border-slate-200 dark:border-slate-800">
+          <h2 class="text-xl font-semibold">Profile</h2>
+          <button @click="closeProfile()" class="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div class="p-6 space-y-4">
+          <div class="text-center">
+            <img src="https://i.pravatar.cc/80" alt="avatar" class="w-20 h-20 rounded-full mx-auto mb-4" />
+            <div class="font-medium" x-text="user.name"></div>
+            <div class="text-sm text-slate-500" x-text="user.email"></div>
+          </div>
+          <div class="space-y-2">
+            <button class="w-full text-left px-3 py-2 border border-slate-200 dark:border-slate-700 rounded hover:bg-slate-50 dark:hover:bg-slate-800">Edit Profile</button>
+            <button class="w-full text-left px-3 py-2 border border-slate-200 dark:border-slate-700 rounded hover:bg-slate-50 dark:hover:bg-slate-800">Change Password</button>
+            <button class="w-full text-left px-3 py-2 border border-red-200 dark:border-red-800 text-red-600 rounded hover:bg-red-50 dark:hover:bg-red-950/40">Sign Out</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div x-show="showSettings" x-transition class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center" @keydown.escape.window="closeSettings()">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-md w-full mx-4 max-h-[70vh] overflow-y-auto">
+        <div class="flex items-center justify-between p-6 border-b border-slate-200 dark:border-slate-800">
+          <h2 class="text-xl font-semibold">Settings</h2>
+          <button @click="closeSettings()" class="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div class="p-6 space-y-4">
+          <div>
+            <label class="block text-sm font-medium mb-2">Theme</label>
+            <select x-model="theme" @change="toggleTheme()" class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900">
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-2">Density</label>
+            <select x-model="filters.density" class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900">
+              <option value="comfortable">Comfortable</option>
+              <option value="compact">Compact</option>
+            </select>
+          </div>
+          <div class="flex justify-end">
+            <button @click="closeSettings()" class="px-4 py-2 bg-brand-600 text-white rounded">Save</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div x-show="showKeyboardShortcuts" x-transition class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center" @keydown.escape.window="closeKeyboardShortcuts()">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[80vh] overflow-y-auto">
+        <div class="flex items-center justify-between p-6 border-b border-slate-200 dark:border-slate-800">
+          <h2 class="text-xl font-semibold">Keyboard Shortcuts</h2>
+          <button @click="closeKeyboardShortcuts()" class="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div class="p-6">
+          <div class="grid gap-4 md:grid-cols-2">
+            <div>
+              <h3 class="font-medium mb-3">Navigation</h3>
+              <div class="space-y-2 text-sm">
+                <div class="flex justify-between"><span>/</span><span>Search</span></div>
+                <div class="flex justify-between"><span>Esc</span><span>Close modals/drawers</span></div>
+                <div class="flex justify-between"><span>?</span><span>Show shortcuts</span></div>
+              </div>
+            </div>
+            <div>
+              <h3 class="font-medium mb-3">Actions</h3>
+              <div class="space-y-2 text-sm">
+                <div class="flex justify-between"><span>Enter</span><span>Open selected item</span></div>
+                <div class="flex justify-between"><span>Arrow Keys</span><span>Navigate tables</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Channel Wizard Modal -->
+    <div x-show="showChannelWizard" x-transition class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center" @keydown.escape.window="closeChannelWizard()">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between p-6 border-b border-slate-200 dark:border-slate-800">
+          <h2 class="text-xl font-semibold">Add Support Channel</h2>
+          <button @click="closeChannelWizard()" class="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div class="p-6 space-y-6">
+          <div>
+            <label class="block text-sm font-medium mb-2">Channel Type</label>
+            <div class="grid gap-3 md:grid-cols-2">
+              <label class="flex items-center p-3 border border-slate-200 dark:border-slate-700 rounded cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800">
+                <input type="radio" name="channelType" value="email" class="mr-3" />
+                <div>
+                  <div class="font-medium">Email</div>
+                  <div class="text-sm text-slate-500">SMTP/IMAP configuration</div>
+                </div>
+              </label>
+              <label class="flex items-center p-3 border border-slate-200 dark:border-slate-700 rounded cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800">
+                <input type="radio" name="channelType" value="whatsapp" class="mr-3" />
+                <div>
+                  <div class="font-medium">WhatsApp</div>
+                  <div class="text-sm text-slate-500">Business API integration</div>
+                </div>
+              </label>
+              <label class="flex items-center p-3 border border-slate-200 dark:border-slate-700 rounded cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800">
+                <input type="radio" name="channelType" value="web" class="mr-3" />
+                <div>
+                  <div class="font-medium">Web Widget</div>
+                  <div class="text-sm text-slate-500">Embedded contact form</div>
+                </div>
+              </label>
+              <label class="flex items-center p-3 border border-slate-200 dark:border-slate-700 rounded cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800">
+                <input type="radio" name="channelType" value="chat" class="mr-3" />
+                <div>
+                  <div class="font-medium">Live Chat</div>
+                  <div class="text-sm text-slate-500">Real-time messaging</div>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium mb-2">Channel Name</label>
+            <input type="text" placeholder="e.g., Support Email" class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900" />
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium mb-2">Configuration</label>
+            <div class="space-y-3">
+              <input type="text" placeholder="API Key / secret://..." class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900" />
+              <input type="text" placeholder="Webhook URL" class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900" />
+              <input type="text" placeholder="Sender/From Address" class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900" />
+            </div>
+          </div>
+
+          <div class="flex gap-3 pt-4">
+            <button @click="closeChannelWizard()" class="flex-1 px-4 py-2 border border-slate-200 dark:border-slate-700 rounded hover:bg-slate-50 dark:hover:bg-slate-800">Cancel</button>
+            <button class="flex-1 px-4 py-2 bg-brand-600 text-white rounded">Test Connection</button>
+            <button class="flex-1 px-4 py-2 bg-green-600 text-white rounded">Add Channel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- New Workflow Modal -->
+    <div x-show="showNewWorkflow" x-transition class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center" @keydown.escape.window="closeNewWorkflow()">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[85vh] overflow-y-auto">
+        <div class="flex items-center justify-between p-6 border-b border-slate-200 dark:border-slate-800">
+          <h2 class="text-xl font-semibold">Create New Workflow</h2>
+          <button @click="closeNewWorkflow()" class="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div class="p-6 space-y-6">
+          <div>
+            <label class="block text-sm font-medium mb-2">Workflow Name</label>
+            <input type="text" placeholder="e.g., Auto-assign billing tickets" class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900" />
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium mb-2">Trigger</label>
+            <select class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900">
+              <option>When ticket is created</option>
+              <option>When ticket is updated</option>
+              <option>On schedule</option>
+              <option>When SLA is at risk</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium mb-2">Conditions</label>
+            <div class="space-y-2">
+              <input type="text" placeholder="Tag contains 'billing'" class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900" />
+              <input type="text" placeholder="Priority is 'high'" class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium mb-2">Actions</label>
+            <div class="space-y-2">
+              <select class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900">
+                <option>Assign to group</option>
+                <option>Set priority</option>
+                <option>Add tags</option>
+                <option>Send auto-reply</option>
+                <option>Escalate</option>
+              </select>
+              <input type="text" placeholder="Billing Team" class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900" />
+            </div>
+          </div>
+
+          <div class="flex gap-3 pt-4">
+            <button @click="closeNewWorkflow()" class="flex-1 px-4 py-2 border border-slate-200 dark:border-slate-700 rounded hover:bg-slate-50 dark:hover:bg-slate-800">Cancel</button>
+            <button class="flex-1 px-4 py-2 bg-green-600 text-white rounded">Create Workflow</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Workflow Editor Modal -->
+    <div x-show="showWorkflowEditor" x-transition class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center" @keydown.escape.window="closeWorkflowEditor()">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[85vh] overflow-y-auto">
+        <div class="flex items-center justify-between p-6 border-b border-slate-200 dark:border-slate-800">
+          <h2 class="text-xl font-semibold">Edit Workflow</h2>
+          <button @click="closeWorkflowEditor()" class="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div class="p-6 space-y-6">
+          <div>
+            <label class="block text-sm font-medium mb-2">Workflow Name</label>
+            <input x-model="selectedRule" type="text" class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900" placeholder="e.g., Auto-assign billing tickets" />
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium mb-2">Trigger</label>
+            <select class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900">
+              <option>When ticket is created</option>
+              <option>When ticket is updated</option>
+              <option>On schedule</option>
+              <option>When SLA is at risk</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium mb-2">Conditions</label>
+            <div class="space-y-2">
+              <input type="text" class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900" placeholder="Tag contains 'billing'" />
+              <input type="text" class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900" placeholder="Priority is 'high'" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium mb-2">Actions</label>
+            <div class="space-y-2">
+              <select class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900">
+                <option>Assign to group</option>
+                <option>Set priority</option>
+                <option>Add tags</option>
+                <option>Send auto-reply</option>
+                <option>Escalate</option>
+              </select>
+              <input type="text" class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900" placeholder="Billing Team" />
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <input type="checkbox" checked class="rounded" />
+            <label class="text-sm">Activate workflow immediately</label>
+          </div>
+
+          <div class="flex gap-3 pt-4">
+            <button @click="closeWorkflowEditor()" class="flex-1 px-4 py-2 border border-slate-200 dark:border-slate-700 rounded hover:bg-slate-50 dark:hover:bg-slate-800">Cancel</button>
+            <button @click="updateWorkflow(); closeWorkflowEditor()" class="flex-1 px-4 py-2 bg-brand-600 text-white rounded hover:bg-brand-700">Update Workflow</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLA Policy Modal -->
+    <div x-show="showSLAPolicy" x-transition class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center" @keydown.escape.window="closeSLAPolicy()">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[85vh] overflow-y-auto">
+        <div class="flex items-center justify-between p-6 border-b border-slate-200 dark:border-slate-800">
+          <h2 class="text-xl font-semibold">Create SLA Policy</h2>
+          <button @click="closeSLAPolicy()" class="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div class="p-6 space-y-6">
+          <div>
+            <label class="block text-sm font-medium mb-2">Policy Name</label>
+            <input type="text" placeholder="e.g., Urgent Tickets SLA" class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900" />
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium mb-2">Priority Level</label>
+            <select class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900">
+              <option>Urgent</option>
+              <option>High</option>
+              <option>Normal</option>
+              <option>Low</option>
+            </select>
+          </div>
+
+          <div class="grid gap-4 md:grid-cols-2">
+            <div>
+              <label class="block text-sm font-medium mb-2">First Response (hours)</label>
+              <input type="number" value="1" class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-2">Resolution (hours)</label>
+              <input type="number" value="4" class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium mb-2">Operating Hours</label>
+            <select class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900">
+              <option>24/7</option>
+              <option>Business Hours (9-6)</option>
+              <option>Extended Hours (8-8)</option>
+              <option>Custom Schedule</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium mb-2">Escalation Rules</label>
+            <div class="space-y-2">
+              <div class="flex items-center gap-2">
+                <input type="checkbox" checked class="rounded" />
+                <span class="text-sm">Escalate when SLA at risk</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <input type="checkbox" class="rounded" />
+                <span class="text-sm">Notify manager</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <input type="checkbox" class="rounded" />
+                <span class="text-sm">Auto-assign to senior agent</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex gap-3 pt-4">
+            <button @click="closeSLAPolicy()" class="flex-1 px-4 py-2 border border-slate-200 dark:border-slate-700 rounded hover:bg-slate-50 dark:hover:bg-slate-800">Cancel</button>
+            <button class="flex-1 px-4 py-2 bg-green-600 text-white rounded">Create Policy</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Survey Designer Modal -->
+    <div x-show="showSurveyDesigner" x-transition class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center" @keydown.escape.window="closeSurveyDesigner()">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-4xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between p-6 border-b border-slate-200 dark:border-slate-800">
+          <h2 class="text-xl font-semibold">Survey Designer</h2>
+          <button @click="closeSurveyDesigner()" class="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div class="p-6 space-y-6">
+          <div>
+            <label class="block text-sm font-medium mb-2">Survey Type</label>
+            <select class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900">
+              <option>CSAT (Customer Satisfaction)</option>
+              <option>NPS (Net Promoter Score)</option>
+              <option>Custom Survey</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium mb-2">Survey Name</label>
+            <input type="text" placeholder="e.g., Post-Resolution CSAT" class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900" />
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium mb-2">Trigger</label>
+            <select class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900">
+              <option>After ticket resolution</option>
+              <option>On ticket creation</option>
+              <option>Periodic (monthly)</option>
+              <option>Manual trigger</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium mb-2">Questions</label>
+            <div class="space-y-3">
+              <div class="p-4 border border-slate-200 dark:border-slate-700 rounded">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="font-medium">How satisfied are you with our support?</span>
+                  <button class="text-red-600 hover:text-red-700">×</button>
+                </div>
+                <select class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900">
+                  <option>Star Rating (1-5)</option>
+                  <option>NPS Scale (0-10)</option>
+                  <option>Multiple Choice</option>
+                  <option>Free Text</option>
+                </select>
+              </div>
+              <button class="w-full px-3 py-2 border-2 border-dashed border-slate-300 dark:border-slate-600 rounded text-slate-500 hover:border-slate-400 dark:hover:border-slate-500">
+                + Add Question
+              </button>
+            </div>
+          </div>
+
+          <div class="flex gap-3 pt-4">
+            <button @click="closeSurveyDesigner()" class="flex-1 px-4 py-2 border border-slate-200 dark:border-slate-700 rounded hover:bg-slate-50 dark:hover:bg-slate-800">Cancel</button>
+            <button class="flex-1 px-4 py-2 bg-green-600 text-white rounded">Save Survey</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Post Editor Modal -->
+    <div x-show="showPostEditor" x-transition class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center" @keydown.escape.window="closePostEditor()">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-4xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between p-6 border-b border-slate-200 dark:border-slate-800">
+          <h2 class="text-xl font-semibold">Create Release Note</h2>
+          <button @click="closePostEditor()" class="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div class="p-6 space-y-6">
+          <div class="grid gap-4 md:grid-cols-2">
+            <div>
+              <label class="block text-sm font-medium mb-2">Version</label>
+              <input type="text" placeholder="e.g., v2.4.1" class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-2">Type</label>
+              <select class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900">
+                <option>Release Notes</option>
+                <option>Documentation Update</option>
+                <option>Announcement</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium mb-2">Title</label>
+            <input type="text" placeholder="e.g., Bug fixes and improvements" class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900" />
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium mb-2">Content (Markdown)</label>
+            <textarea rows="10" placeholder="# What's New
+
+- Fixed WhatsApp delivery issues
+- Improved search performance
+- Added new API endpoints
+
+## Breaking Changes
+
+- None
+
+## Known Issues
+
+- Mobile app sync delay (fixing)" class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900 font-mono text-sm"></textarea>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium mb-2">Tags</label>
+            <input type="text" placeholder="e.g., bug-fix, performance, api" class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900" />
+          </div>
+
+          <div class="flex gap-3 pt-4">
+            <button @click="closePostEditor()" class="flex-1 px-4 py-2 border border-slate-200 dark:border-slate-700 rounded hover:bg-slate-50 dark:hover:bg-slate-800">Cancel</button>
+            <button class="flex-1 px-4 py-2 bg-green-600 text-white rounded">Publish</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Import Wizard Modal -->
+    <div x-show="showImportWizard" x-transition class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center" @keydown.escape.window="closeImportWizard()">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[80vh] overflow-y-auto">
+        <div class="flex items-center justify-between p-6 border-b border-slate-200 dark:border-slate-800">
+          <h2 class="text-xl font-semibold">Import Support Pack</h2>
+          <button @click="closeImportWizard()" class="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div class="p-6 space-y-6">
+          <div>
+            <label class="block text-sm font-medium mb-2">Pack File</label>
+            <div class="border-2 border-dashed border-slate-300 dark:border-slate-600 rounded-lg p-8 text-center">
+              <i data-lucide="upload" class="w-12 h-12 mx-auto text-slate-400 mb-4"></i>
+              <p class="text-sm text-slate-600 dark:text-slate-400 mb-2">Drag and drop your .zip or .json file here</p>
+              <p class="text-xs text-slate-500">or</p>
+              <input type="file" accept=".zip,.json" class="mt-2" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium mb-2">Import Options</label>
+            <div class="space-y-3">
+              <label class="flex items-center">
+                <input type="checkbox" checked class="mr-2 rounded" />
+                <span class="text-sm">Import knowledge base articles</span>
+              </label>
+              <label class="flex items-center">
+                <input type="checkbox" checked class="mr-2 rounded" />
+                <span class="text-sm">Import workflows</span>
+              </label>
+              <label class="flex items-center">
+                <input type="checkbox" checked class="mr-2 rounded" />
+                <span class="text-sm">Import survey templates</span>
+              </label>
+              <label class="flex items-center">
+                <input type="checkbox" class="mr-2 rounded" />
+                <span class="text-sm">Import channel configurations</span>
+              </label>
+              <label class="flex items-center">
+                <input type="checkbox" class="mr-2 rounded" />
+                <span class="text-sm">Overwrite existing content</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="flex gap-3 pt-4">
+            <button @click="closeImportWizard()" class="flex-1 px-4 py-2 border border-slate-200 dark:border-slate-700 rounded hover:bg-slate-50 dark:hover:bg-slate-800">Cancel</button>
+            <button class="flex-1 px-4 py-2 bg-green-600 text-white rounded">Import Pack</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Health Run Modal -->
+    <div x-show="showHealthRun" x-transition class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center" @keydown.escape.window="closeHealthRun()">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[80vh] overflow-y-auto">
+        <div class="flex items-center justify-between p-6 border-b border-slate-200 dark:border-slate-800">
+          <h2 class="text-xl font-semibold">Health Check Results</h2>
+          <button @click="closeHealthRun()" class="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div class="p-6">
+          <div class="space-y-4">
+            <div class="flex items-center justify-between p-3 border border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-950/20 rounded">
+              <div class="flex items-center gap-2">
+                <i data-lucide="check-circle" class="w-4 h-4 text-green-600"></i>
+                <span class="text-sm">Email connectivity</span>
+              </div>
+              <span class="text-xs text-green-600">OK</span>
+            </div>
+            <div class="flex items-center justify-between p-3 border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/20 rounded">
+              <div class="flex items-center gap-2">
+                <i data-lucide="x-circle" class="w-4 h-4 text-red-600"></i>
+                <span class="text-sm">WhatsApp webhook</span>
+              </div>
+              <span class="text-xs text-red-600">Failed</span>
+            </div>
+            <div class="flex items-center justify-between p-3 border border-yellow-200 dark:border-yellow-800 bg-yellow-50 dark:bg-yellow-950/20 rounded">
+              <div class="flex items-center gap-2">
+                <i data-lucide="alert-triangle" class="w-4 h-4 text-yellow-600"></i>
+                <span class="text-sm">Search index sync</span>
+              </div>
+              <span class="text-xs text-yellow-600">Warning</span>
+            </div>
+            <div class="flex items-center justify-between p-3 border border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-950/20 rounded">
+              <div class="flex items-center gap-2">
+                <i data-lucide="check-circle" class="w-4 h-4 text-green-600"></i>
+                <span class="text-sm">Knowledge base links</span>
+              </div>
+              <span class="text-xs text-green-600">OK</span>
+            </div>
+          </div>
+          <div class="mt-6 flex gap-3">
+            <button @click="closeHealthRun()" class="flex-1 px-4 py-2 bg-brand-600 text-white rounded">Close</button>
+            <button @click="exportHealthReport()" class="flex-1 px-4 py-2 border border-slate-200 dark:border-slate-700 rounded hover:bg-slate-50 dark:hover:bg-slate-800">Export Report</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Invite User Modal -->
+    <div x-show="showInviteUser" x-transition class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center" @keydown.escape.window="closeInviteUser()">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-md w-full mx-4 max-h-[80vh] overflow-y-auto">
+        <div class="flex items-center justify-between p-6 border-b border-slate-200 dark:border-slate-800">
+          <h2 class="text-xl font-semibold">Invite Support Agent</h2>
+          <button @click="closeInviteUser()" class="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div class="p-6">
+          <form @submit.prevent="inviteUser()" class="space-y-4">
+            <div>
+              <label class="block text-sm font-medium mb-1">Full Name</label>
+              <input type="text" required class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="John Smith" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-1">Email</label>
+              <input type="email" required class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="john@company.com" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-1">Role</label>
+              <select required class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                <option value="">Select a role...</option>
+                <option value="support-agent">Support Agent</option>
+                <option value="support-lead">Support Lead</option>
+                <option value="kb-admin">KB Administrator</option>
+                <option value="support-admin">Support Admin</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-1">Department</label>
+              <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                <option value="">Select department...</option>
+                <option value="technical-support">Technical Support</option>
+                <option value="customer-success">Customer Success</option>
+                <option value="billing">Billing</option>
+                <option value="general">General Support</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-2">
+              <input type="checkbox" id="send-welcome" checked class="rounded" />
+              <label for="send-welcome" class="text-sm">Send welcome email with setup instructions</label>
+            </div>
+            <div class="flex gap-3 pt-4">
+              <button type="submit" class="flex-1 px-4 py-2 text-sm rounded bg-brand-600 text-white">Send Invitation</button>
+              <button type="button" @click="closeInviteUser()" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Cancel</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- New Role Modal -->
+    <div x-show="showNewRole" x-transition class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center" @keydown.escape.window="closeNewRole()">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-md w-full mx-4 max-h-[80vh] overflow-y-auto">
+        <div class="flex items-center justify-between p-6 border-b border-slate-200 dark:border-slate-800">
+          <h2 class="text-xl font-semibold">Create Support Role</h2>
+          <button @click="closeNewRole()" class="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div class="p-6">
+          <form @submit.prevent="submitCreateRole()" class="space-y-4">
+            <div>
+              <label class="block text-sm font-medium mb-1">Role Name</label>
+              <input type="text" required class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="Senior Support Agent" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-1">Slug</label>
+              <input type="text" required class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="senior-support-agent" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-1">Department</label>
+              <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                <option>Technical Support</option>
+                <option>Customer Success</option>
+                <option>Billing Support</option>
+                <option>General Support</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-1">Access Level</label>
+              <select class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                <option>Basic Agent</option>
+                <option>Senior Agent</option>
+                <option>Team Lead</option>
+                <option>Administrator</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-1">Description</label>
+              <textarea class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" rows="3" placeholder="Describe the responsibilities and permissions..."></textarea>
+            </div>
+            <div class="flex gap-3 pt-4">
+              <button type="submit" class="flex-1 px-4 py-2 text-sm rounded bg-brand-600 text-white">Create Role</button>
+              <button type="button" @click="closeNewRole()" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Cancel</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Impersonation Confirm Modal -->
+    <div x-show="showImpersonationConfirm" x-transition class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center" @keydown.escape.window="closeImpersonationConfirm()">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-md w-full mx-4 max-h-[80vh] overflow-y-auto">
+        <div class="flex items-center justify-between p-6 border-b border-slate-200 dark:border-slate-800">
+          <h3 class="text-lg font-semibold">Confirm Impersonation</h3>
+          <button @click="closeImpersonationConfirm()" class="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div class="p-6">
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center">
+              <i data-lucide="alert-triangle" class="w-5 h-5 text-red-600"></i>
+            </div>
+            <div>
+              <h4 class="font-medium">You are about to impersonate a support agent</h4>
+              <p class="text-sm text-slate-500">This action will be logged for audit purposes</p>
+            </div>
+          </div>
+
+          <div x-show="selectedUser" class="mb-6 p-4 bg-slate-50 dark:bg-slate-800 rounded">
+            <div class="flex items-center gap-3">
+              <img :src="selectedUser.avatar || 'https://i.pravatar.cc/32?u=' + selectedUser.id" alt="avatar" class="w-8 h-8 rounded-full" />
+              <div>
+                <p class="font-medium" x-text="selectedUser.name"></p>
+                <p class="text-sm text-slate-500" x-text="selectedUser.email"></p>
+                <p class="text-sm text-slate-500" x-text="selectedUser.scope"></p>
+              </div>
+            </div>
+          </div>
+
+          <form @submit.prevent="startImpersonation()" class="space-y-4">
+            <div>
+              <label class="block text-sm font-medium mb-1">Reason for Impersonation</label>
+              <textarea required class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" rows="3" placeholder="Please provide a reason for this impersonation session..."></textarea>
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-1">Ticket/Reference</label>
+              <input type="text" class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" placeholder="TICKET-123 or support case number" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-1">Duration (minutes)</label>
+              <select required class="w-full px-3 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                <option value="30">30 minutes</option>
+                <option value="60">1 hour</option>
+                <option value="120">2 hours</option>
+                <option value="240">4 hours</option>
+              </select>
+            </div>
+            <div class="flex gap-3 pt-4">
+              <button type="submit" class="flex-1 px-4 py-2 text-sm rounded bg-red-600 text-white">Start Impersonation</button>
+              <button type="button" @click="closeImpersonationConfirm()" class="px-4 py-2 text-sm rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Cancel</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- New Ticket Modal -->
+    <div x-show="showNewTicket" x-transition class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center" @keydown.escape.window="closeNewTicket()">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[85vh] overflow-y-auto">
+        <div class="flex items-center justify-between p-6 border-b border-slate-200 dark:border-slate-800">
+          <h2 class="text-xl font-semibold">Create New Support Ticket</h2>
+          <button @click="closeNewTicket()" class="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div class="p-6">
+          <form @submit.prevent="submitNewTicket()" class="space-y-6">
+            <div class="grid gap-4 md:grid-cols-2">
+              <div>
+                <label class="block text-sm font-medium mb-2">Customer Name</label>
+                <input type="text" required class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900" placeholder="John Smith" />
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-2">Customer Email</label>
+                <input type="email" required class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900" placeholder="john@example.com" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-2">Subject</label>
+              <input type="text" required class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900" placeholder="Brief description of the issue" />
+            </div>
+
+            <div class="grid gap-4 md:grid-cols-2">
+              <div>
+                <label class="block text-sm font-medium mb-2">Priority</label>
+                <select required class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900">
+                  <option value="low">Low</option>
+                  <option value="normal" selected>Normal</option>
+                  <option value="high">High</option>
+                  <option value="urgent">Urgent</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-2">Channel</label>
+                <select required class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900">
+                  <option value="email">Email</option>
+                  <option value="web">Web Form</option>
+                  <option value="phone">Phone</option>
+                  <option value="chat">Live Chat</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-2">Description</label>
+              <textarea required rows="4" class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900" placeholder="Detailed description of the customer's issue..."></textarea>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-2">Tags</label>
+              <input type="text" class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900" placeholder="billing, technical, urgent (comma-separated)" />
+            </div>
+
+            <div class="flex items-center gap-2">
+              <input type="checkbox" id="auto-assign" checked class="rounded" />
+              <label for="auto-assign" class="text-sm">Auto-assign to appropriate agent</label>
+            </div>
+
+            <div class="flex gap-3 pt-4">
+              <button type="submit" class="flex-1 px-4 py-2 bg-brand-600 text-white rounded">Create Ticket</button>
+              <button type="button" @click="closeNewTicket()" class="px-4 py-2 border border-slate-200 dark:border-slate-700 rounded hover:bg-slate-50 dark:hover:bg-slate-800">Cancel</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- New Macro Modal -->
+    <div x-show="showNewMacro" x-transition class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center" @keydown.escape.window="closeNewMacro()">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[85vh] overflow-y-auto">
+        <div class="flex items-center justify-between p-6 border-b border-slate-200 dark:border-slate-800">
+          <h2 class="text-xl font-semibold">Create New Macro</h2>
+          <button @click="closeNewMacro()" class="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div class="p-6">
+          <form @submit.prevent="submitNewMacro()" class="space-y-6">
+            <div>
+              <label class="block text-sm font-medium mb-2">Macro Name</label>
+              <input type="text" required class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900" placeholder="e.g., Close and Archive Ticket" />
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-2">Description</label>
+              <textarea rows="2" class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900" placeholder="Brief description of what this macro does..."></textarea>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-2">Trigger</label>
+              <select required class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900">
+                <option value="manual">Manual (Agent triggered)</option>
+                <option value="auto">Automatic (Rule-based)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-2">Actions</label>
+              <div class="space-y-3">
+                <div class="flex items-center gap-3 p-3 border border-slate-200 dark:border-slate-700 rounded">
+                  <select class="flex-1 px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900 text-sm">
+                    <option>Set Status</option>
+                    <option>Assign Agent</option>
+                    <option>Add Tags</option>
+                    <option>Send Email</option>
+                    <option>Update Priority</option>
+                  </select>
+                  <input type="text" placeholder="Value..." class="flex-1 px-3 py-2 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-900 text-sm" />
+                  <button class="p-1 hover:bg-red-100 dark:hover:bg-red-900 rounded">
+                    <i data-lucide="x" class="w-4 h-4 text-red-600"></i>
+                  </button>
+                </div>
+                <button type="button" class="w-full px-3 py-2 border-2 border-dashed border-slate-300 dark:border-slate-600 rounded text-slate-500 hover:border-slate-400 dark:hover:border-slate-500">
+                  + Add Action
+                </button>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <input type="checkbox" id="macro-active" checked class="rounded" />
+              <label for="macro-active" class="text-sm">Activate macro immediately</label>
+            </div>
+
+            <div class="flex gap-3 pt-4">
+              <button type="submit" class="flex-1 px-4 py-2 bg-brand-600 text-white rounded">Create Macro</button>
+              <button type="button" @click="closeNewMacro()" class="px-4 py-2 border border-slate-200 dark:border-slate-700 rounded hover:bg-slate-50 dark:hover:bg-slate-800">Cancel</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- New Calendar Modal -->
+    <div x-show="showNewCalendar" x-transition class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center" @keydown.escape.window="closeNewCalendar()">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-lg w-full mx-4 max-h-[75vh] overflow-y-auto">
+        <div class="flex items-center justify-between p-6 border-b border-slate-200 dark:border-slate-800">
+          <h2 class="text-xl font-semibold">Create New Operating Hours Calendar</h2>
+          <button @click="closeNewCalendar()" class="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div class="p-6">
+          <form @submit.prevent="submitNewCalendar()" class="space-y-4">
+            <div>
+              <label class="block text-sm font-medium mb-2">Calendar Name</label>
+              <input type="text" required class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-md bg-white dark:bg-slate-800">
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-2">Timezone</label>
+              <select class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-md bg-white dark:bg-slate-800">
+                <option>UTC</option>
+                <option>EST</option>
+                <option>PST</option>
+                <option>CET</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-2">Business Hours</label>
+              <div class="grid gap-2">
+                <div class="flex items-center gap-2">
+                  <input type="checkbox" id="monday" class="rounded">
+                  <label for="monday">Monday: 9:00 AM - 5:00 PM</label>
+                </div>
+                <div class="flex items-center gap-2">
+                  <input type="checkbox" id="tuesday" class="rounded" checked>
+                  <label for="tuesday">Tuesday: 9:00 AM - 5:00 PM</label>
+                </div>
+                <div class="flex items-center gap-2">
+                  <input type="checkbox" id="wednesday" class="rounded" checked>
+                  <label for="wednesday">Wednesday: 9:00 AM - 5:00 PM</label>
+                </div>
+                <div class="flex items-center gap-2">
+                  <input type="checkbox" id="thursday" class="rounded" checked>
+                  <label for="thursday">Thursday: 9:00 AM - 5:00 PM</label>
+                </div>
+                <div class="flex items-center gap-2">
+                  <input type="checkbox" id="friday" class="rounded" checked>
+                  <label for="friday">Friday: 9:00 AM - 5:00 PM</label>
+                </div>
+              </div>
+            </div>
+            <div class="flex justify-end gap-3 pt-4">
+              <button type="button" @click="closeNewCalendar()" class="px-4 py-2 text-sm border border-slate-200 dark:border-slate-700 rounded hover:bg-slate-50 dark:hover:bg-slate-800">
+                Cancel
+              </button>
+              <button type="submit" class="px-4 py-2 text-sm bg-brand-600 text-white rounded hover:bg-brand-700">
+                Create Calendar
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Survey Settings Modal -->
+    <div x-show="showSurveySettings" x-transition class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center" @keydown.escape.window="closeSurveySettings()">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-lg w-full mx-4 max-h-[75vh] overflow-y-auto">
+        <div class="flex items-center justify-between p-6 border-b border-slate-200 dark:border-slate-800">
+          <h2 class="text-xl font-semibold">Survey Settings</h2>
+          <button @click="closeSurveySettings()" class="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div class="p-6">
+          <form @submit.prevent="submitSurveySettings()" class="space-y-4">
+            <div>
+              <label class="block text-sm font-medium mb-2">Survey Name</label>
+              <input type="text" value="Post-Resolution CSAT" class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-md bg-white dark:bg-slate-800">
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-2">Trigger</label>
+              <select class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-md bg-white dark:bg-slate-800">
+                <option>Ticket Resolved</option>
+                <option>Ticket Closed</option>
+                <option>Manual Send</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-2">Delay (hours)</label>
+              <input type="number" value="24" class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-md bg-white dark:bg-slate-800">
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-2">Auto-send</label>
+              <div class="flex items-center gap-2">
+                <input type="checkbox" id="auto-send" class="rounded" checked>
+                <label for="auto-send">Automatically send survey after delay</label>
+              </div>
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-2">Required Response</label>
+              <div class="flex items-center gap-2">
+                <input type="checkbox" id="required" class="rounded">
+                <label for="required">Require response before closing ticket</label>
+              </div>
+            </div>
+            <div class="flex justify-end gap-3 pt-4">
+              <button type="button" @click="closeSurveySettings()" class="px-4 py-2 text-sm border border-slate-200 dark:border-slate-700 rounded hover:bg-slate-50 dark:hover:bg-slate-800">
+                Cancel
+              </button>
+              <button type="submit" class="px-4 py-2 text-sm bg-brand-600 text-white rounded hover:bg-brand-700">
+                Save Settings
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Channel Wizard Modal -->
+    <div x-show="showChannelWizard" x-transition class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center" @keydown.escape.window="closeChannelWizard()">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[85vh] overflow-y-auto">
+        <div class="flex items-center justify-between p-6 border-b border-slate-200 dark:border-slate-800">
+          <h2 class="text-xl font-semibold" x-text="selectedChannel ? 'Edit Channel' : 'Add New Channel'"></h2>
+          <button @click="closeChannelWizard()" class="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div class="p-6">
+          <form @submit.prevent="submitChannelWizard()" class="space-y-6">
+            <div class="grid gap-4 md:grid-cols-2">
+              <div>
+                <label class="block text-sm font-medium mb-2">Channel Type</label>
+                <select class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-md bg-white dark:bg-slate-800" required>
+                  <option value="">Select Type</option>
+                  <option value="email">Email</option>
+                  <option value="web">Web Form</option>
+                  <option value="chat">In-App Chat</option>
+                  <option value="whatsapp">WhatsApp</option>
+                  <option value="telegram">Telegram</option>
+                  <option value="voice">Voice</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-2">Channel Name</label>
+                <input type="text" placeholder="e.g., Support Email" class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-md bg-white dark:bg-slate-800" required>
+              </div>
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-2">Provider</label>
+              <select class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-md bg-white dark:bg-slate-800" required>
+                <option value="">Select Provider</option>
+                <option value="sendgrid">SendGrid</option>
+                <option value="mailgun">Mailgun</option>
+                <option value="twilio">Twilio</option>
+                <option value="aws-ses">AWS SES</option>
+                <option value="custom">Custom SMTP</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-2">Credentials (Reference)</label>
+              <input type="text" placeholder="secret://support.email.creds" class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-md bg-white dark:bg-slate-800" required>
+              <p class="text-xs text-slate-500 mt-1">Use secret:// references for secure credential storage</p>
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-2">Routing Rules</label>
+              <textarea placeholder="JSON routing rules..." rows="3" class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-md bg-white dark:bg-slate-800"></textarea>
+            </div>
+            <div class="flex items-center gap-2">
+              <input type="checkbox" id="auto-test" class="rounded">
+              <label for="auto-test">Run connection test after saving</label>
+            </div>
+            <div class="flex justify-end gap-3 pt-4">
+              <button type="button" @click="closeChannelWizard()" class="px-4 py-2 text-sm border border-slate-200 dark:border-slate-700 rounded hover:bg-slate-50 dark:hover:bg-slate-800">
+                Cancel
+              </button>
+              <button type="submit" class="px-4 py-2 text-sm bg-brand-600 text-white rounded hover:bg-brand-700">
+                <span x-text="selectedChannel ? 'Update Channel' : 'Create Channel'"></span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+
+
+
+    
+
+    <!-- Workflow Viewer Modal -->
+    <div x-show="showWorkflowViewer" x-transition class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center" @keydown.escape.window="closeWorkflowViewer()">
+      <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[85vh] overflow-y-auto">
+        <div class="flex items-center justify-between p-6 border-b border-slate-200 dark:border-slate-800">
+          <h2 class="text-xl font-semibold">Workflow Details</h2>
+          <button @click="closeWorkflowViewer()" class="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div class="p-6">
+          <div class="space-y-6">
+            <div>
+              <label class="block text-sm font-medium mb-2">Workflow Name</label>
+              <div class="text-lg font-medium" x-text="selectedRule || 'Auto-assign billing tickets'"></div>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-2">Description</label>
+              <div class="text-sm text-slate-600 dark:text-slate-400">
+                <span x-show="selectedRule === 'Auto-assign billing tickets'">Automatically assigns billing-related tickets to the Billing team</span>
+                <span x-show="selectedRule === 'Escalate high priority tickets'">Escalates high priority tickets when SLA is at risk</span>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-2">Trigger</label>
+              <div class="text-sm">
+                <span x-show="selectedRule === 'Auto-assign billing tickets'">When ticket is created with tag containing 'billing'</span>
+                <span x-show="selectedRule === 'Escalate high priority tickets'">When SLA timer reaches risk threshold</span>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-2">Conditions</label>
+              <div class="bg-slate-50 dark:bg-slate-800 rounded p-3">
+                <div class="text-sm space-y-1">
+                  <span x-show="selectedRule === 'Auto-assign billing tickets'">
+                    • Tag contains: billing<br>
+                    • Priority: Any<br>
+                    • Channel: Any
+                  </span>
+                  <span x-show="selectedRule === 'Escalate high priority tickets'">
+                    • Priority: High or Urgent<br>
+                    • SLA Status: At Risk<br>
+                    • Time remaining: < 2 hours
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-2">Actions</label>
+              <div class="bg-slate-50 dark:bg-slate-800 rounded p-3">
+                <div class="text-sm space-y-1">
+                  <span x-show="selectedRule === 'Auto-assign billing tickets'">
+                    • Assign to: Billing Team<br>
+                    • Add tags: billing, invoice<br>
+                    • Set priority: Normal (if not set)
+                  </span>
+                  <span x-show="selectedRule === 'Escalate high priority tickets'">
+                    • Notify: Senior Support Manager<br>
+                    • Escalate to: Senior Agent<br>
+                    • Add tags: escalated, urgent<br>
+                    • Send notification: SMS + Email
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid gap-4 md:grid-cols-2">
+              <div>
+                <label class="block text-sm font-medium mb-2">Scope</label>
+                <div class="text-sm">Global</div>
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-2">Status</label>
+                <span class="px-2 py-1 bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 rounded text-xs">Active</span>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-2">Last Executed</label>
+              <div class="text-sm">
+                <span x-show="selectedRule === 'Auto-assign billing tickets'">2 hours ago (5 tickets processed)</span>
+                <span x-show="selectedRule === 'Escalate high priority tickets'">5 minutes ago (1 ticket escalated)</span>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-2">Execution History</label>
+              <div class="max-h-32 overflow-y-auto bg-slate-50 dark:bg-slate-800 rounded p-3">
+                <div class="text-xs space-y-2">
+                  <div x-show="selectedRule === 'Auto-assign billing tickets'">
+                    <div>• Sep 11, 2024 12:30 PM - Processed ticket T-12345</div>
+                    <div>• Sep 11, 2024 10:15 AM - Processed ticket T-12344</div>
+                    <div>• Sep 11, 2024 09:45 AM - Processed ticket T-12343</div>
+                  </div>
+                  <div x-show="selectedRule === 'Escalate high priority tickets'">
+                    <div>• Sep 11, 2024 02:35 PM - Escalated ticket T-12346</div>
+                    <div>• Sep 10, 2024 04:20 PM - Escalated ticket T-12341</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex justify-end gap-3 pt-6 border-t border-slate-200 dark:border-slate-800">
+            <button @click="testWorkflow({name: selectedRule})" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">
+              Test Workflow
+            </button>
+            <button @click="editWorkflow(selectedRule); closeWorkflowViewer()" class="px-4 py-2 bg-brand-600 text-white rounded hover:bg-brand-700">
+              Edit Workflow
+            </button>
+            <button @click="closeWorkflowViewer()" class="px-4 py-2 border border-slate-200 dark:border-slate-700 rounded hover:bg-slate-50 dark:hover:bg-slate-800">
+              Close
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</body>
+</html>
